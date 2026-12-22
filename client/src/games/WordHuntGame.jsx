@@ -498,7 +498,7 @@ export default function WordHuntGame({ onBack }) {
 
           <button
             onClick={startGame}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition-colors text-lg"
+            className="w-full game-primary font-bold py-4 rounded-xl transition-colors text-lg"
           >
             Start Game
           </button>
@@ -589,7 +589,7 @@ export default function WordHuntGame({ onBack }) {
 
           <button
             onClick={startGame}
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl transition-colors text-lg"
+            className="w-full game-primary font-bold py-4 rounded-xl transition-colors text-lg"
           >
             Play Again
           </button>
@@ -763,7 +763,7 @@ export default function WordHuntGame({ onBack }) {
             const isSelected = selectedPath.includes(index)
             
             // Determine tile color based on current word validity
-            let tileColor = 'bg-gray-700 text-white hover:bg-gray-600'
+            let tileColor = 'game-letter-tile'
             if (isSelected && selectedPath.length >= 3) {
               const currentWord = selectedPath.map(i => board[i]).join('').toLowerCase()
               if (foundWords.has(currentWord)) {

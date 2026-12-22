@@ -623,7 +623,7 @@ function OnlineWordHuntGame() {
                   {board.map((letter, index) => {
                     const isSelected = selectedPath.includes(index)
 
-                    let tileColor = 'bg-gray-700 text-white hover:bg-gray-600'
+                    let tileColor = 'game-letter-tile'
                     if (isSelected && selectedPath.length >= 3) {
                       const currentWord = selectedPath.map(i => board[i]).join('').toLowerCase()
                       if (foundWords.has(currentWord)) {
@@ -732,7 +732,7 @@ function OnlineWordHuntGame() {
               {isHost && (
                 <button
                   onClick={handlePlayAgain}
-                  className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+                  className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
                 >
                   Play Again
                 </button>
@@ -744,7 +744,7 @@ function OnlineWordHuntGame() {
               )}
               <button
                 onClick={handleBackToHome}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+                className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
               >
                 Back to Games
               </button>

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useImposterPageTheme } from '../hooks/useImposterPageTheme'
 import { useOnlineGame } from '../hooks/useOnlineGame'
 import OnlineGameLobby from '../components/online/OnlineGameLobby'
 import CreateJoinRoom from '../components/online/CreateJoinRoom'
@@ -46,7 +45,6 @@ function OnlineImposterGame() {
     pendingRoomCode,
     pendingIsHost
   } = useOnlineGame('imposter')
-  useImposterPageTheme(gamePhase === 'roleReveal')
 
   // Game-specific state
   const [role, setRole] = useState(null)
@@ -477,7 +475,7 @@ function OnlineImposterGame() {
               )}
               <button
                 onClick={handleBackToHome}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+                className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
               >
                 Back to Games
               </button>

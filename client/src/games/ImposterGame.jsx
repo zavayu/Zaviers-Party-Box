@@ -6,7 +6,6 @@ import ImposterRoleCard from '../components/ImposterRoleCard'
 import { CategoryDeck, PlayerNameSettings, SetupCounter } from '../components/ImposterSetupDeck'
 import ImposterTableRound from '../components/ImposterTableRound'
 import GAME_DATA from '../game-data/imposterData'
-import { useImposterPageTheme } from '../hooks/useImposterPageTheme'
 
 import { getHintedWords, getWordHint } from '../game-data/imposterHints'
 
@@ -25,7 +24,6 @@ function shuffle(items) {
 }
 
 function ImposterGame({ onBack }) {
-  useImposterPageTheme()
   const [gamePhase, setGamePhase] = useState('setup')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [playerCount, setPlayerCount] = useState(3)

@@ -164,7 +164,7 @@ function OnlineGameLobby({
         <button
           onClick={onStartGame}
           disabled={!canStart}
-          className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+          className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
         >
           {canStart ? `Start ${gameTitle}` : `Need ${minPlayers - players.length} more player(s)`}
         </button>

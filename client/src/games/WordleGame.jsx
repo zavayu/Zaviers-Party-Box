@@ -64,22 +64,22 @@ export default function WordleGame({ onBack }) {
   }
 
   const getLetterColor = (letter, index, word) => {
-    if (word[index] === letter) return 'bg-green-600'
-    if (word.includes(letter)) return 'bg-yellow-500'
-    return 'bg-gray-600'
+    if (word[index] === letter) return 'bg-green-700 text-white'
+    if (word.includes(letter)) return 'bg-yellow-500 text-black'
+    return 'bg-gray-600 text-white'
   }
 
   const getKeyboardColor = (letter) => {
     for (let guess of guesses) {
       for (let i = 0; i < 5; i++) {
         if (guess[i] === letter) {
-          if (guess[i] === targetWord[i]) return 'bg-green-600 text-white'
+          if (guess[i] === targetWord[i]) return 'bg-green-700 text-white'
           if (targetWord.includes(letter)) return 'bg-yellow-500 text-black'
-          return 'bg-gray-500 text-white'
+          return 'bg-gray-600 text-white'
         }
       }
     }
-    return 'bg-gray-700 hover:bg-gray-600 text-white'
+    return 'game-letter-tile'
   }
 
   useEffect(() => {
@@ -120,7 +120,7 @@ export default function WordleGame({ onBack }) {
 
           <button
             onClick={initGame}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-colors"
+            className="w-full game-primary font-bold py-3 rounded-xl transition-colors"
           >
             Start Game
           </button>
@@ -154,13 +154,11 @@ export default function WordleGame({ onBack }) {
                     const isCurrentRow = rowIdx === guesses.length
                     const currentLetter = currentGuess[colIdx] || ''
 
-                    let bgColor = 'bg-gray-800'
+                    let bgColor = 'game-letter-tile'
                     let borderColor = 'border-gray-700'
                     
                     if (letter) {
                       bgColor = getLetterColor(letter, colIdx, targetWord)
-                    } else if (isCurrentRow && currentLetter) {
-                      bgColor = 'bg-gray-700'
                     }
 
                     if (isCurrentRow && invalidWord) {
@@ -170,7 +168,7 @@ export default function WordleGame({ onBack }) {
                     return (
                       <div
                         key={colIdx}
-                        className={`wordle-tile rounded-md flex items-center justify-center text-2xl font-bold text-white border-2 ${borderColor} ${bgColor} transition-all`}
+                        className={`wordle-tile rounded-md flex items-center justify-center text-2xl font-bold border-2 ${borderColor} ${bgColor} transition-all`}
                       >
                         {isCurrentRow ? currentLetter : letter}
                       </div>

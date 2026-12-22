@@ -87,7 +87,7 @@ function CreateJoinRoom({
             <button
               onClick={handleCreateRoom}
               disabled={!isConnected}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+              className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
             >
               Create Room
             </button>
@@ -122,7 +122,7 @@ function CreateJoinRoom({
           <button
             onClick={handleJoinRoom}
             disabled={!isConnected || !roomCode.trim()}
-            className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+            className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
           >
             Join Room
           </button>

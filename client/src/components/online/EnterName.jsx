@@ -112,7 +112,7 @@ function EnterName({
         <button
           onClick={handleEnterName}
           disabled={!isConnected || !playerName.trim()}
-          className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+          className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
         >
           {isCreatingRoom ? 'Create Room' : 'Join Room'}
         </button>

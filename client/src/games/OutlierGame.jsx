@@ -98,7 +98,7 @@ function OutlierGame({ onBack }) {
             </p>
             <button
               onClick={() => setGamePhase('playerCount')}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+              className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
             >
               Start Game
             </button>
@@ -158,7 +158,7 @@ function OutlierGame({ onBack }) {
             <button
               onClick={handlePlayerCountSubmit}
               disabled={playerCount < 3}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+              className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
             >
               Continue
             </button>
@@ -202,7 +202,7 @@ function OutlierGame({ onBack }) {
             </p>
             <button
               onClick={handleStartGame}
-              className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+              className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
             >
               Start
             </button>
@@ -364,7 +364,7 @@ function OutlierGame({ onBack }) {
             <div className="space-y-3">
               <button
                 onClick={handlePlayAgain}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+                className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
               >
                 Play Again
               </button>

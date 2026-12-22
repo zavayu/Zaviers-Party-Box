@@ -1,12 +1,12 @@
 import GameMenu from './GameMenu'
 
 const games = [
-  { to: '/play/imposter', title: 'Imposter', icon: '🕵️', description: 'Find the player who doesn’t know the secret word.' },
-  { to: '/play/wrong-answer', title: 'Wrong Answer', icon: '🔍', description: 'Spot who got a different question.' },
-  { to: '/play/wordle', title: 'Wordle', icon: '📝', description: 'Guess the five-letter word in six tries.', detail: 'Solo' },
-  { to: '/play/word-hunt', title: 'Word Hunt', icon: '🔤', description: 'Swipe to find as many words as you can in 80 seconds.' },
+  { to: '/play/imposter', title: 'Imposter', cover: 'imposter', description: 'Find the player who doesn’t know the secret word.' },
+  { to: '/play/wrong-answer', title: 'Wrong Answer', cover: 'outlier', description: 'Spot who got a different question.' },
+  { to: '/play/wordle', title: 'Wordle', cover: 'wordle', description: 'Guess the five-letter word in six tries.', detail: 'Solo' },
+  { to: '/play/word-hunt', title: 'Word Hunt', cover: 'hunt', description: 'Swipe to find as many words as you can in 80 seconds.' },
 ]
 
 export default function PassAndPlayHome() {
-  return <GameMenu title="Pass & Play" items={games} />
+  return <GameMenu title="Pass & Play" intro="Pick a game for the table, or play a word game on your own." items={games} />
 }

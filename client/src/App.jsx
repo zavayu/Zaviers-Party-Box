@@ -10,8 +10,8 @@ import GameMenu from './components/GameMenu'
 import PassAndPlayHome from './components/PassAndPlayHome'
 
 const modes = [
-  { to: '/play', title: 'Pass & Play', description: 'Share one device' },
-  { to: '/online', title: 'Online', description: 'Play together with a room code' },
+  { to: '/play', title: 'Pass & Play', cover: 'local', description: 'Play in the same room on one device.' },
+  { to: '/online', title: 'Online', cover: 'online', description: 'Share a room code and play from anywhere.' },
 ]
 
 function GameWrapper({ GameComponent }) {
@@ -22,7 +22,7 @@ function GameWrapper({ GameComponent }) {
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<GameMenu title="Zavier’s Party Box" items={modes} home />} />
+      <Route path="/" element={<GameMenu title="Zavier’s Party Box" intro="Pick how you want to play." items={modes} home />} />
       <Route path="/play" element={<PassAndPlayHome />} />
       <Route path="/play/imposter" element={<GameWrapper GameComponent={ImposterGame} />} />
       <Route path="/play/wrong-answer" element={<GameWrapper GameComponent={OutlierGame} />} />

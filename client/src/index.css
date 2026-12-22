@@ -11,19 +11,31 @@
 }
 
 @theme {
-  --color-gray-900: #15191f;
-  --color-gray-800: #20262e;
-  --color-gray-700: #2b3440;
+  --color-gray-900: #142f76;
+  --color-gray-800: #102661;
+  --color-gray-700: #1f438e;
+  --color-gray-600: #3457a0;
+  --color-gray-500: #aebff0;
+  --color-gray-400: #c5d2fb;
+  --color-gray-300: #e2e6ff;
 }
 
 :root {
-  background: var(--page-background, var(--color-gray-900));
-  color: #f6f2e9;
+  --table-blue: var(--color-gray-900);
+  --deck-blue: var(--color-gray-700);
+  --card-paper: #fff2d7;
+  --card-ink: #231b22;
+  --card-red: #b02533;
+  --card-red-hover: #941a29;
+  --table-muted: var(--color-gray-300);
+  background: var(--table-blue);
+  color: var(--card-paper);
   color-scheme: dark;
 }
 
 body {
   min-width: 0;
+  background: var(--table-blue);
 }
 
 body, #root {
@@ -42,83 +54,148 @@ body, #root {
 
 .game-menu {
   width: 100%;
-  max-width: 38rem;
+  max-width: 66rem;
   margin-inline: auto;
 }
 
+.game-menu-compact {
+  max-width: 42rem;
+}
+
 .game-menu-header {
-  margin: 28px 0 24px;
+  margin-block: 18px 24px;
 }
 
 .game-menu-home .game-menu-header {
-  margin-top: clamp(24px, 9vh, 96px);
+  margin-top: clamp(18px, 6dvh, 56px);
+  text-align: center;
 }
 
 .game-menu-header img {
-  display: block;
-  width: 104px;
-  height: 104px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
-  margin-bottom: 20px;
+  margin: 0 auto 14px;
+}
+
+.game-menu-header h1,
+.game-screen h1,
+.game-panel h2 {
+  font-family: Georgia, serif;
+  letter-spacing: -0.025em;
 }
 
 .game-menu-header h1 {
   font-size: clamp(2.25rem, 8vw, 4rem);
-  font-weight: 800;
-  letter-spacing: -0.055em;
+  font-weight: 700;
   line-height: 1.04;
   text-wrap: balance;
 }
 
-.game-menu-list {
-  border-top: 1px solid #404854;
+.game-menu-header p {
+  margin-top: 8px;
+  color: var(--table-muted);
+  text-wrap: pretty;
 }
 
-.game-menu-list li {
-  border-bottom: 1px solid #404854;
+.game-menu-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 3vw, 24px);
+}
+
+@media (min-width: 58rem) {
+  .game-menu:not(.game-menu-compact) .game-menu-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .game-menu-link {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 76px;
-  padding: 14px 6px;
+  flex-direction: column;
+  height: 100%;
+  border: 3px solid var(--card-paper);
+  border-radius: 14px;
+  background: var(--card-paper);
+  color: var(--card-ink);
+  box-shadow: 0 3px #d5bd91, 0 8px 16px #0a194c77;
+  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
 }
 
-.game-menu-link:hover, .game-menu-link:focus-visible {
-  background: var(--color-gray-800);
+@media (hover: hover) {
+  .game-menu-link:hover {
+    box-shadow: 0 5px #d5bd91, 0 13px 22px #0a194c99;
+  }
+}
+
+.game-menu-link:active {
+  transform: translateY(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-menu-link {
+    transition: none;
+  }
+}
+
+.game-cover {
+  display: block;
+  overflow: hidden;
+  border-radius: 10px 10px 3px 3px;
+  background: var(--deck-blue);
+}
+
+.game-cover:is([data-cover='outlier'], [data-cover='online']) {
+  background: #8d2437;
+}
+
+.game-cover[data-cover='wordle'] {
+  background: #18356d;
+}
+
+.game-cover[data-cover='hunt'] {
+  background: #695545;
+}
+
+.game-cover svg {
+  display: block;
+  width: 100%;
 }
 
 .game-menu-label {
   display: grid;
+  align-content: start;
   flex: 1;
-  min-width: 0;
-  gap: 3px;
+  gap: 5px;
+  padding: 12px 9px 8px;
 }
 
 .game-menu-label strong {
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-
-.game-menu-label > span, .game-menu-label small {
-  color: #b9c2ce;
+  font: 700 clamp(1.125rem, 3.7vw, 1.65rem)/1.08 Georgia, serif;
+  letter-spacing: -0.025em;
 }
 
 .game-menu-label > span {
-  font-size: 0.9375rem;
+  color: #5b4538;
+  font-size: clamp(0.8125rem, 2.5vw, 0.9375rem);
+  line-height: 1.38;
 }
 
-.game-menu-icon {
-  flex: 0 0 32px;
-  font-size: 1.5rem;
-  text-align: center;
+.game-menu-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 9px;
+  padding: 4px 0;
+  border-top: 1px solid #d8c69f;
+  color: var(--card-red);
+  font-weight: 750;
 }
 
 .game-menu-arrow {
-  color: #f1ce88;
-  font-size: 1.35rem;
+  margin-inline-start: auto;
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
 .page-back {
@@ -127,7 +204,7 @@ body, #root {
   min-height: 44px;
   padding-inline: 10px;
   border-radius: 6px;
-  color: #e3e9f0;
+  color: var(--card-paper);
   font-size: 0.9375rem;
 }
 
@@ -140,7 +217,7 @@ body, #root {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  background: var(--color-gray-900);
+  background: var(--table-blue);
 }
 
 .game-screen-stack {
@@ -151,7 +228,7 @@ body, #root {
 
 .game-panel {
   padding: clamp(16px, 5vw, 30px);
-  border: 1px solid #343d49;
+  border: 1px solid #6c84bf;
   border-radius: 12px;
   background: var(--color-gray-800);
 }
@@ -177,19 +254,20 @@ body, #root {
   width: 100%;
   max-width: 28rem;
   padding: 12px 4px;
-  border: 1px solid #343d49;
+  border: 1px solid #d8c69f;
   border-radius: 10px;
-  background: var(--color-gray-800);
+  background: var(--card-paper);
+  color: var(--card-ink);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .word-hunt-stats > div + div {
-  border-left: 1px solid #404854;
+  border-left: 1px solid #d8c69f;
 }
 
 .word-hunt-stats dt {
-  color: #b9c2ce;
+  color: #5b4538;
   font-size: 0.8125rem;
 }
 
@@ -248,14 +326,37 @@ body, #root {
   width: 100%;
   padding: 12px;
   border-radius: 10px;
-  background: #f1ce88;
-  color: #15191f;
+  background: var(--card-red);
+  color: #fff8ea;
   font-size: 1.125rem;
   font-weight: 800;
 }
 
-.imposter-action:hover:not(:disabled) { background: #ffdf9e; }
-.imposter-action:disabled { background: var(--color-gray-700); color: #d1d5db; }
+.imposter-action:hover:not(:disabled) { background: var(--card-red-hover); }
+.imposter-action:disabled { background: var(--color-gray-700); color: var(--table-muted); }
+
+.game-primary {
+  background: var(--card-red);
+  color: #fff8ea;
+}
+
+.game-primary:hover:not(:disabled) {
+  background: var(--card-red-hover);
+}
+
+.game-primary:disabled {
+  background: var(--deck-blue);
+  color: var(--table-muted);
+}
+
+.game-letter-tile {
+  background: var(--card-paper);
+  color: var(--card-ink);
+}
+
+.game-letter-tile:hover {
+  background: #fae6b9;
+}
 
 .imposter-option {
   min-height: 56px;

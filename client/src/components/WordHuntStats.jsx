@@ -8,7 +8,7 @@ export default function WordHuntStats({ wordCount, score, secondsRemaining }) {
       <div><dt>Score</dt><dd>{score.toLocaleString()}</dd></div>
       <div>
         <dt>Time left</dt>
-        <dd className={secondsRemaining <= 10 ? 'text-red-400' : undefined}>{minutes}:{seconds}</dd>
+        <dd className={secondsRemaining <= 10 ? 'text-red-800' : undefined}>{minutes}:{seconds}</dd>
       </div>
     </dl>
   )
