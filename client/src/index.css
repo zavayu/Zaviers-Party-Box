@@ -17,7 +17,7 @@
 }
 
 :root {
-  background: var(--color-gray-900);
+  background: var(--page-background, var(--color-gray-900));
   color: #f6f2e9;
   color-scheme: dark;
 }

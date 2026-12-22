@@ -1,5 +1,17 @@
+:root {
+  --imposter-table-blue: #142f76;
+}
+
+:root.imposter-page {
+  --page-background: var(--imposter-table-blue);
+}
+
+.imposter-page body {
+  background: var(--page-background);
+}
+
 .game-screen.imposter-table {
-  --table-blue: #142f76;
+  --table-blue: var(--imposter-table-blue);
   --deck-blue: #1f438e;
   --card-paper: #fff2d7;
   --card-ink: #231b22;
