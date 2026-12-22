@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ImposterActionBar from '../components/ImposterActionBar'
+import ImposterResults from '../components/ImposterResults'
 import ImposterRoleCard from '../components/ImposterRoleCard'
+import { CategoryDeck, PlayerNameSettings, SetupCounter } from '../components/ImposterSetupDeck'
+import ImposterTableRound from '../components/ImposterTableRound'
 import GAME_DATA from '../game-data/imposterData'
 
-import { CategoryField, CountField, HintField } from '../components/ImposterSetupFields'
-import ImposterClueOrder from '../components/ImposterClueOrder'
 import { getHintedWords, getWordHint } from '../game-data/imposterHints'
 
 const categories = Object.keys(GAME_DATA)
-const secondaryButton = 'w-full min-h-14 bg-gray-700 hover:bg-gray-600 text-white font-bold px-4 py-3 rounded-lg'
 
 function shuffle(items) {
   const shuffled = [...items]
@@ -25,12 +25,19 @@ function ImposterGame({ onBack }) {
   const [gamePhase, setGamePhase] = useState('setup')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [playerCount, setPlayerCount] = useState(3)
+  const [names, setNames] = useState([])
   const [imposterCount, setImposterCount] = useState(1)
   const [wordHints, setWordHints] = useState(true)
   const [usedWords, setUsedWords] = useState(new Set())
   const [round, setRound] = useState(null)
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0)
-  const [isRevealed, setIsRevealed] = useState(false)
+  const [hasSeenCard, setHasSeenCard] = useState(false)
+  const [isPassing, setIsPassing] = useState(false)
+  const phaseHeading = useRef(null)
+
+  useEffect(() => {
+    if (gamePhase !== 'setup') phaseHeading.current?.focus()
+  }, [gamePhase, currentPlayerIndex])
 
   const startRound = () => {
     const allowed = selectedCategory ? [selectedCategory] : categories
@@ -45,6 +52,7 @@ function ImposterGame({ onBack }) {
     const choices = words.filter(available.length ? unused : word => word !== round?.secretWord)
     const secretWord = shuffle(choices.length ? choices : words)[0]
     const playerIndices = Array.from({ length: playerCount }, (_, index) => index)
+    const playerNames = playerIndices.map(index => names[index]?.trim() || `Player ${index + 1}`)
 
     const nextUsed = new Set(usedWords)
     if (!available.length) allowed.forEach(key => wordsFor(key).forEach(word => nextUsed.delete(word.toLowerCase())))
@@ -55,120 +63,124 @@ function ImposterGame({ onBack }) {
       wordHint: wordHints ? getWordHint(category, secretWord) : undefined,
       imposterIndices: shuffle(playerIndices).slice(0, imposterCount),
       clueOrder: shuffle(playerIndices),
+      playerNames,
     })
     setCurrentPlayerIndex(0)
-    setIsRevealed(false)
+    setHasSeenCard(false)
+    setIsPassing(false)
     setGamePhase('playerReveal')
   }
 
   const handleNextPlayer = () => {
-    setIsRevealed(false)
+    setIsPassing(false)
+    setHasSeenCard(false)
     if (currentPlayerIndex + 1 === playerCount) setGamePhase('table')
     else setCurrentPlayerIndex(currentPlayerIndex + 1)
   }
 
-  const { category, secretWord, imposterIndices, clueOrder } = round ?? {}
+  const { category, secretWord, imposterIndices, clueOrder, playerNames } = round ?? {}
+  const playerLabel = `Player ${currentPlayerIndex + 1}`
+  const currentPlayerName = playerNames?.[currentPlayerIndex] ?? playerLabel
+
+  const updateName = (index, name) => {
+    setNames(previous => {
+      const next = [...previous]
+      next[index] = name
+      return next
+    })
+  }
 
   const action = {
     setup: { label: 'Start Round' },
-    playerReveal: isRevealed
-      ? { label: currentPlayerIndex + 1 === playerCount ? 'Hide & Begin Round' : 'Hide & Pass Phone', onClick: handleNextPlayer }
-      : { label: 'Reveal My Role', onClick: () => setIsRevealed(true) },
-    table: { label: 'Reveal Imposters', onClick: () => setGamePhase('results') },
     results: { label: 'Play Again', onClick: startRound },
   }[gamePhase]
 
   return (
-    <div className="game-screen imposter-screen">
+    <div className={`game-screen imposter-screen imposter-table ${gamePhase === 'playerReveal' ? 'imposter-peek-screen' : ''}`}>
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <button onClick={gamePhase === 'setup' ? onBack : () => setGamePhase('setup')} className="page-back">
             ← {gamePhase === 'setup' ? 'Games' : 'Setup'}
           </button>
-          {gamePhase !== 'setup' && <span className="text-gray-400 text-sm">Imposter</span>}
+          {gamePhase !== 'setup' && <span className="imposter-brand">Imposter</span>}
         </div>
 
         {gamePhase === 'setup' && (
-          <form id="imposter-setup" className="game-panel space-y-5" onSubmit={event => { event.preventDefault(); startRound() }}>
-            <h1 className="text-3xl font-extrabold">Imposter</h1>
-            <CategoryField categories={categories} value={selectedCategory} onChange={setSelectedCategory} />
-            <div className="grid grid-cols-2 gap-3">
-              <CountField label="Players" value={playerCount} min={3} max={Math.max(20, playerCount + 1)} onChange={count => {
+          <form id="imposter-setup" className="imposter-setup" onSubmit={event => { event.preventDefault(); startRound() }}>
+            <header className="imposter-setup-intro">
+              <h1>Imposter</h1>
+              <p>Give one-word clues and spot who doesn’t know the secret word.</p>
+            </header>
+            <div className="game-panel imposter-setup-settings">
+              <SetupCounter label="Players" value={playerCount} min={3} onChange={count => {
                 setPlayerCount(count)
                 setImposterCount(value => Math.min(value, count - 1))
               }} />
-              <CountField label="Imposters" value={imposterCount} min={1} max={playerCount - 1} onChange={setImposterCount} />
+              <PlayerNameSettings count={playerCount} names={names} onChange={updateName} />
+              <SetupCounter label="Imposters" value={imposterCount} min={1} max={playerCount - 1} onChange={setImposterCount} />
+              <label className="imposter-hint-setting">
+                <span>Imposter hints</span>
+                <input type="checkbox" role="switch" checked={wordHints} onChange={event => setWordHints(event.target.checked)} />
+              </label>
+              <CategoryDeck categories={categories} value={selectedCategory} onChange={setSelectedCategory} />
             </div>
-            <HintField checked={wordHints} onChange={setWordHints} />
           </form>
         )}
 
         {gamePhase === 'playerReveal' && (
-          <section className="game-panel text-center">
-            <h2 className="text-3xl font-bold mb-5">Player {currentPlayerIndex + 1}</h2>
-            {isRevealed ? (
-              <ImposterRoleCard
-                category={category}
-                isImposter={imposterIndices.includes(currentPlayerIndex)}
-                secretWord={secretWord}
-                wordHint={round.wordHint}
-              />
-            ) : (
-              <p className="text-gray-300">Keep the screen to yourself while you reveal your role.</p>
-            )}
+          <section className="imposter-peek" aria-labelledby="imposter-player">
+            <h2 id="imposter-player" ref={phaseHeading} tabIndex={-1}>
+              {currentPlayerName} <span>{currentPlayerName !== playerLabel && `${playerLabel} `}of {playerCount}</span>
+            </h2>
+            <p>Keep the screen to yourself.</p>
+            <ImposterRoleCard
+              key={currentPlayerIndex}
+              category={category}
+              isImposter={imposterIndices.includes(currentPlayerIndex)}
+              secretWord={secretWord}
+              wordHint={round.wordHint}
+              onReveal={() => setHasSeenCard(true)}
+              handoff={isPassing ? 'exit' : currentPlayerIndex > 0 ? 'enter' : undefined}
+              onCardExit={handleNextPlayer}
+            />
+            <button type="button" className="imposter-secondary" disabled={!hasSeenCard || isPassing} onClick={() => setIsPassing(true)}>
+              {currentPlayerIndex + 1 === playerCount ? 'Hide & start clues' : 'Hide & pass phone'}
+            </button>
           </section>
         )}
 
         {gamePhase === 'table' && (
-          <section className="game-panel space-y-4">
-            <h2 className="text-2xl font-bold">Clues & Voting</h2>
-            <p>Give one word each in this order.</p>
-            <ImposterClueOrder names={clueOrder.map(index => `Player ${index + 1}`)} />
-            <p>Discuss the clues, then count to three and point to your suspect. Reveal the roles after everyone votes.</p>
-          </section>
+          <ImposterTableRound
+            clueOrder={clueOrder}
+            playerNames={playerNames}
+            headingRef={phaseHeading}
+            onShowResults={() => setGamePhase('results')}
+          />
         )}
 
-        {/* RESULTS */}
         {gamePhase === 'results' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              Results
-            </h2>
-            <div className="bg-red-900 rounded-xl p-8 mb-6 text-center">
-              <p className="text-6xl mb-4">🎭</p>
-              <p className="text-2xl text-red-200 mb-4">
-                The imposters were:
-              </p>
-              <div className="text-white font-bold text-3xl mb-4 space-y-2">
-                {imposterIndices.map((idx) => (
-                  <div key={idx}>
-                    Player {idx + 1}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="bg-gray-700 rounded-xl p-6 mb-8 text-center">
-              <p className="text-gray-300 text-lg mb-2">
-                The secret word was:
-              </p>
-              <p className="text-3xl font-bold text-white">
-                {secretWord}
-              </p>
-            </div>
-            <button className={`${secondaryButton} mt-3`} onClick={() => setGamePhase('setup')}>Change Category</button>
-          </div>
+          <ImposterResults
+            imposterIndices={imposterIndices}
+            playerNames={playerNames}
+            secretWord={secretWord}
+            category={category}
+            headingRef={phaseHeading}
+            onChangeCategory={() => setGamePhase('setup')}
+          />
         )}
 
-        <ImposterActionBar>
-          <button
-            className="imposter-action"
-            type={gamePhase === 'setup' ? 'submit' : 'button'}
-            form={gamePhase === 'setup' ? 'imposter-setup' : undefined}
-            onClick={action.onClick}
-          >
-            {action.label}
-          </button>
-        </ImposterActionBar>
+        {action && (
+          <ImposterActionBar>
+            <button
+              className="imposter-action"
+              type={gamePhase === 'setup' ? 'submit' : 'button'}
+              form={gamePhase === 'setup' ? 'imposter-setup' : undefined}
+              onClick={action.onClick}
+            >
+              {action.label}
+            </button>
+          </ImposterActionBar>
+        )}
       </div>
     </div>
   )

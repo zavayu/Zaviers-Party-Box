@@ -197,7 +197,7 @@ function OnlineImposterGame() {
   const sendClue = isClueRound && canWrite
 
   return (
-    <div className="game-screen imposter-screen">
+    <div className={`game-screen imposter-screen ${gamePhase === 'roleReveal' ? 'imposter-table' : ''}`}>
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <button
@@ -206,7 +206,7 @@ function OnlineImposterGame() {
           >
             ← Games
           </button>
-          <span className="text-gray-400 text-sm">Secret Word</span>
+          <span className={gamePhase === 'roleReveal' ? 'imposter-brand' : 'text-gray-400 text-sm'}>Secret Word</span>
         </div>
 
         {gamePhase === 'createJoinRoom' && (
@@ -255,12 +255,12 @@ function OnlineImposterGame() {
         )}
 
         {gamePhase === 'roleReveal' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              Your Role
-            </h2>
+          <section className="imposter-peek" aria-labelledby="online-imposter-role">
+            <h2 id="online-imposter-role">Your role</h2>
+            <p>Keep your card to yourself.</p>
 
             <ImposterRoleCard
+              key={gameState.roundNumber}
               category={gameState.category}
               isImposter={roundRole?.isImposter}
               secretWord={roundRole?.secretWord}
@@ -268,11 +268,9 @@ function OnlineImposterGame() {
             />
 
             {!isHost && (
-              <div className="w-full bg-gray-700 text-gray-400 font-bold py-4 px-8 rounded-xl text-center">
-                Waiting for host to continue...
-              </div>
+              <p className="imposter-reveal-help">Waiting for the host to start clues.</p>
             )}
-          </div>
+          </section>
         )}
 
         {isTablePhase && (
