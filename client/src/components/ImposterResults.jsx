@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
+import ImposterPlayerIcon from './ImposterPlayerIcon'
 import { ImposterCardBack } from './ImposterRoleCard'
 import { categoryLabel } from './ImposterSetupFields'
 
-export default function ImposterResults({ imposterIndices, playerNames, secretWord, category, headingRef, onChangeCategory }) {
+export default function ImposterResults({ imposterIndices, players, secretWord, category, headingRef, onChangeCategory }) {
   const [revealed, setRevealed] = useState(false)
   const resultsId = useId()
-  const players = imposterIndices.map(index => playerNames[index]).join(', ')
+  const imposterNames = imposterIndices.map(index => players[index].name).join(', ')
   const roleLabel = imposterIndices.length === 1 ? 'The Imposter' : 'The Imposters'
 
   return (
@@ -18,7 +19,14 @@ export default function ImposterResults({ imposterIndices, playerNames, secretWo
             {revealed && (
               <div className="imposter-card-content">
                 <h3 className="imposter-card-label">{roleLabel}</h3>
-                <p className="imposter-card-word">{players}</p>
+                <ul className="imposter-card-word imposter-result-players" role="list">
+                  {imposterIndices.map(index => (
+                    <li key={index} className="imposter-player-identity">
+                      <ImposterPlayerIcon icon={players[index].icon} />
+                      <span>{players[index].name}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </div>
@@ -41,7 +49,7 @@ export default function ImposterResults({ imposterIndices, playerNames, secretWo
         )}
       </div>
       <p className="sr-only" role="status">
-        {revealed && `${roleLabel}: ${players}. The secret word was ${secretWord}.`}
+        {revealed && `${roleLabel}: ${imposterNames}. The secret word was ${secretWord}.`}
       </p>
       <button type="button" className="imposter-secondary imposter-result-settings" onClick={onChangeCategory}>
         Change category

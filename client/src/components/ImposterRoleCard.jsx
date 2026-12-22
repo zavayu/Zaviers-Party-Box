@@ -107,7 +107,7 @@ export default function ImposterRoleCard({ category, isImposter, secretWord, wor
               {isImposter && <p>Blend in without knowing the word.</p>}
               {label && <p className="imposter-card-category">{label}</p>}
               {isImposter && wordHint && (
-                <p className="imposter-card-hint">Private hint: <strong>{wordHint}</strong></p>
+                <p className="imposter-card-hint">Hint: <strong>{wordHint}</strong></p>
               )}
             </div>
           )}

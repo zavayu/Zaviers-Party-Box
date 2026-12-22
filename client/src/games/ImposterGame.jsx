@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ImposterActionBar from '../components/ImposterActionBar'
+import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import ImposterResults from '../components/ImposterResults'
 import ImposterRoleCard from '../components/ImposterRoleCard'
 import { CategoryDeck, PlayerNameSettings, SetupCounter } from '../components/ImposterSetupDeck'
@@ -10,6 +11,7 @@ import { useImposterPageTheme } from '../hooks/useImposterPageTheme'
 import { getHintedWords, getWordHint } from '../game-data/imposterHints'
 
 const categories = Object.keys(GAME_DATA)
+const playerIcons = ['🐯', '🐱', '🦊', '🐸', '🐼', '🐙', '🦉', '🐵']
 
 function shuffle(items) {
   const shuffled = [...items]
@@ -27,7 +29,7 @@ function ImposterGame({ onBack }) {
   const [gamePhase, setGamePhase] = useState('setup')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [playerCount, setPlayerCount] = useState(3)
-  const [names, setNames] = useState([])
+  const [profiles, setProfiles] = useState([])
   const [imposterCount, setImposterCount] = useState(1)
   const [wordHints, setWordHints] = useState(true)
   const [usedWords, setUsedWords] = useState(new Set())
@@ -54,7 +56,10 @@ function ImposterGame({ onBack }) {
     const choices = words.filter(available.length ? unused : word => word !== round?.secretWord)
     const secretWord = shuffle(choices.length ? choices : words)[0]
     const playerIndices = Array.from({ length: playerCount }, (_, index) => index)
-    const playerNames = playerIndices.map(index => names[index]?.trim() || `Player ${index + 1}`)
+    const players = playerIndices.map(index => ({
+      name: profiles[index]?.name?.trim() || `Player ${index + 1}`,
+      icon: profiles[index]?.icon,
+    }))
 
     const nextUsed = new Set(usedWords)
     if (!available.length) allowed.forEach(key => wordsFor(key).forEach(word => nextUsed.delete(word.toLowerCase())))
@@ -65,7 +70,7 @@ function ImposterGame({ onBack }) {
       wordHint: wordHints ? getWordHint(category, secretWord) : undefined,
       imposterIndices: shuffle(playerIndices).slice(0, imposterCount),
       clueOrder: shuffle(playerIndices),
-      playerNames,
+      players,
     })
     setCurrentPlayerIndex(0)
     setHasSeenCard(false)
@@ -80,15 +85,26 @@ function ImposterGame({ onBack }) {
     else setCurrentPlayerIndex(currentPlayerIndex + 1)
   }
 
-  const { category, secretWord, imposterIndices, clueOrder, playerNames } = round ?? {}
+  const { category, secretWord, imposterIndices, clueOrder, players } = round ?? {}
   const playerLabel = `Player ${currentPlayerIndex + 1}`
-  const currentPlayerName = playerNames?.[currentPlayerIndex] ?? playerLabel
+  const currentPlayer = players?.[currentPlayerIndex]
+  const currentPlayerName = currentPlayer?.name ?? playerLabel
 
-  const updateName = (index, name) => {
-    setNames(previous => {
+  const updateProfile = (index, update) => {
+    setProfiles(previous => {
       const next = [...previous]
-      next[index] = name
+      const profile = previous[index] ?? {}
+      next[index] = { ...profile, ...update(profile) }
       return next
+    })
+  }
+
+  const cycleIcon = index => {
+    updateProfile(index, profile => {
+      const first = index % playerIcons.length
+      const current = playerIcons.indexOf(profile.icon)
+      const next = current < 0 ? first : (current + 1) % playerIcons.length
+      return { icon: current >= 0 && next === first ? undefined : playerIcons[next] }
     })
   }
 
@@ -111,14 +127,19 @@ function ImposterGame({ onBack }) {
           <form id="imposter-setup" className="imposter-setup" onSubmit={event => { event.preventDefault(); startRound() }}>
             <header className="imposter-setup-intro">
               <h1>Imposter</h1>
-              <p>Give one-word clues and spot who doesn’t know the secret word.</p>
+              <p>Everyone gets the same secret word - except the imposter. Can you spot them?</p>
             </header>
             <div className="game-panel imposter-setup-settings">
               <SetupCounter label="Players" value={playerCount} min={3} onChange={count => {
                 setPlayerCount(count)
                 setImposterCount(value => Math.min(value, count - 1))
               }} />
-              <PlayerNameSettings count={playerCount} names={names} onChange={updateName} />
+              <PlayerNameSettings
+                count={playerCount}
+                profiles={profiles}
+                onNameChange={(index, name) => updateProfile(index, () => ({ name }))}
+                onIconChange={cycleIcon}
+              />
               <SetupCounter label="Imposters" value={imposterCount} min={1} max={playerCount - 1} onChange={setImposterCount} />
               <label className="imposter-hint-setting">
                 <span>Imposter hints</span>
@@ -131,8 +152,9 @@ function ImposterGame({ onBack }) {
 
         {gamePhase === 'playerReveal' && (
           <section className="imposter-peek" aria-labelledby="imposter-player">
-            <h2 id="imposter-player" ref={phaseHeading} tabIndex={-1}>
-              {currentPlayerName} <span>{currentPlayerName !== playerLabel && `${playerLabel} `}of {playerCount}</span>
+            <h2 id="imposter-player" className="imposter-player-identity" ref={phaseHeading} tabIndex={-1}>
+              <ImposterPlayerIcon icon={currentPlayer?.icon} />
+              <span>{currentPlayerName}</span>
             </h2>
             <p>Keep the screen to yourself.</p>
             <ImposterRoleCard
@@ -154,7 +176,7 @@ function ImposterGame({ onBack }) {
         {gamePhase === 'table' && (
           <ImposterTableRound
             clueOrder={clueOrder}
-            playerNames={playerNames}
+            players={players}
             headingRef={phaseHeading}
             onShowResults={() => setGamePhase('results')}
           />
@@ -163,7 +185,7 @@ function ImposterGame({ onBack }) {
         {gamePhase === 'results' && (
           <ImposterResults
             imposterIndices={imposterIndices}
-            playerNames={playerNames}
+            players={players}
             secretWord={secretWord}
             category={category}
             headingRef={phaseHeading}

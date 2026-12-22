@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import ImposterCategoryIcon from './ImposterCategoryIcon'
+import ImposterPlayerIcon from './ImposterPlayerIcon'
 import { categoryLabel } from './ImposterSetupFields'
 
 function preventSubmit(event) {
@@ -13,6 +14,22 @@ function scrollToCategory(scroller, index, isGrid, behavior = 'instant') {
     left: isGrid ? 0 : card.offsetLeft + (card.offsetWidth - scroller.clientWidth) / 2,
     top: isGrid ? Math.max(0, card.offsetTop - 12) : 0,
     behavior,
+  })
+}
+
+function fitCategoryNames(scroller, measure) {
+  scroller.querySelectorAll('.imposter-category-name').forEach(label => {
+    const width = label.clientWidth
+    if (!width) return
+
+    const { fontSize, fontWeight, fontFamily } = getComputedStyle(label.parentElement)
+    measure.font = `${fontWeight} ${fontSize} ${fontFamily}`
+    const longestWord = Math.max(...label.textContent.trim().split(/\s+/u).map(word => measure.measureText(word).width))
+    if (longestWord > width) {
+      label.style.fontSize = `${parseFloat(fontSize) * (width - 1) / longestWord}px`
+    } else {
+      label.style.removeProperty('font-size')
+    }
   })
 }
 
@@ -47,30 +64,49 @@ export function SetupCounter({ label, value, min, max = Infinity, onChange }) {
   )
 }
 
-export function PlayerNameSettings({ count, names, onChange }) {
-  const namedCount = names.slice(0, count).filter(name => name?.trim()).length
+export function PlayerNameSettings({ count, profiles, onNameChange, onIconChange }) {
+  const activeProfiles = profiles.slice(0, count)
+  const namedCount = activeProfiles.filter(profile => profile?.name?.trim()).length
+  const iconCount = activeProfiles.filter(profile => profile?.icon).length
+  const summary = [
+    namedCount ? `${namedCount} named` : '',
+    iconCount ? `${iconCount} ${iconCount === 1 ? 'icon' : 'icons'}` : '',
+  ].filter(Boolean).join(', ')
 
   return (
     <details className="imposter-setup-drawer">
       <summary>
         <span>Player names</span>
-        <span className="imposter-setup-summary">{namedCount ? `${namedCount} named` : 'Optional'}</span>
+        <span className="imposter-setup-summary">{summary || 'Optional'}</span>
       </summary>
       <div className="imposter-name-fields">
-        {Array.from({ length: count }, (_, index) => (
-          <label key={index}>
-            <span>Player {index + 1}</span>
-            <input
-              type="text"
-              value={names[index] ?? ''}
-              placeholder="Enter name"
-              maxLength={24}
-              autoComplete="off"
-              onChange={event => onChange(index, event.target.value)}
-              onKeyDown={preventSubmit}
-            />
-          </label>
-        ))}
+        <p>Tap an icon to change it.</p>
+        {Array.from({ length: count }, (_, index) => {
+          const profile = profiles[index]
+          const label = `Player ${index + 1}`
+          return (
+            <div className="imposter-name-row" key={index}>
+              <button
+                type="button"
+                className="imposter-player-icon-button"
+                aria-label={`Change icon for ${label}: ${profile?.icon || 'none'}`}
+                onClick={() => onIconChange(index)}
+              >
+                <ImposterPlayerIcon icon={profile?.icon} showPlaceholder />
+              </button>
+              <input
+                type="text"
+                aria-label={label}
+                value={profile?.name ?? ''}
+                placeholder={label}
+                maxLength={24}
+                autoComplete="off"
+                onChange={event => onNameChange(index, event.target.value)}
+                onKeyDown={preventSubmit}
+              />
+            </div>
+          )
+        })}
       </div>
     </details>
   )
@@ -81,6 +117,7 @@ export function CategoryDeck({ categories, value, onChange }) {
   const [centeredIndex, setCenteredIndex] = useState(0)
   const [isGrid, setIsGrid] = useState(false)
   const pane = useRef(null)
+  const heading = useRef(null)
   const trigger = useRef(null)
   const deck = useRef(null)
   const viewAnchor = useRef(0)
@@ -98,6 +135,18 @@ export function CategoryDeck({ categories, value, onChange }) {
   useLayoutEffect(() => {
     if (pane.current.open) scrollToCategory(deck.current, viewAnchor.current, isGrid)
   }, [isGrid])
+
+  useLayoutEffect(() => {
+    const scroller = deck.current
+    const measure = document.createElement('canvas').getContext('2d')
+    if (!measure) return
+
+    const fit = () => fitCategoryNames(scroller, measure)
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [isGrid, query])
 
   const updateCenteredCard = () => {
     const scroller = deck.current
@@ -141,6 +190,7 @@ export function CategoryDeck({ categories, value, onChange }) {
         aria-controls={paneId}
         onClick={() => {
           pane.current.showModal()
+          heading.current.focus({ preventScroll: true })
           centerCard(Math.max(0, options.indexOf(value)))
         }}
       >
@@ -164,7 +214,7 @@ export function CategoryDeck({ categories, value, onChange }) {
               <path d={isGrid ? 'M8 4h8v16H8zM5 6H2v12h3m14-12h3v12h-3' : 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z'} />
             </svg>
           </button>
-          <h2 id={`${paneId}-title`}>Pick a category</h2>
+          <h2 ref={heading} id={`${paneId}-title`} tabIndex={-1}>Pick a category</h2>
           <input
             type="search"
             aria-label="Find a category"

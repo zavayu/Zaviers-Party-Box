@@ -1,6 +1,7 @@
 import ImposterActionBar from './ImposterActionBar'
+import ImposterPlayerIcon from './ImposterPlayerIcon'
 
-export default function ImposterTableRound({ clueOrder, playerNames, headingRef, onShowResults }) {
+export default function ImposterTableRound({ clueOrder, players, headingRef, onShowResults }) {
   return (
     <section className="imposter-peek">
       <h2 ref={headingRef} tabIndex={-1}>Clues &amp; Voting</h2>
@@ -8,7 +9,12 @@ export default function ImposterTableRound({ clueOrder, playerNames, headingRef,
         <h3>Speaking order</h3>
         <p>Give one-word clues in this order.</p>
         <ol className="imposter-speaking-order">
-          {clueOrder.map(player => <li key={player}>{playerNames[player]}</li>)}
+          {clueOrder.map(index => (
+            <li key={index}>
+              {players[index].icon && <><ImposterPlayerIcon icon={players[index].icon} />{' '}</>}
+              {players[index].name}
+            </li>
+          ))}
         </ol>
         <div className="imposter-table-vote">
           <h3>Vote together</h3>
