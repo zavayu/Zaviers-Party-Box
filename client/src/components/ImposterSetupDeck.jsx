@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import ImposterCategoryIcon from './ImposterCategoryIcon'
 import ImposterPlayerIcon from './ImposterPlayerIcon'
+import { categoryDefinitions } from '../game-data/imposterCatalog'
 import { categoryLabel } from './ImposterSetupFields'
 
 function preventSubmit(event) {
@@ -243,7 +244,7 @@ export function CategoryDeck({ categories, value, onChange }) {
             >
               <ImposterCategoryIcon category={category} />
               <span className="imposter-category-name">{category ? categoryLabel(category) : 'Surprise Me'}</span>
-              <span className="imposter-category-selected" aria-hidden="true">{value === category ? 'Selected' : ''}</span>
+              <span className="imposter-category-selected" aria-hidden={value === category}>{value === category ? 'Selected' : categoryDefinitions[category]?.specialty ? 'Specialty' : ''}</span>
             </button>
           ))}
           {!options.length && <p role="status">No categories match. Try a different search.</p>}

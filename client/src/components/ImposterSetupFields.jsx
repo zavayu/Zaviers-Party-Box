@@ -3,6 +3,7 @@ import { useId } from 'react'
 export function categoryLabel(category) {
   if (category === 'VideoGames') return 'Video Games'
   if (category === 'Animes') return 'Anime'
+  if (category === 'Board Games') return 'Tabletop Games'
   return category?.replace(/_/g, ' ')
 }
 
@@ -14,7 +15,7 @@ export function CategoryField({ categories, value, onChange }) {
     <div>
       <label className="font-semibold" htmlFor={id}>Category</label>
       <select id={id} className={fieldClass} value={value} onChange={event => onChange(event.target.value)}>
-        <option value="">Random category</option>
+        <option value="">Random casual category</option>
         {categories.map(category => <option key={category} value={category}>{categoryLabel(category)}</option>)}
       </select>
     </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { categoryLabel } from '../ImposterSetupFields'
 
 function OnlineGameLobby({ 
   roomCode, 
@@ -116,7 +117,7 @@ function OnlineGameLobby({
               <span className="text-2xl">🎯</span>
               <div>
                 <div className="text-white font-semibold">Category Selected</div>
-                <div className="text-gray-300 text-sm">{gameSettings.selectedCategory}</div>
+                <div className="text-gray-300 text-sm">{categoryLabel(gameSettings.selectedCategory)}</div>
               </div>
             </div>
           </div>

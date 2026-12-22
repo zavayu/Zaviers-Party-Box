@@ -5,11 +5,8 @@ import ImposterResults from '../components/ImposterResults'
 import ImposterRoleCard from '../components/ImposterRoleCard'
 import { CategoryDeck, PlayerNameSettings, SetupCounter } from '../components/ImposterSetupDeck'
 import ImposterTableRound from '../components/ImposterTableRound'
-import GAME_DATA from '../game-data/imposterData'
-
-import { getHintedWords, getWordHint } from '../game-data/imposterHints'
-
-const categories = Object.keys(GAME_DATA)
+import { drawImposterWord, imposterCategories } from '../game-data/imposterCatalog'
+import { readImposterHistory, saveImposterHistory } from '../game-data/imposterHistory'
 const playerIcons = ['🐯', '🐱', '🦊', '🐸', '🐼', '🐙', '🦉', '🐵']
 
 function shuffle(items) {
@@ -30,7 +27,7 @@ function ImposterGame({ onBack }) {
   const [profiles, setProfiles] = useState([])
   const [imposterCount, setImposterCount] = useState(1)
   const [wordHints, setWordHints] = useState(true)
-  const [usedWords, setUsedWords] = useState(new Set())
+  const [drawHistory, setDrawHistory] = useState(readImposterHistory)
   const [round, setRound] = useState(null)
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0)
   const [hasSeenCard, setHasSeenCard] = useState(false)
@@ -42,30 +39,18 @@ function ImposterGame({ onBack }) {
   }, [gamePhase, currentPlayerIndex])
 
   const startRound = () => {
-    const allowed = selectedCategory ? [selectedCategory] : categories
-    const wordsFor = category => {
-      const words = GAME_DATA[category].words
-      return wordHints ? getHintedWords(category, words) : words
-    }
-    const unused = word => !usedWords.has(word.toLowerCase())
-    const available = allowed.filter(category => wordsFor(category).some(unused))
-    const category = shuffle(available.length ? available : allowed)[0]
-    const words = wordsFor(category)
-    const choices = words.filter(available.length ? unused : word => word !== round?.secretWord)
-    const secretWord = shuffle(choices.length ? choices : words)[0]
+    const { category, secretWord, hint, history } = drawImposterWord(selectedCategory, drawHistory)
     const playerIndices = Array.from({ length: playerCount }, (_, index) => index)
     const players = playerIndices.map(index => ({
       name: profiles[index]?.name?.trim() || `Player ${index + 1}`,
       icon: profiles[index]?.icon,
     }))
 
-    const nextUsed = new Set(usedWords)
-    if (!available.length) allowed.forEach(key => wordsFor(key).forEach(word => nextUsed.delete(word.toLowerCase())))
-    nextUsed.add(secretWord.toLowerCase())
-    setUsedWords(nextUsed)
+    setDrawHistory(history)
+    saveImposterHistory(history)
     setRound({
       category, secretWord,
-      wordHint: wordHints ? getWordHint(category, secretWord) : undefined,
+      wordHint: wordHints ? hint : undefined,
       imposterIndices: shuffle(playerIndices).slice(0, imposterCount),
       clueOrder: shuffle(playerIndices),
       players,
@@ -143,7 +128,7 @@ function ImposterGame({ onBack }) {
                 <span>Imposter hints</span>
                 <input type="checkbox" role="switch" checked={wordHints} onChange={event => setWordHints(event.target.checked)} />
               </label>
-              <CategoryDeck categories={categories} value={selectedCategory} onChange={setSelectedCategory} />
+              <CategoryDeck categories={imposterCategories} value={selectedCategory} onChange={setSelectedCategory} />
             </div>
           </form>
         )}

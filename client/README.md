@@ -1,5 +1,27 @@
 # React + Vite
 
+## Imposter catalog
+
+Edit `src/game-data/imposterCatalog.js` to change words and hints for both
+Pass & Play and Online. Every word belongs to one hint group in its category.
+Use a single word for each hint so the Imposter can say it as their clue.
+Aim for at least five recognizable answers that genuinely fit it, and avoid
+using any word from an answer as its hint. Set `broad: true` for decks with
+50–60 words; narrower decks use 30–40.
+Set `specialty: true` for categories
+players should choose explicitly rather than draw through Surprise Me. Turning
+hints off hides the clue without changing the word pool.
+
+Draws avoid words seen in the past hour when possible. Pass & Play remembers
+them in the current browser, including across reloads; Online remembers them
+in the active room. When every eligible word is recent, the oldest draw is
+reused first.
+
+From the repository root, run `node scripts/sync-imposter-catalog.mjs --write`
+to validate the catalog and regenerate the checked-in server copy. Both
+packages can then build independently. Run
+`node scripts/sync-imposter-catalog.mjs --check` to validate without writing.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

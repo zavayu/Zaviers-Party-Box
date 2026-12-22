@@ -1,0 +1,483 @@
+export const categoryDefinitions = {
+  Animals: {
+    emoji: '🦁',
+    broad: true,
+    groups: [
+      ['Marine', ['Dolphin', 'Shark', 'Whale', 'Octopus', 'Jellyfish']],
+      ['Barnyard', ['Cow', 'Pig', 'Horse', 'Sheep', 'Goat']],
+      ['Predators', ['Lion', 'Tiger', 'Wolf', 'Crocodile', 'Eagle']],
+      ['Companions', ['Hamster', 'Guinea Pig', 'Rabbit', 'Parakeet', 'Goldfish']],
+      ['Herbivores', ['Elephant', 'Giraffe', 'Zebra', 'Kangaroo', 'Deer']],
+      ['Feathered', ['Owl', 'Penguin', 'Parrot', 'Flamingo', 'Peacock']],
+      ['Wetlands', ['Frog', 'Otter', 'Beaver', 'Alligator', 'Hippo']],
+      ['Insects', ['Ant', 'Bee', 'Butterfly', 'Ladybug', 'Grasshopper']],
+      ['Nocturnal', ['Bat', 'Raccoon', 'Fox', 'Hedgehog', 'Skunk']],
+      ['Canopy', ['Koala', 'Sloth', 'Squirrel', 'Chimpanzee', 'Leopard']],
+    ],
+  },
+  Food: {
+    emoji: '🍕',
+    broad: true,
+    groups: [
+      ['Handheld', ['Pizza', 'Tacos', 'Burger', 'Sandwich', 'Hot Dog']],
+      ['Breakfast', ['Pancakes', 'Waffles', 'French Toast', 'Omelette', 'Oatmeal']],
+      ['Bakery', ['Cookie', 'Brownie', 'Donut', 'Muffin', 'Cinnamon Roll']],
+      ['Bowl', ['Soup', 'Chili', 'Salad', 'Ramen', 'Cereal']],
+      ['Chilled', ['Ice Cream', 'Yogurt', 'Fruit Salad', 'Coleslaw', 'Popsicle']],
+      ['Saucy', ['Spaghetti', 'Ravioli', 'Lasagna', 'Mac and Cheese', 'Meatballs']],
+      ['Sides', ['Fries', 'Onion Rings', 'Mashed Potatoes', 'Cornbread', 'Garlic Bread']],
+      ['Stuffed', ['Burrito', 'Dumpling', 'Spring Roll', 'Empanada', 'Quesadilla']],
+      ['Produce', ['Apple', 'Banana', 'Orange', 'Grapes', 'Strawberry']],
+      ['Snacking', ['Nachos', 'Popcorn', 'Pretzel', 'Chips', 'Chicken Wings']],
+    ],
+  },
+  Clothing: {
+    emoji: '👕',
+    broad: true,
+    groups: [
+      ['Winter', ['Coat', 'Beanie', 'Scarf', 'Mittens', 'Jacket']],
+      ['Formal', ['Suit', 'Tie', 'Blazer', 'Dress', 'Heels']],
+      ['Athletic', ['Sneakers', 'Shorts', 'Leggings', 'Tank Top', 'Tracksuit']],
+      ['Casual', ['Jeans', 'T-Shirt', 'Hoodie', 'Socks', 'Cap']],
+      ['Cozy', ['Pajamas', 'Slippers', 'Robe', 'Sweatpants', 'Sweater']],
+      ['Footwear', ['Boots', 'Sandals', 'Loafers', 'Flip-Flops', 'Rain Boots']],
+      ['Beach', ['Swimsuit', 'Bikini', 'Cover-Up', 'Rash Guard', 'Swim Trunks']],
+      ['Layers', ['Cardigan', 'Vest', 'Raincoat', 'Poncho', 'Apron']],
+      ['Bottoms', ['Skirt', 'Pants', 'Tights', 'Underwear', 'Overalls']],
+      ['Accessories', ['Belt', 'Gloves', 'Sunglasses', 'Headband', 'Bow Tie']],
+    ],
+  },
+  'School Supplies': {
+    emoji: '✏️',
+    broad: true,
+    groups: [
+      ['Writing', ['Pencil', 'Pen', 'Crayon', 'Marker', 'Highlighter']],
+      ['Filing', ['Binder', 'Folder', 'Paper Clip', 'Stapler', 'Divider']],
+      ['Crafting', ['Scissors', 'Glue Stick', 'Tape', 'Construction Paper', 'Colored Pencils']],
+      ['Precision', ['Ruler', 'Eraser', 'Calculator', 'Graph Paper', 'Pencil Sharpener']],
+      ['Packing', ['Backpack', 'Pencil Case', 'Lunch Box', 'Notebook', 'Water Bottle']],
+      ['Review', ['Flashcards', 'Index Cards', 'Sticky Notes', 'Textbook', 'Study Guide']],
+      ['Assignments', ['Loose-Leaf Paper', 'Composition Book', 'Worksheet', 'Report Cover', 'Essay Folder']],
+      ['Display', ['Label Sticker', 'Pushpin', 'Rubber Stamp', 'Name Tag', 'Poster Board']],
+      ['Illustration', ['Paintbrush', 'Watercolors', 'Sketchbook', 'Chalk', 'Pastels']],
+      ['Desktop', ['Whiteboard Eraser', 'Correction Tape', 'Hole Punch', 'Clipboard', 'Dry-Erase Marker']],
+    ],
+  },
+  Movies: {
+    emoji: '🎬',
+    broad: true,
+    groups: [
+      ['Animated', ['Shrek', 'Frozen', 'Moana', 'Toy Story', 'Finding Nemo']],
+      ['Suspense', ['Jaws', 'Jurassic Park', 'Alien', 'Die Hard', 'Mission: Impossible']],
+      ['Worlds', ['Avatar', 'Star Wars', 'Harry Potter', 'The Matrix', 'The Lord of the Rings']],
+      ['Misadventures', ['Home Alone', 'Mean Girls', 'Groundhog Day', 'Mrs. Doubtfire', 'School of Rock']],
+      ['Heroics', ['Spider-Man', 'Batman', 'Superman', 'Iron Man', 'Black Panther']],
+      ['Songs', ['The Lion King', 'Aladdin', 'Beauty and the Beast', 'The Little Mermaid', 'Encanto']],
+      ['Monsters', ['King Kong', 'Godzilla', 'Predator', 'The Mummy', 'Gremlins']],
+      ['Underdogs', ['Rocky', 'The Karate Kid', 'Cool Runnings', 'Remember the Titans', 'Space Jam']],
+      ['Journeys', ['The Wizard of Oz', 'E.T.', 'Forrest Gump', 'Back to the Future', 'The Princess Bride']],
+      ['Disaster', ['Titanic', 'Twister', 'Independence Day', 'The Day After Tomorrow', 'Armageddon']],
+    ],
+  },
+  Sports: {
+    emoji: '⚽',
+    broad: true,
+    groups: [
+      ['Court', ['Basketball', 'Volleyball', 'Tennis', 'Badminton', 'Pickleball']],
+      ['Turf', ['Soccer', 'Golf', 'Baseball', 'Cricket', 'Rugby']],
+      ['Aquatic', ['Swimming', 'Surfing', 'Rowing', 'Sailing', 'Water Polo']],
+      ['Combat', ['Boxing', 'Wrestling', 'Karate', 'Judo', 'Fencing']],
+      ['Speed', ['Cycling', 'Marathon', 'Sprinting', 'Horse Racing', 'Car Racing']],
+      ['Handles', ['Hockey', 'Lacrosse', 'Softball', 'Table Tennis', 'Canoeing']],
+      ['Winter', ['Skiing', 'Snowboarding', 'Figure Skating', 'Curling', 'Speed Skating']],
+      ['Balance', ['Gymnastics', 'Skateboarding', 'Diving', 'Rock Climbing', 'Yoga']],
+      ['Precision', ['Darts', 'Bowling', 'Billiards', 'Archery', 'Disc Golf']],
+      ['Scoring', ['American Football', 'Handball', 'Dodgeball', 'Netball', 'Polo']],
+    ],
+  },
+  Video_Games: {
+    emoji: '🎮',
+    broad: true,
+    groups: [
+      ['Collecting', ['Minecraft', 'Animal Crossing', 'Stardew Valley', 'Pokémon', 'LEGO Star Wars']],
+      ['Scoreboard', ['Mario Kart', 'Wii Sports', 'Rocket League', 'FIFA', 'NBA 2K']],
+      ['Reflexes', ['Tetris', 'Pac-Man', 'Super Mario Bros.', 'Sonic the Hedgehog', 'Guitar Hero']],
+      ['Opponents', ['Fortnite', 'Call of Duty', 'Halo', 'Overwatch', 'Super Smash Bros.']],
+      ['Freedom', ['The Sims', 'Roblox', 'Grand Theft Auto', 'Red Dead Redemption', 'The Legend of Zelda']],
+      ['Cooperation', ['Among Us', 'Fall Guys', 'Overcooked', 'It Takes Two', 'Wii Party']],
+      ['Duels', ['Street Fighter', 'Mortal Kombat', 'Tekken', 'Brawlhalla', 'Injustice']],
+      ['Squads', ['League of Legends', 'Valorant', 'Apex Legends', 'Counter-Strike', 'Splatoon']],
+      ['Progression', ['Skyrim', 'Elden Ring', 'Dark Souls', 'Final Fantasy', 'Kingdom Hearts']],
+      ['Puzzles', ['Portal', 'Monument Valley', 'LittleBigPlanet', 'Unravel', 'Luigi’s Mansion']],
+    ],
+  },
+  Professions: {
+    emoji: '🛠️',
+    broad: true,
+    groups: [
+      ['Healthcare', ['Doctor', 'Nurse', 'Paramedic', 'Dentist', 'Physical Therapist']],
+      ['Repairs', ['Mechanic', 'Plumber', 'Electrician', 'Locksmith', 'Repair Technician']],
+      ['Kitchen', ['Chef', 'Baker', 'Bartender', 'Butcher', 'Barista']],
+      ['Performance', ['Actor', 'Photographer', 'News Anchor', 'Comedian', 'Musician']],
+      ['Instruction', ['Teacher', 'Coach', 'Tutor', 'Driving Instructor', 'Swimming Instructor']],
+      ['Safety', ['Firefighter', 'Police Officer', 'Detective', 'Lifeguard', 'Security Guard']],
+      ['Design', ['Architect', 'Carpenter', 'Engineer', 'Artist', 'Fashion Designer']],
+      ['Transport', ['Pilot', 'Bus Driver', 'Taxi Driver', 'Train Conductor', 'Flight Attendant']],
+      ['Animals', ['Veterinarian', 'Zookeeper', 'Farmer', 'Park Ranger', 'Fisherman']],
+      ['Business', ['Accountant', 'Banker', 'Cashier', 'Lawyer', 'Receptionist']],
+    ],
+  },
+  Celebrities: {
+    emoji: '⭐',
+    groups: [
+      ['Vocals', ['Taylor Swift', 'Beyoncé', 'Ariana Grande', 'Bruno Mars', 'Adele']],
+      ['Rhymes', ['Drake', 'Eminem', 'Snoop Dogg', 'Cardi B', 'Jay-Z']],
+      ['Athletics', ['LeBron James', 'Cristiano Ronaldo', 'Lionel Messi', 'Serena Williams', 'Simone Biles']],
+      ['Stunts', ['Tom Cruise', 'Dwayne Johnson', 'Keanu Reeves', 'Jackie Chan', 'Arnold Schwarzenegger']],
+      ['Comedy', ['Jim Carrey', 'Jack Black', 'Adam Sandler', 'Kevin Hart', 'Will Ferrell']],
+      ['British', ['Ed Sheeran', 'Dua Lipa', 'Harry Styles', 'Elton John', 'Paul McCartney']],
+      ['Franchises', ['Chris Hemsworth', 'Zendaya', 'Robert Downey Jr.', 'Daniel Radcliffe', 'Harrison Ford']],
+    ],
+  },
+  Countries: {
+    emoji: '🌍',
+    broad: true,
+    groups: [
+      ['Western', ['France', 'Germany', 'Netherlands', 'Belgium', 'Switzerland']],
+      ['Americas', ['Canada', 'United States', 'Mexico', 'Brazil', 'Argentina']],
+      ['Asian', ['China', 'South Korea', 'India', 'Thailand', 'Vietnam']],
+      ['Islands', ['Japan', 'Iceland', 'Cuba', 'Jamaica', 'New Zealand']],
+      ['African', ['Egypt', 'Kenya', 'South Africa', 'Nigeria', 'Morocco']],
+      ['Mediterranean', ['Spain', 'Italy', 'Greece', 'Turkey', 'Croatia']],
+      ['Northern', ['United Kingdom', 'Ireland', 'Sweden', 'Norway', 'Finland']],
+      ['Continental', ['Poland', 'Austria', 'Hungary', 'Czech Republic', 'Ukraine']],
+      ['Andes', ['Chile', 'Peru', 'Colombia', 'Ecuador', 'Venezuela']],
+      ['Monsoon', ['Pakistan', 'Bangladesh', 'Indonesia', 'Philippines', 'Singapore']],
+    ],
+  },
+  Cities: {
+    emoji: '🏙️',
+    broad: true,
+    groups: [
+      ['Capitals', ['London', 'Paris', 'Rome', 'Madrid', 'Berlin']],
+      ['Pacific', ['Los Angeles', 'San Francisco', 'Seattle', 'San Diego', 'Portland']],
+      ['Asian', ['Tokyo', 'Seoul', 'Beijing', 'Shanghai', 'Bangkok']],
+      ['Eastern', ['New York', 'Boston', 'Philadelphia', 'Toronto', 'Montreal']],
+      ['Waterfront', ['Sydney', 'Vancouver', 'Miami', 'Barcelona', 'Hong Kong']],
+      ['Tourism', ['Chicago', 'Las Vegas', 'Orlando', 'Atlanta', 'New Orleans']],
+      ['Europe', ['Amsterdam', 'Athens', 'Lisbon', 'Vienna', 'Dublin']],
+      ['Southern', ['Rio de Janeiro', 'Buenos Aires', 'Cape Town', 'Melbourne', 'Auckland']],
+      ['Metropolises', ['Mumbai', 'Delhi', 'Singapore', 'Kuala Lumpur', 'Jakarta']],
+      ['Landmarks', ['Washington DC', 'Cairo', 'Istanbul', 'Florence', 'Venice']],
+    ],
+  },
+  Superheroes: {
+    emoji: '🦸',
+    broad: true,
+    groups: [
+      ['Training', ['Batman', 'Black Widow', 'Hawkeye', 'Green Arrow', 'Robin']],
+      ['Strength', ['Hulk', 'Superman', 'Wonder Woman', 'Thor', 'Captain Marvel']],
+      ['Animal', ['Spider-Man', 'Aquaman', 'Ant-Man', 'Wasp', 'Beast Boy']],
+      ['Equipment', ['Iron Man', 'Captain America', 'Black Panther', 'War Machine', 'Falcon']],
+      ['Energy', ['Doctor Strange', 'Scarlet Witch', 'Green Lantern', 'Storm', 'Raven']],
+      ['Mutants', ['Wolverine', 'Cyclops', 'Jean Grey', 'Rogue', 'Nightcrawler']],
+      ['Transformation', ['She-Hulk', 'The Thing', 'Mr. Fantastic', 'Groot', 'Ms. Marvel']],
+      ['Teamwork', ['Invisible Woman', 'Human Torch', 'Cyborg', 'Starfire', 'Vision']],
+      ['Agility', ['The Flash', 'Quicksilver', 'Nightwing', 'Daredevil', 'Black Canary']],
+      ['Outcasts', ['Deadpool', 'The Punisher', 'Venom', 'Ghost Rider', 'Blade']],
+    ],
+  },
+  Brands: {
+    emoji: '🏷️',
+    broad: true,
+    groups: [
+      ['Takeout', ["McDonald's", 'Burger King', 'KFC', 'Subway', 'Taco Bell']],
+      ['Sneakers', ['Nike', 'Adidas', 'Puma', 'Reebok', 'Vans']],
+      ['Automotive', ['Toyota', 'Honda', 'Ford', 'BMW', 'Tesla']],
+      ['Electronics', ['Apple', 'Samsung', 'Microsoft', 'Dell', 'HP']],
+      ['Streaming', ['Netflix', 'YouTube', 'Disney', 'Spotify', 'HBO']],
+      ['Drinks', ['Coca-Cola', 'Pepsi', 'Starbucks', 'Red Bull', 'Gatorade']],
+      ['Snacks', ['Doritos', 'Lay’s', 'Pringles', 'Cheetos', 'Oreo']],
+      ['Retail', ['Amazon', 'Walmart', 'Target', 'Costco', 'IKEA']],
+      ['Toys', ['LEGO', 'Hasbro', 'Hot Wheels', 'Barbie', 'Nintendo']],
+      ['Social', ['Instagram', 'Facebook', 'TikTok', 'Snapchat', 'WhatsApp']],
+    ],
+  },
+  Instruments: {
+    emoji: '🎸',
+    groups: [
+      ['Strings', ['Guitar', 'Violin', 'Cello', 'Harp', 'Ukulele']],
+      ['Breath', ['Flute', 'Clarinet', 'Saxophone', 'Trumpet', 'Trombone']],
+      ['Percussion', ['Drums', 'Xylophone', 'Triangle', 'Gong', 'Cowbell']],
+      ['Keys', ['Piano', 'Organ', 'Keyboard', 'Synthesizer', 'Accordion']],
+      ['Portable', ['Harmonica', 'Tambourine', 'Recorder', 'Maracas', 'Banjo']],
+      ['Orchestra', ['Tuba', 'French Horn', 'Oboe', 'Bassoon', 'Piccolo']],
+      ['Rhythm', ['Bongos', 'Cymbals', 'Handbell', 'Snare Drum', 'Bass Drum']],
+    ],
+  },
+  Technology: {
+    emoji: '💻',
+    broad: true,
+    groups: [
+      ['Video', ['Camera', 'Webcam', 'Dashcam', 'Smartphone', 'Tablet']],
+      ['Desktop', ['Mouse', 'Keyboard', 'Monitor', 'Printer', 'Scanner']],
+      ['Audio', ['Headphones', 'Earbuds', 'Speaker', 'Microphone', 'Soundbar']],
+      ['Batteries', ['Power Bank', 'Smartwatch', 'Flashlight', 'Remote Control', 'Walkie-Talkie']],
+      ['Entertainment', ['TV', 'Projector', 'Laptop', 'Game Console', 'VR Headset']],
+      ['Storage', ['USB Drive', 'Hard Drive', 'Memory Card', 'DVD', 'External SSD']],
+      ['Networking', ['Router', 'Modem', 'Ethernet Cable', 'Wi-Fi Extender', 'Bluetooth Adapter']],
+      ['Automation', ['Smart Doorbell', 'Robot Vacuum', 'Smart Thermostat', 'Smart Light Bulb', 'Security Alarm']],
+      ['Visual', ['Graphics Tablet', 'Digital Photo Frame', 'Barcode Scanner', 'Document Camera', 'Teleprompter']],
+      ['Portable', ['E-Reader', 'Calculator', 'GPS', 'Drone', 'Fitness Tracker']],
+    ],
+  },
+  School: {
+    emoji: '📚',
+    groups: [
+      ['Numbers', ['Math', 'Algebra', 'Geometry', 'Statistics', 'Calculus']],
+      ['Experiments', ['Science', 'Biology', 'Chemistry', 'Physics', 'Environmental Science']],
+      ['Language', ['English', 'Reading', 'Writing', 'Spelling', 'Grammar']],
+      ['Creative', ['Art', 'Music', 'Drama', 'Dance', 'Photography']],
+      ['Society', ['History', 'Geography', 'Civics', 'Economics', 'Social Studies']],
+      ['Voice', ['Public Speaking', 'Spanish', 'French', 'Choir', 'Debate']],
+      ['Projects', ['Computer Science', 'Robotics', 'Woodshop', 'Home Economics', 'Design']],
+    ],
+  },
+  Body: {
+    emoji: '🫀',
+    broad: true,
+    groups: [
+      ['Face', ['Eyes', 'Nose', 'Lips', 'Cheeks', 'Chin']],
+      ['Arm', ['Shoulder', 'Elbow', 'Wrist', 'Hand', 'Fingers']],
+      ['Walking', ['Knee', 'Ankle', 'Heel', 'Foot', 'Toes']],
+      ['Torso', ['Heart', 'Lungs', 'Stomach', 'Liver', 'Ribs']],
+      ['Mouth', ['Tongue', 'Teeth', 'Gums', 'Jaw', 'Taste Buds']],
+      ['Head', ['Brain', 'Skull', 'Ear', 'Forehead', 'Scalp']],
+      ['Vision', ['Eyebrows', 'Eyelashes', 'Eyelid', 'Pupil', 'Iris']],
+      ['Leg', ['Thigh', 'Calf', 'Shin', 'Hip', 'Hamstring']],
+      ['Middle', ['Chest', 'Waist', 'Belly Button', 'Spine', 'Shoulder Blade']],
+      ['Tissues', ['Skin', 'Muscle', 'Blood', 'Bone', 'Nerve']],
+    ],
+  },
+  Hobbies: {
+    emoji: '🎨',
+    broad: true,
+    groups: [
+      ['Crafting', ['Knitting', 'Sewing', 'Pottery', 'Woodworking', 'Origami']],
+      ['Outdoors', ['Gardening', 'Hiking', 'Camping', 'Fishing', 'Bird Watching']],
+      ['Indoors', ['Reading', 'Writing', 'Gaming', 'Puzzles', 'Board Games']],
+      ['Expression', ['Drawing', 'Painting', 'Photography', 'Singing', 'Dancing']],
+      ['Audience', ['Playing Music', 'Magic Tricks', 'Acting', 'Stand-up Comedy', 'Public Speaking']],
+      ['Kitchen', ['Cooking', 'Baking', 'Grilling', 'Cake Decorating', 'Bread Making']],
+      ['Memories', ['Scrapbooking', 'Blogging', 'Vlogging', 'Journaling', 'Video Editing']],
+      ['Fitness', ['Running', 'Swimming', 'Cycling', 'Yoga', 'Roller Skating']],
+      ['Finding', ['Stamp Collecting', 'Thrifting', 'Fossil Hunting', 'Coin Collecting', 'Shell Collecting']],
+      ['Projects', ['Jewelry Making', 'Painting Miniatures', 'Crocheting', 'Candle Making', 'Making Paper Airplanes']],
+    ],
+  },
+  Anime: {
+    emoji: '🍥',
+    specialty: true,
+    groups: [
+      ['Training', ['Naruto', 'Dragon Ball', 'Demon Slayer', 'My Hero Academia', 'Black Clover']],
+      ['Supernatural', ['Bleach', 'Jujutsu Kaisen', 'Death Note', 'Tokyo Ghoul', 'Chainsaw Man']],
+      ['Quest', ['One Piece', 'Hunter x Hunter', 'Fullmetal Alchemist', 'Inuyasha', 'Frieren']],
+      ['Movies', ['Spirited Away', 'Princess Mononoke', 'Your Name', 'Howl’s Moving Castle', 'Weathering with You']],
+      ['Teams', ['Haikyu!!', 'Kuroko’s Basketball', 'Slam Dunk', 'Blue Lock', 'Free!']],
+      ['Comedy', ['Spy x Family', 'One Punch Man', 'Mob Psycho 100', 'Gintama', 'The Disastrous Life of Saiki K.']],
+      ['Classics', ['Cowboy Bebop', 'Akira', 'Neon Genesis Evangelion', 'Ghost in the Shell', 'Trigun']],
+    ],
+  },
+  Clash_Royale: {
+    emoji: '🛡️',
+    specialty: true,
+    groups: [
+      ['Buildings', ['Cannon', 'Tesla', 'Inferno Tower', 'Bomb Tower', 'Goblin Cage']],
+      ['Pressure', ['Hog Rider', 'Giant', 'Battle Ram', 'Royal Giant', 'Ram Rider']],
+      ['Air', ['Minions', 'Baby Dragon', 'Balloon', 'Mega Minion', 'Bats']],
+      ['Spells', ['Fireball', 'Zap', 'Lightning', 'Rocket', 'Arrows']],
+      ['Melee', ['Knight', 'Valkyrie', 'Mini P.E.K.K.A', 'Prince', 'Dark Prince']],
+      ['Ranged', ['Archers', 'Musketeer', 'Wizard', 'Witch', 'Dart Goblin']],
+      ['Swarm', ['Skeleton Army', 'Goblin Gang', 'Goblin Barrel', 'Graveyard', 'Barbarians']],
+    ],
+  },
+  TV_Shows: {
+    emoji: '📺',
+    broad: true,
+    groups: [
+      ['Workplace', ['The Office', 'Abbott Elementary', 'Parks and Recreation', 'Brooklyn Nine-Nine', 'Superstore']],
+      ['Friendship', ['Friends', 'Seinfeld', 'New Girl', 'How I Met Your Mother', 'The Big Bang Theory']],
+      ['Investigation', ['Sherlock', 'Criminal Minds', 'Law & Order', 'CSI', 'Only Murders in the Building']],
+      ['Animation', ['The Simpsons', 'SpongeBob SquarePants', 'Family Guy', 'Bob’s Burgers', 'Futurama']],
+      ['Survival', ['Stranger Things', 'The Walking Dead', 'Lost', 'Squid Game', 'The Last of Us']],
+      ['Household', ['Modern Family', 'Full House', 'Black-ish', 'Everybody Loves Raymond', 'Malcolm in the Middle']],
+      ['Contests', ['Survivor', 'American Idol', 'The Voice', 'The Amazing Race', 'Dancing with the Stars']],
+      ['Hospital', ['Grey’s Anatomy', 'House', 'ER', 'Scrubs', 'The Good Doctor']],
+      ['Power', ['Game of Thrones', 'Succession', 'The Crown', 'House of Cards', 'Yellowstone']],
+      ['Crime', ['Breaking Bad', 'Better Call Saul', 'Ozark', 'The Sopranos', 'Narcos']],
+    ],
+  },
+  Colors: {
+    emoji: '🎨',
+    groups: [
+      ['Warm', ['Red', 'Orange', 'Yellow', 'Coral', 'Scarlet']],
+      ['Cool', ['Blue', 'Navy', 'Turquoise', 'Teal', 'Sky Blue']],
+      ['Leaves', ['Green', 'Mint', 'Olive', 'Lime', 'Forest Green']],
+      ['Florals', ['Purple', 'Lavender', 'Violet', 'Pink', 'Magenta']],
+      ['Neutral', ['Black', 'White', 'Gray', 'Brown', 'Beige']],
+      ['Earthy', ['Tan', 'Taupe', 'Chestnut', 'Chocolate', 'Sand']],
+      ['Pastel', ['Peach', 'Lilac', 'Pale Yellow', 'Baby Blue', 'Blush']],
+    ],
+  },
+  Vehicles: {
+    emoji: '🚗',
+    broad: true,
+    groups: [
+      ['Passengers', ['Bus', 'Train', 'Subway', 'Ferry', 'Airplane']],
+      ['Road', ['Car', 'Pickup Truck', 'Van', 'Taxi', 'Motorcycle']],
+      ['Construction', ['Bulldozer', 'Crane', 'Forklift', 'Dump Truck', 'Excavator']],
+      ['Water', ['Canoe', 'Kayak', 'Sailboat', 'Speedboat', 'Jet Ski']],
+      ['Solo', ['Bicycle', 'Scooter', 'Skateboard', 'Tricycle', 'Unicycle']],
+      ['Emergency', ['Ambulance', 'Fire Truck', 'Police Car', 'Rescue Boat', 'Rescue Helicopter']],
+      ['Work', ['Tractor', 'Garbage Truck', 'Tow Truck', 'Cement Mixer', 'Snowplow']],
+      ['Recreation', ['Camper Van', 'Jet Boat', 'Golf Cart', 'Snowmobile', 'Dune Buggy']],
+      ['Flight', ['Helicopter', 'Glider', 'Hot Air Balloon', 'Rocket', 'Space Shuttle']],
+      ['Hauling', ['Cargo Ship', 'Freight Train', 'Semi Truck', 'Delivery Truck', 'Cargo Plane']],
+    ],
+  },
+  Furniture: {
+    emoji: '🛋️',
+    groups: [
+      ['Seating', ['Sofa', 'Armchair', 'Recliner', 'Bench', 'Stool']],
+      ['Surfaces', ['Desk', 'Dining Table', 'Coffee Table', 'End Table', 'Nightstand']],
+      ['Storage', ['Dresser', 'Cabinet', 'Wardrobe', 'Bookshelf', 'Chest']],
+      ['Sleep', ['Bed', 'Bunk Bed', 'Futon', 'Sofa Bed', 'Hammock']],
+      ['Outdoors', ['Picnic Table', 'Rocking Chair', 'Lounge Chair', 'Folding Chair', 'Porch Swing']],
+      ['Lounge', ['TV Stand', 'Ottoman', 'Sectional', 'Display Cabinet', 'Accent Chair']],
+      ['Dining', ['Sideboard', 'Bar Stool', 'Buffet Table', 'China Cabinet', 'Kitchen Island']],
+    ],
+  },
+  Weather: {
+    emoji: '⛅',
+    groups: [
+      ['Wet', ['Rain', 'Drizzle', 'Downpour', 'Hail', 'Sleet']],
+      ['Obscured', ['Fog', 'Mist', 'Blizzard', 'Dust Storm', 'Whiteout']],
+      ['Storms', ['Thunder', 'Lightning', 'Thundercloud', 'Flash Flood', 'Tornado']],
+      ['Arid', ['Clear Skies', 'Sunshine', 'Heat Wave', 'Dry Spell', 'Drought']],
+      ['Cold', ['Snow', 'Frost', 'Freezing Rain', 'Black Ice', 'Wind Chill']],
+      ['Blowing', ['Breeze', 'Gust', 'Gale', 'Hurricane', 'Windstorm']],
+      ['Forecast', ['Temperature', 'Humidity', 'Air Pressure', 'Visibility', 'Chance of Rain']],
+    ],
+  },
+  Nature: {
+    emoji: '🌿',
+    groups: [
+      ['Coastal', ['Beach', 'Reef', 'Tide Pool', 'Lagoon', 'Sand Dune']],
+      ['Freshwater', ['River', 'Lake', 'Pond', 'Creek', 'Waterfall']],
+      ['Terrain', ['Mountain', 'Hill', 'Valley', 'Canyon', 'Cliff']],
+      ['Growth', ['Tree', 'Flower', 'Grass', 'Moss', 'Fern']],
+      ['Habitats', ['Forest', 'Desert', 'Swamp', 'Rainforest', 'Prairie']],
+      ['Collectibles', ['Pinecone', 'Acorn', 'Feather', 'Shell', 'Pebble']],
+      ['Landforms', ['Island', 'Peninsula', 'Volcano', 'Cave', 'Rock Arch']],
+    ],
+  },
+  'Board Games': {
+    emoji: '🎲',
+    groups: [
+      ['Strategy', ['Chess', 'Checkers', 'Risk', 'Catan', 'Backgammon']],
+      ['Guessing', ['Pictionary', 'Clue', 'Guess Who?', 'Battleship', '20 Questions']],
+      ['Vocabulary', ['Scrabble', 'Boggle', 'Bananagrams', 'Word Search', 'Taboo']],
+      ['Deck', ['Uno', 'Go Fish', 'Old Maid', 'Crazy Eights', 'War']],
+      ['Chance', ['Monopoly', 'Sorry!', 'Candy Land', 'Chutes and Ladders', 'Trouble']],
+      ['Matching', ['Connect Four', 'Tic-Tac-Toe', 'Dominoes', 'Mahjong', 'Memory']],
+      ['Party', ['Charades', 'Twister', 'Bop It', 'Simon Says', 'Hot Potato']],
+    ],
+  },
+  'Kitchen Tools': {
+    emoji: '🍴',
+    groups: [
+      ['Oven', ['Whisk', 'Mixing Bowl', 'Measuring Cup', 'Rolling Pin', 'Baking Sheet']],
+      ['Prep', ['Peeler', 'Cutting Board', 'Colander', 'Chef’s Knife', 'Grater']],
+      ['Stovetop', ['Frying Pan', 'Saucepan', 'Spatula', 'Wooden Spoon', 'Tongs']],
+      ['Table', ['Ladle', 'Serving Spoon', 'Tray', 'Platter', 'Salad Bowl']],
+      ['Countertop', ['Blender', 'Toaster', 'Mixer', 'Air Fryer', 'Coffee Maker']],
+      ['Morning', ['Kettle', 'Waffle Iron', 'Juicer', 'Egg Timer', 'French Press']],
+      ['Portions', ['Can Opener', 'Bottle Opener', 'Kitchen Scale', 'Food Container', 'Ice Cube Tray']],
+    ],
+  },
+  'Amusement Parks': {
+    emoji: '🎡',
+    groups: [
+      ['Heights', ['Roller Coaster', 'Ferris Wheel', 'Drop Tower', 'Swing Ride', 'Carousel']],
+      ['Soaked', ['Log Flume', 'Water Slide', 'Wave Pool', 'Lazy River', 'Splash Pad']],
+      ['Prizes', ['Ring Toss', 'Balloon Darts', 'Skee-Ball', 'Basketball Toss', 'Claw Machine']],
+      ['Treats', ['Cotton Candy', 'Popcorn', 'Funnel Cake', 'Churro', 'Ice Cream']],
+      ['Attractions', ['Haunted House', 'Mirror Maze', 'Mini Golf', 'Arcade', 'Parade']],
+      ['Signs', ['Ticket Booth', 'Entrance Gate', 'Gift Shop', 'Food Court', 'Information Desk']],
+      ['Families', ['Bumper Cars', 'Teacups', 'Park Train', 'Pony Ride', 'Dinosaur Ride']],
+    ],
+  },
+  'Camping Gear': {
+    emoji: '⛺',
+    groups: [
+      ['Darkness', ['Lantern', 'Headlamp', 'Flashlight', 'Glow Stick', 'Matches']],
+      ['Sleep', ['Tent', 'Sleeping Bag', 'Sleeping Pad', 'Air Mattress', 'Camp Pillow']],
+      ['Wet', ['Rain Jacket', 'Tarp', 'Hiking Boots', 'Poncho', 'Dry Bag']],
+      ['Meals', ['Camp Stove', 'Cooler', 'Mess Kit', 'Water Bottle', 'Camp Mug']],
+      ['Trail', ['Backpack', 'Map', 'Compass', 'First Aid Kit', 'Pocketknife']],
+      ['Comfort', ['Camp Chair', 'Hammock', 'Picnic Blanket', 'Camp Table', 'Bug Net']],
+      ['Setup', ['Tent Stakes', 'Rope', 'Mallet', 'Camp Axe', 'Fire Extinguisher']],
+    ],
+  },
+}
+
+export const imposterCategories = Object.keys(categoryDefinitions)
+export const imposterHistoryWindowMs = 60 * 60 * 1000
+
+export function imposterWordKey(word) {
+  return word.normalize('NFKC').trim().toLowerCase().replaceAll('’', "'")
+}
+
+const casualCategories = imposterCategories.filter(category => !categoryDefinitions[category].specialty)
+const deckByCategory = new Map(imposterCategories.map(category => [
+  category,
+  categoryDefinitions[category].groups.flatMap(([hint, words]) => words.map(secretWord => ({
+    category, secretWord, hint, key: imposterWordKey(secretWord),
+  }))),
+]))
+
+function pick(items, random) {
+  return items[Math.floor(random() * items.length)]
+}
+
+export function drawImposterWord(selectedCategory, drawHistory, { now = Date.now(), random = Math.random } = {}) {
+  const cutoff = now - imposterHistoryWindowMs
+  const history = new Map([...drawHistory].filter(([, stamp]) => Number.isFinite(stamp) && stamp > cutoff && stamp <= now))
+  const allowed = deckByCategory.has(selectedCategory) ? [selectedCategory] : casualCategories
+  const unseen = ({ key }) => !history.has(key)
+  const available = allowed.filter(category => deckByCategory.get(category).some(unseen))
+  let entry
+
+  if (available.length) {
+    const category = pick(available, random)
+    entry = pick(deckByCategory.get(category).filter(unseen), random)
+  } else {
+    const order = new Map([...history.keys()].map((key, index) => [key, index]))
+    const candidates = allowed.flatMap(category => deckByCategory.get(category))
+    entry = candidates.reduce((oldest, candidate) => {
+      const candidateTime = history.get(candidate.key)
+      const oldestTime = history.get(oldest.key)
+      return candidateTime < oldestTime || (candidateTime === oldestTime && order.get(candidate.key) < order.get(oldest.key))
+        ? candidate
+        : oldest
+    })
+  }
+  history.delete(entry.key)
+  history.set(entry.key, now)
+
+  return { category: entry.category, secretWord: entry.secretWord, hint: entry.hint, history }
+}
+
+export function getImposterWordCount(category) {
+  return deckByCategory.get(category)?.length ?? 0
+}
