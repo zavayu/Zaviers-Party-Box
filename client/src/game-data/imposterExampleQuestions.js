@@ -17,6 +17,8 @@ export const imposterExampleQuestions = {
   School: 'What might a teacher write on the board in this class?',
   Body: 'What everyday task would be harder without this body part?',
   Hobbies: 'What would you buy first to try this hobby?',
+  Gen_Z: 'What caption would you write for a post about this Gen Z reference?',
+  '1980s': 'Where would you feature this 1980s reference at a decade-themed party?',
   Anime: 'What kind of conflict would you expect in this anime?',
   Clash_Royale: 'Would you play this card to start an attack or stop one, and why?',
   TV_Shows: 'What would make a good opening scene for an episode of this show?',
