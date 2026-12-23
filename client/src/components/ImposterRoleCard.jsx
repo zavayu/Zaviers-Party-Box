@@ -14,17 +14,18 @@ export function ImposterCardBack({ label = 'Imposter' }) {
   )
 }
 
-export default function ImposterRoleCard({ category, isImposter, secretWord, wordHint, onReveal, handoff, onCardExit }) {
+export function ImposterPeekCard({
+  children, label, ready = true, isImposter = false, onReveal, onOpenChange, handoff, onCardExit,
+}) {
   const [isOpen, setIsOpen] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
   const gesture = useRef(null)
   const ignoreClick = useRef(false)
   const faceId = useId()
   const helpId = useId()
-  const label = categoryLabel(category)
   const exiting = handoff === 'exit'
-  const ready = isImposter != null && !exiting
-  const revealed = ready && isOpen
+  const canReveal = ready && !exiting
+  const revealed = canReveal && isOpen
 
   useEffect(() => {
     const cover = () => {
@@ -32,6 +33,7 @@ export default function ImposterRoleCard({ category, isImposter, secretWord, wor
       gesture.current = null
       setDragOffset(0)
       setIsOpen(false)
+      onOpenChange?.(false)
     }
     document.addEventListener('visibilitychange', cover)
     window.addEventListener('blur', cover)
@@ -39,15 +41,21 @@ export default function ImposterRoleCard({ category, isImposter, secretWord, wor
       document.removeEventListener('visibilitychange', cover)
       window.removeEventListener('blur', cover)
     }
-  }, [])
+  }, [onOpenChange])
+
+  const hide = () => {
+    setIsOpen(false)
+    onOpenChange?.(false)
+  }
 
   const reveal = () => {
     setIsOpen(true)
+    onOpenChange?.(true)
     onReveal?.()
   }
 
   const startDrag = event => {
-    if (!ready || !event.isPrimary || event.button !== 0) return
+    if (!canReveal || !event.isPrimary || event.button !== 0) return
     ignoreClick.current = false
     gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -72,13 +80,13 @@ export default function ImposterRoleCard({ category, isImposter, secretWord, wor
     setDragOffset(0)
     if (cancelled) return
     const tapped = !start.moved && Math.hypot(sideways, rise) < tapSlop
-    if (revealed && tapped) setIsOpen(false)
+    if (revealed && tapped) hide()
     else if (!revealed && (tapped || (rise >= revealDistance && rise > sideways))) reveal()
   }
 
   const toggle = event => {
     if (event.detail !== 0 && ignoreClick.current) return
-    if (revealed) setIsOpen(false)
+    if (revealed) hide()
     else reveal()
   }
 
@@ -100,23 +108,13 @@ export default function ImposterRoleCard({ category, isImposter, secretWord, wor
           aria-live="polite"
           aria-atomic="true"
         >
-          {revealed && (
-            <div className="imposter-card-content">
-              {!isImposter && <p className="imposter-card-label">Your secret word</p>}
-              <h3 className="imposter-card-word">{isImposter ? 'You’re the Imposter!' : secretWord}</h3>
-              {isImposter && <p>Blend in without knowing the word.</p>}
-              {label && <p className="imposter-card-category">{label}</p>}
-              {isImposter && wordHint && (
-                <p className="imposter-card-hint">Hint: <strong>{wordHint}</strong></p>
-              )}
-            </div>
-          )}
+          {revealed && <div className="imposter-card-content">{children}</div>}
         </div>
-        <ImposterCardBack />
+        <ImposterCardBack label={label} />
         <button
           className="imposter-card-target"
           type="button"
-          disabled={!ready}
+          disabled={!canReveal}
           aria-label={revealed ? 'Hide card' : 'Reveal card'}
           aria-controls={faceId}
           aria-expanded={revealed}
@@ -130,9 +128,31 @@ export default function ImposterRoleCard({ category, isImposter, secretWord, wor
           onClick={toggle}
         />
       </div>
-      <p id={helpId} className="imposter-reveal-help" role={!ready ? 'status' : undefined}>
+      <p id={helpId} className="imposter-reveal-help" role={!canReveal ? 'status' : undefined}>
         {exiting ? 'Card covered.' : !ready ? 'Waiting for your role…' : revealed ? 'Tap the card to cover it.' : 'Drag up or tap the card to reveal.'}
       </p>
     </div>
+  )
+}
+
+export default function ImposterRoleCard({ category, isImposter, secretWord, wordHint, onReveal, handoff, onCardExit }) {
+  const label = categoryLabel(category)
+
+  return (
+    <ImposterPeekCard
+      ready={isImposter != null}
+      isImposter={isImposter}
+      onReveal={onReveal}
+      handoff={handoff}
+      onCardExit={onCardExit}
+    >
+      {!isImposter && <p className="imposter-card-label">Your secret word</p>}
+      <h3 className="imposter-card-word">{isImposter ? 'You’re the Imposter!' : secretWord}</h3>
+      {isImposter && <p>Blend in without knowing the word.</p>}
+      {label && <p className="imposter-card-category">{label}</p>}
+      {isImposter && wordHint && (
+        <p className="imposter-card-hint">Hint: <strong>{wordHint}</strong></p>
+      )}
+    </ImposterPeekCard>
   )
 }

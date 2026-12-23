@@ -360,6 +360,7 @@ h2.imposter-player-identity {
 
 .imposter-setup-counter,
 .imposter-hint-setting,
+.imposter-clue-setting,
 .imposter-category-trigger,
 .imposter-setup-drawer summary {
   display: flex;
@@ -379,6 +380,43 @@ h2.imposter-player-identity {
   text-align: center;
   border: 1px solid #a8936d;
   border-radius: 24px;
+}
+
+.imposter-clue-picker {
+  position: relative;
+  max-width: 65%;
+}
+
+.imposter-clue-picker::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 15px;
+  top: calc(50% - 5px);
+  width: 8px;
+  height: 8px;
+  border: solid var(--card-red);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.imposter-table .imposter-clue-picker select {
+  appearance: none;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 32px 6px 13px;
+  border-color: #a8936d;
+  border-radius: 24px;
+  background: #fffaf0;
+  font-size: 0.9375rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .imposter-table .imposter-clue-picker select:hover {
+    background: #fff0d1;
+  }
 }
 
 .imposter-setup-stepper button {
@@ -953,6 +991,15 @@ body:has(.imposter-category-pane[open]) {
 
 .imposter-speaking-order li::marker {
   color: var(--card-red);
+}
+
+.imposter-question-order {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.imposter-question-verb {
+  color: var(--card-red);
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {

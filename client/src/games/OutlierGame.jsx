@@ -1,381 +1,248 @@
-import { useState } from 'react'
-import OUTLIER_QUESTIONS from '../game-data/outlierData'
+import { useEffect, useId, useRef, useState } from 'react'
+import ImposterActionBar from '../components/ImposterActionBar'
+import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
+import { ImposterCardBack, ImposterPeekCard } from '../components/ImposterRoleCard'
+import { PlayerNameSettings, SetupCounter } from '../components/ImposterSetupDeck'
+import { drawOutlierQuestions } from '../game-data/outlierData'
+import usePlayerProfiles from '../hooks/usePlayerProfiles'
+import './outlier-game.css'
+
+function Question({ label, question }) {
+  return (
+    <div className="outlier-question">
+      <h3 className="imposter-card-label">{label}</h3>
+      <p className="imposter-card-word">{question}</p>
+    </div>
+  )
+}
+
+function OutlierResults({ round, headingRef, onNewGame }) {
+  const [revealed, setRevealed] = useState(false)
+  const cardId = useId()
+  const outlier = round.players[round.outlierIndex]
+
+  return (
+    <section className="imposter-peek imposter-results">
+      <h2 ref={headingRef} tabIndex={-1}>Results</h2>
+      <div className="imposter-result-flip" data-flipped={revealed}>
+        <ImposterCardBack label="Flip to reveal" />
+        <div id={cardId} className="imposter-deck-face" aria-hidden={!revealed}>
+          {revealed && (
+            <div className="imposter-card-content">
+              <h3 className="imposter-card-label">The Outlier</h3>
+              <p className="imposter-card-word imposter-player-identity">
+                <ImposterPlayerIcon icon={outlier.icon} showPlaceholder />
+                <span>{outlier.name}</span>
+              </p>
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          className="imposter-card-target"
+          aria-label="Flip to reveal the outlier"
+          aria-expanded={revealed}
+          aria-controls={cardId}
+          aria-disabled={revealed}
+          onClick={() => setRevealed(true)}
+        />
+      </div>
+      {revealed && (
+        <div className="imposter-result-word">
+          <Question label="The outlier’s question" question={round.questions.outlier} />
+          <Question label="Everyone else’s question" question={round.questions.main} />
+        </div>
+      )}
+      <p className="sr-only" role="status">{revealed && `${outlier.name} was the outlier.`}</p>
+      <button type="button" className="imposter-secondary imposter-result-settings" onClick={onNewGame}>
+        New Game
+      </button>
+    </section>
+  )
+}
 
 function OutlierGame({ onBack }) {
-  const [gamePhase, setGamePhase] = useState('home')
+  const [gamePhase, setGamePhase] = useState('setup')
   const [playerCount, setPlayerCount] = useState(3)
-  const [outlierIndex, setOutlierIndex] = useState(null)
-  const [currentQuestion, setCurrentQuestion] = useState(null)
-  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0)
-  const [isRevealed, setIsRevealed] = useState(false)
+  const { profiles, setPlayerName, cyclePlayerIcon, playersForRound, resetProfiles } = usePlayerProfiles()
+  const [round, setRound] = useState(null)
   const [answers, setAnswers] = useState([])
-  const [currentAnswer, setCurrentAnswer] = useState('')
+  const [answer, setAnswer] = useState('')
+  const [explanationIndex, setExplanationIndex] = useState(0)
+  const [isRevealed, setIsRevealed] = useState(false)
+  const [isPassing, setIsPassing] = useState(false)
+  const phaseHeading = useRef(null)
+  const playerIndex = answers.length
+  const currentPlayer = round?.players[playerIndex]
+  const isLastPlayer = playerIndex + 1 === round?.players.length
+  const isDiscussing = gamePhase === 'discussion'
+  const speaker = round?.players[explanationIndex]
+  const isLastExplanation = explanationIndex + 1 === round?.players.length
 
-  const handlePlayerCountSubmit = () => {
-    if (playerCount >= 3) {
-      setGamePhase('instructions')
-    }
-  }
+  useEffect(() => {
+    phaseHeading.current?.focus()
+  }, [gamePhase, playerIndex])
 
-  const handleStartGame = () => {
-    // Pick random question pair
-    const randomPair = OUTLIER_QUESTIONS[Math.floor(Math.random() * OUTLIER_QUESTIONS.length)]
-    setCurrentQuestion(randomPair)
-
-    // Pick random outlier
-    const randomOutlier = Math.floor(Math.random() * playerCount)
-    setOutlierIndex(randomOutlier)
-
-    setCurrentPlayerIndex(0)
-    setIsRevealed(false)
+  const startRound = () => {
+    setRound({
+      questions: drawOutlierQuestions(round?.questions),
+      outlierIndex: Math.floor(Math.random() * playerCount),
+      players: playersForRound(playerCount),
+    })
     setAnswers([])
-    setCurrentAnswer('')
+    setAnswer('')
+    setExplanationIndex(0)
+    setIsRevealed(false)
+    setIsPassing(false)
     setGamePhase('promptReveal')
   }
 
-  const handleReveal = () => {
-    setIsRevealed(true)
+  const submitAnswer = event => {
+    event.preventDefault()
+    if (isRevealed && answer.trim() && !isPassing) setIsPassing(true)
   }
 
-  const handleNextPlayer = () => {
-    // Store the current player's answer
-    const newAnswers = [...answers, { playerIndex: currentPlayerIndex, answer: currentAnswer }]
-    setAnswers(newAnswers)
-    setCurrentAnswer('')
-
-    if (currentPlayerIndex < playerCount - 1) {
-      setCurrentPlayerIndex(currentPlayerIndex + 1)
-      setIsRevealed(false)
-    } else {
-      // All players answered, move to review
-      setGamePhase('answersReview')
-    }
-  }
-
-  const handleShowResults = () => {
-    setGamePhase('reveal')
-  }
-
-  const handlePlayAgain = () => {
-    setGamePhase('instructions')
-    setAnswers([])
-    setCurrentAnswer('')
-  }
-
-  const handleNewGame = () => {
-    setGamePhase('home')
-    setPlayerCount(3)
-    setOutlierIndex(null)
-    setCurrentQuestion(null)
-    setCurrentPlayerIndex(0)
+  const finishHandoff = () => {
+    setAnswers(previous => [...previous, answer.trim()])
+    setAnswer('')
     setIsRevealed(false)
-    setAnswers([])
-    setCurrentAnswer('')
+    setIsPassing(false)
+    if (isLastPlayer) setGamePhase('discussion')
   }
+
+  const advanceTable = () => {
+    if (gamePhase === 'voting') setGamePhase('results')
+    else if (isLastExplanation) setGamePhase('voting')
+    else setExplanationIndex(index => index + 1)
+  }
+
+  const actionLabel = {
+    setup: 'Start Round',
+    discussion: isLastExplanation ? 'Start Vote' : 'Next Player',
+    voting: 'Go to Results',
+    results: 'Play Again',
+  }[gamePhase]
 
   return (
-    <div className="game-screen">
+    <div className={`game-screen imposter-screen imposter-table outlier-screen ${gamePhase === 'promptReveal' ? 'imposter-peek-screen' : ''}`}>
       <div className="max-w-md w-full">
-        {onBack && (
-          <div className="flex items-center justify-between mb-4">
-            <button
-              onClick={onBack}
-              className="page-back"
-            >
-              ← Games
-            </button>
-            <span className="text-gray-400 text-sm">Wrong Answer</span>
-          </div>
+        <div className="flex items-center justify-between mb-4">
+          {gamePhase === 'setup' ? (
+            onBack && <button type="button" className="page-back" onClick={onBack}>← Games</button>
+          ) : (
+            <>
+              <button type="button" className="page-back" onClick={() => setGamePhase('setup')}>← Setup</button>
+              <span className="imposter-brand">Wrong Answer</span>
+            </>
+          )}
+        </div>
+
+        {gamePhase === 'setup' && (
+          <section className="imposter-setup">
+            <header className="imposter-setup-intro">
+              <h1 ref={phaseHeading} tabIndex={-1}>Wrong Answer</h1>
+              <p>One player gets a different question. Can you spot them?</p>
+            </header>
+            <div className="game-panel imposter-setup-settings">
+              <SetupCounter label="Players" min={3} value={playerCount} onChange={setPlayerCount} />
+              <PlayerNameSettings
+                count={playerCount}
+                profiles={profiles}
+                onNameChange={setPlayerName}
+                onIconChange={cyclePlayerIcon}
+              />
+              <details className="imposter-setup-drawer">
+                <summary>How to play</summary>
+                <ol className="outlier-rules">
+                  <li>Pass the phone around so each player can privately answer their question.</li>
+                  <li>Reveal the shared question and take turns explaining how your answer fits it.</li>
+                  <li>Vote together on who got a different question.</li>
+                </ol>
+              </details>
+            </div>
+          </section>
         )}
 
-        {/* HOME SCREEN */}
-        {gamePhase === 'home' && (
-          <div className="game-panel text-center">
-            <h1 className="text-6xl font-bold text-white mb-4">🔍</h1>
-            <h2 className="text-4xl font-bold text-white mb-8">Wrong Answer</h2>
-            <p className="text-gray-300 mb-8">
-              One person gets a different question. Can you spot them?
-            </p>
-            <button
-              onClick={() => setGamePhase('playerCount')}
-              className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-            >
-              Start Game
-            </button>
-          </div>
-        )}
-
-        {/* PLAYER COUNT */}
-        {gamePhase === 'playerCount' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              Number of Players
-            </h2>
-
-            <div className="bg-gray-700 rounded-2xl p-8 mb-6 text-center">
-              <div className="text-6xl font-bold text-white mb-2">
-                {playerCount}
-              </div>
-              <div className="text-gray-400 text-sm">players</div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <button
-                onClick={() => setPlayerCount(Math.max(3, playerCount - 1))}
-                disabled={playerCount <= 3}
-                className="bg-red-600 hover:bg-red-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-6 px-8 rounded-xl text-4xl transition-colors"
-              >
-                −
-              </button>
-              <button
-                onClick={() => setPlayerCount(playerCount + 1)}
-                className="bg-green-600 hover:bg-green-700 text-white font-bold py-6 px-8 rounded-xl text-4xl transition-colors"
-              >
-                +
-              </button>
-            </div>
-
-            <div className="grid grid-cols-4 gap-2 mb-6">
-              {[3, 5, 7, 10].map((count) => (
-                <button
-                  key={count}
-                  onClick={() => setPlayerCount(count)}
-                  className={`py-3 px-4 rounded-lg text-white font-semibold transition-colors ${
-                    playerCount === count
-                      ? 'bg-blue-600'
-                      : 'bg-gray-700 hover:bg-gray-600'
-                  }`}
-                >
-                  {count}
-                </button>
-              ))}
-            </div>
-
-            <p className="text-gray-400 text-center mb-6 text-sm">
-              Minimum 3 players required
-            </p>
-
-            <button
-              onClick={handlePlayerCountSubmit}
-              disabled={playerCount < 3}
-              className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-            >
-              Continue
-            </button>
-          </div>
-        )}
-
-        {/* INSTRUCTIONS */}
-        {gamePhase === 'instructions' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              How to Play
-            </h2>
-            <div className="bg-gray-700 rounded-xl p-6 mb-8 space-y-4">
-              <div className="flex gap-4">
-                <span className="text-2xl">📱</span>
-                <p className="text-gray-300">
-                  You'll pass the phone around. Everyone gets a question.
-                </p>
-              </div>
-              <div className="flex gap-4">
-                <span className="text-2xl">🔍</span>
-                <p className="text-gray-300">
-                  One person will receive a different question.
-                </p>
-              </div>
-              <div className="flex gap-4">
-                <span className="text-2xl">🗣️</span>
-                <p className="text-gray-300">
-                  Everyone enters their answer. They will be revealed later.
-                </p>
-              </div>
-              <div className="flex gap-4">
-                <span className="text-2xl">🎯</span>
-                <p className="text-gray-300">
-                  Try to figure out who gave the wrong answer!
-                </p>
-              </div>
-            </div>
-            <p className="text-gray-400 text-center mb-6 text-sm">
-              {playerCount} players ready
-            </p>
-            <button
-              onClick={handleStartGame}
-              className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-            >
-              Start
-            </button>
-          </div>
-        )}
-
-        {/* PROMPT REVEAL */}
         {gamePhase === 'promptReveal' && (
-          <div className="game-panel">
-            {!isRevealed ? (
-              <>
-                <h2 className="text-3xl font-bold text-white mb-8 text-center">
-                  Player {currentPlayerIndex + 1}
-                </h2>
-                <div className="bg-gray-700 rounded-xl p-8 mb-8 text-center">
-                  <p className="text-gray-300 text-xl mb-6">
-                    Make sure only you can see the screen, then tap below to reveal your question.
-                  </p>
-                  <p className="text-gray-400 text-sm">
-                    Don't let others see!
-                  </p>
-                </div>
-                <button
-                  onClick={handleReveal}
-                  className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-6 px-8 rounded-xl text-xl transition-colors"
-                >
-                  Tap to Reveal
+          <section className="imposter-peek outlier-peek" aria-labelledby="outlier-player">
+            <h2 id="outlier-player" className="imposter-player-identity" ref={phaseHeading} tabIndex={-1}>
+              <ImposterPlayerIcon icon={currentPlayer.icon} showPlaceholder />
+              <span>{currentPlayer.name}</span>
+            </h2>
+            <p>Keep the screen to yourself.</p>
+            <ImposterPeekCard
+              key={playerIndex}
+              label="Wrong Answer"
+              onOpenChange={setIsRevealed}
+              handoff={isPassing ? 'exit' : playerIndex > 0 ? 'enter' : undefined}
+              onCardExit={finishHandoff}
+            >
+              <p className="imposter-card-label">Your question</p>
+              <h3 className="imposter-card-word">
+                {playerIndex === round.outlierIndex ? round.questions.outlier : round.questions.main}
+              </h3>
+            </ImposterPeekCard>
+            {isRevealed && !isPassing && (
+              <form className="outlier-answer-form" onSubmit={submitAnswer}>
+                <label htmlFor="outlier-answer">Your answer</label>
+                <input id="outlier-answer" type="text" autoComplete="off" value={answer} onChange={event => setAnswer(event.target.value)} />
+                <button type="submit" className="imposter-secondary" disabled={!answer.trim()}>
+                  {isLastPlayer ? 'Hide & review answers' : 'Hide & pass phone'}
                 </button>
-              </>
-            ) : (
-              <>
-                <h2 className="text-2xl font-bold text-white mb-6 text-center">
-                  Player {currentPlayerIndex + 1}
-                </h2>
-                <div className="bg-blue-900 rounded-xl p-8 mb-8 text-center">
-                  <p className="text-6xl mb-4">❓</p>
-                  <p className="text-xl text-blue-100 font-semibold mb-4">
-                    Your Question:
-                  </p>
-                  <p className="text-2xl text-white font-bold leading-snug mb-6">
-                    {currentPlayerIndex === outlierIndex
-                      ? currentQuestion.outlier
-                      : currentQuestion.main}
-                  </p>
-                  <p className="text-lg text-blue-100 font-semibold mb-3">
-                    Your Answer:
-                  </p>
-                  <input
-                    type="text"
-                    value={currentAnswer}
-                    onChange={(e) => setCurrentAnswer(e.target.value)}
-                    placeholder="Type your answer..."
-                    className="w-full bg-gray-700 text-white px-4 py-3 rounded-lg text-center focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500"
-                  />
-                </div>
-                <button
-                  onClick={handleNextPlayer}
-                  disabled={!currentAnswer.trim()}
-                  className="w-full bg-gray-700 hover:bg-gray-600 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-                >
-                  Hide & Pass Phone
-                </button>
-              </>
+              </form>
             )}
-          </div>
+          </section>
         )}
 
-        {/* ANSWERS REVIEW */}
-        {gamePhase === 'answersReview' && (
-          <div className="game-panel max-h-[90vh] overflow-y-auto">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center sticky top-0 bg-gray-800 pb-2">
-              Everyone's Answers
-            </h2>
-            <div className="bg-blue-900 rounded-xl p-6 mb-6 text-center border border-blue-700">
-              <p className="text-gray-300 text-sm mb-2">The Question:</p>
-              <p className="text-xl text-white font-bold">{currentQuestion.main}</p>
-            </div>
-            <div className="space-y-3 mb-6">
-              {Array.from({ length: playerCount }).map((_, idx) => {
-                const playerAnswer = answers.find((a) => a.playerIndex === idx)
-                return (
-                  <div key={idx} className="bg-gray-700 rounded-lg p-4">
-                    <p className="text-gray-400 text-sm mb-1">Player {idx + 1}</p>
-                    <p className="text-white font-semibold">
-                      {playerAnswer?.answer || '(No answer)'}
-                    </p>
+        {(isDiscussing || gamePhase === 'voting') && (
+          <section className="imposter-peek">
+            <h2 ref={phaseHeading} tabIndex={-1}>{isDiscussing ? 'Explain Your Answers' : 'Vote Together'}</h2>
+            <div className="imposter-table-board outlier-board">
+              <Question label="The shared question" question={round.questions.main} />
+              {isDiscussing ? (
+                <div className="outlier-explanation">
+                  <p>Explain aloud how your answer fits the shared question.</p>
+                  <div className="outlier-speaker" role="status" aria-atomic="true">
+                    <p className="imposter-card-label">Turn {explanationIndex + 1} of {round.players.length}</p>
+                    <h3>
+                      <ImposterPlayerIcon icon={speaker.icon} showPlaceholder />
+                      <span>{speaker.name}</span>
+                    </h3>
+                    <p>{answers[explanationIndex]}</p>
                   </div>
-                )
-              })}
+                </div>
+              ) : (
+                <p>Discuss who might have had a different question, then point to your suspects at the same time.</p>
+              )}
+              <ul className="outlier-answer-list" aria-label="Everyone’s answers">
+                {answers.map((playerAnswer, index) => (
+                  <li key={index}>
+                    <h3>
+                      <ImposterPlayerIcon icon={round.players[index].icon} showPlaceholder />
+                      <span>{round.players[index].name}</span>
+                    </h3>
+                    <p>{playerAnswer}</p>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <p className="text-gray-400 text-center mb-6 text-sm">
-              Review the answers. Who sounds different?
-            </p>
-            <button
-              onClick={() => setGamePhase('discussion')}
-              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-            >
-              Continue to Discussion
-            </button>
-          </div>
+          </section>
         )}
 
-        {/* DISCUSSION */}
-        {gamePhase === 'discussion' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              Discussion Time
-            </h2>
-            <div className="bg-gray-700 rounded-xl p-6 mb-8 space-y-4">
-              <p className="text-gray-300 text-lg">
-                🗣️ Everyone answer your question out loud
-              </p>
-              <p className="text-gray-300 text-lg">
-                👂 Listen carefully to all answers
-              </p>
-              <p className="text-gray-300 text-lg">
-                💭 Look for differences in responses
-              </p>
-              <p className="text-gray-300 text-lg">
-                🤔 Discuss who you think the outlier is
-              </p>
-            </div>
-            <p className="text-gray-400 text-center mb-6">
-              When ready to reveal who it was...
-            </p>
-            <button
-              onClick={handleShowResults}
-              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-            >
-              Reveal Outlier
-            </button>
-          </div>
+        {gamePhase === 'results' && (
+          <OutlierResults round={round} headingRef={phaseHeading} onNewGame={() => {
+            setPlayerCount(3)
+            resetProfiles()
+            setGamePhase('setup')
+          }} />
         )}
 
-        {/* REVEAL */}
-        {gamePhase === 'reveal' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              The Outlier Was...
-            </h2>
-            <div className="bg-yellow-900 rounded-xl p-8 mb-6 text-center">
-              <p className="text-6xl mb-4">⭐</p>
-              <p className="text-5xl font-bold text-white mb-2">
-                Player {outlierIndex + 1}
-              </p>
-            </div>
-            <div className="bg-gray-700 rounded-xl p-6 mb-8 text-center space-y-3">
-              <p className="text-gray-300 text-sm">The Outlier's Question:</p>
-              <p className="text-lg text-white font-semibold">
-                {currentQuestion.outlier}
-              </p>
-              <p className="text-gray-400 text-sm border-t border-gray-600 pt-3 mt-3">
-                Everyone Else's Question:
-              </p>
-              <p className="text-lg text-white font-semibold">
-                {currentQuestion.main}
-              </p>
-            </div>
-            <div className="space-y-3">
-              <button
-                onClick={handlePlayAgain}
-                className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-              >
-                Play Again
-              </button>
-              <button
-                onClick={handleNewGame}
-                className="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-              >
-                New Game
-              </button>
-            </div>
-          </div>
+        {actionLabel && (
+          <ImposterActionBar>
+            <button type="button" className="imposter-action" onClick={isDiscussing || gamePhase === 'voting' ? advanceTable : startRound}>
+              {actionLabel}
+            </button>
+          </ImposterActionBar>
         )}
       </div>
     </div>

@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { imposterExampleQuestions } from '../client/src/game-data/imposterExampleQuestions.js'
 import { categoryDefinitions, drawImposterWord, getImposterWordCount, imposterCategories, imposterHistoryWindowMs, imposterWordKey } from '../client/src/game-data/imposterCatalog.js'
 
 const [mode = '--check', ...extra] = process.argv.slice(2)
 assert.ok(!extra.length && ['--check', '--write'].includes(mode), 'Use --check or --write')
 
+assert.deepEqual(Object.keys(imposterExampleQuestions).sort(), [...imposterCategories].sort(), 'Questions mode needs one example for every catalog category')
+assert.equal(new Set(Object.values(imposterExampleQuestions)).size, imposterCategories.length, 'Each category needs a distinct example question')
+
 let total = 0
 const now = 1_800_000_000_000
 for (const [category, { broad, emoji, groups }] of Object.entries(categoryDefinitions)) {
+  assert.match(imposterExampleQuestions[category], /^[^?]+\?$/, `${category}: expected one example question`)
   assert.ok(emoji, `${category}: missing category icon`)
   const clues = new Set()
   const words = new Set()

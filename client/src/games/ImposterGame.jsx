@@ -7,7 +7,7 @@ import { CategoryDeck, PlayerNameSettings, SetupCounter } from '../components/Im
 import ImposterTableRound from '../components/ImposterTableRound'
 import { drawImposterWord, imposterCategories } from '../game-data/imposterCatalog'
 import { readImposterHistory, saveImposterHistory } from '../game-data/imposterHistory'
-const playerIcons = ['🐯', '🐱', '🦊', '🐸', '🐼', '🐙', '🦉', '🐵']
+import usePlayerProfiles from '../hooks/usePlayerProfiles'
 
 function shuffle(items) {
   const shuffled = [...items]
@@ -24,8 +24,9 @@ function ImposterGame({ onBack }) {
   const [gamePhase, setGamePhase] = useState('setup')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [playerCount, setPlayerCount] = useState(3)
-  const [profiles, setProfiles] = useState([])
+  const { profiles, setPlayerName, cyclePlayerIcon, playersForRound } = usePlayerProfiles()
   const [imposterCount, setImposterCount] = useState(1)
+  const [clueStyle, setClueStyle] = useState('one-word')
   const [wordHints, setWordHints] = useState(true)
   const [drawHistory, setDrawHistory] = useState(readImposterHistory)
   const [round, setRound] = useState(null)
@@ -41,10 +42,7 @@ function ImposterGame({ onBack }) {
   const startRound = () => {
     const { category, secretWord, hint, history } = drawImposterWord(selectedCategory, drawHistory)
     const playerIndices = Array.from({ length: playerCount }, (_, index) => index)
-    const players = playerIndices.map(index => ({
-      name: profiles[index]?.name?.trim() || `Player ${index + 1}`,
-      icon: profiles[index]?.icon,
-    }))
+    const players = playersForRound(playerCount)
 
     setDrawHistory(history)
     saveImposterHistory(history)
@@ -53,6 +51,7 @@ function ImposterGame({ onBack }) {
       wordHint: wordHints ? hint : undefined,
       imposterIndices: shuffle(playerIndices).slice(0, imposterCount),
       clueOrder: shuffle(playerIndices),
+      clueStyle,
       players,
     })
     setCurrentPlayerIndex(0)
@@ -68,28 +67,11 @@ function ImposterGame({ onBack }) {
     else setCurrentPlayerIndex(currentPlayerIndex + 1)
   }
 
-  const { category, secretWord, imposterIndices, clueOrder, players } = round ?? {}
+  const { category, secretWord, imposterIndices, clueOrder, clueStyle: roundClueStyle, players } = round ?? {}
   const playerLabel = `Player ${currentPlayerIndex + 1}`
   const currentPlayer = players?.[currentPlayerIndex]
   const currentPlayerName = currentPlayer?.name ?? playerLabel
-
-  const updateProfile = (index, update) => {
-    setProfiles(previous => {
-      const next = [...previous]
-      const profile = previous[index] ?? {}
-      next[index] = { ...profile, ...update(profile) }
-      return next
-    })
-  }
-
-  const cycleIcon = index => {
-    updateProfile(index, profile => {
-      const first = index % playerIcons.length
-      const current = playerIcons.indexOf(profile.icon)
-      const next = current < 0 ? first : (current + 1) % playerIcons.length
-      return { icon: current >= 0 && next === first ? undefined : playerIcons[next] }
-    })
-  }
+  const startDiscussionLabel = roundClueStyle === 'questions' ? 'Hide & start questions' : 'Hide & start clues'
 
   const action = {
     setup: { label: 'Start Round' },
@@ -120,10 +102,19 @@ function ImposterGame({ onBack }) {
               <PlayerNameSettings
                 count={playerCount}
                 profiles={profiles}
-                onNameChange={(index, name) => updateProfile(index, () => ({ name }))}
-                onIconChange={cycleIcon}
+                onNameChange={setPlayerName}
+                onIconChange={cyclePlayerIcon}
               />
               <SetupCounter label="Imposters" value={imposterCount} min={1} max={playerCount - 1} onChange={setImposterCount} />
+              <label className="imposter-clue-setting">
+                <span>Clue style</span>
+                <span className="imposter-clue-picker">
+                  <select value={clueStyle} onChange={event => setClueStyle(event.target.value)}>
+                    <option value="one-word">One word</option>
+                    <option value="questions">Questions</option>
+                  </select>
+                </span>
+              </label>
               <label className="imposter-hint-setting">
                 <span>Imposter hints</span>
                 <input type="checkbox" role="switch" checked={wordHints} onChange={event => setWordHints(event.target.checked)} />
@@ -151,14 +142,16 @@ function ImposterGame({ onBack }) {
               onCardExit={handleNextPlayer}
             />
             <button type="button" className="imposter-secondary" disabled={!hasSeenCard || isPassing} onClick={() => setIsPassing(true)}>
-              {currentPlayerIndex + 1 === playerCount ? 'Hide & start clues' : 'Hide & pass phone'}
+              {currentPlayerIndex + 1 === playerCount ? startDiscussionLabel : 'Hide & pass phone'}
             </button>
           </section>
         )}
 
         {gamePhase === 'table' && (
           <ImposterTableRound
+            category={category}
             clueOrder={clueOrder}
+            clueStyle={roundClueStyle}
             players={players}
             headingRef={phaseHeading}
             onShowResults={() => setGamePhase('results')}
