@@ -3,7 +3,7 @@ import ImposterPlayerIcon from './ImposterPlayerIcon'
 import { ImposterCardBack } from './ImposterRoleCard'
 import { categoryLabel } from './ImposterSetupFields'
 
-export default function ImposterResults({ imposterIndices, players, secretWord, category, headingRef, onChangeCategory }) {
+export default function ImposterResults({ imposterIndices, players, secretWord, category, headingRef }) {
   const [revealed, setRevealed] = useState(false)
   const resultsId = useId()
   const imposterNames = imposterIndices.map(index => players[index].name).join(', ')
@@ -13,7 +13,7 @@ export default function ImposterResults({ imposterIndices, players, secretWord, 
     <section className="imposter-peek imposter-results">
       <h2 ref={headingRef} tabIndex={-1}>Results</h2>
       <div>
-        <div className="imposter-result-flip" data-flipped={revealed}>
+        <div className="imposter-result-flip imposter-result-flip-tall" data-flipped={revealed}>
           <ImposterCardBack label="Flip to reveal" />
           <div id={resultsId} className="imposter-deck-face" aria-hidden={!revealed}>
             {revealed && (
@@ -51,9 +51,6 @@ export default function ImposterResults({ imposterIndices, players, secretWord, 
       <p className="sr-only" role="status">
         {revealed && `${roleLabel}: ${imposterNames}. The secret word was ${secretWord}.`}
       </p>
-      <button type="button" className="imposter-secondary imposter-result-settings" onClick={onChangeCategory}>
-        Change category
-      </button>
     </section>
   )
 }

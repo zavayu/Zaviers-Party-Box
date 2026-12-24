@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { categoryLabel } from './ImposterSetupFields'
 import './imposter-deck.css'
 
@@ -15,7 +15,7 @@ export function ImposterCardBack({ label = 'Imposter' }) {
 }
 
 export function ImposterPeekCard({
-  children, label, ready = true, isImposter = false, onReveal, onOpenChange, handoff, onCardExit,
+  children, label, categoryName, ready = true, isImposter = false, onReveal, onOpenChange, handoff, onCardExit,
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
@@ -108,7 +108,16 @@ export function ImposterPeekCard({
           aria-live="polite"
           aria-atomic="true"
         >
-          {revealed && <div className="imposter-card-content">{children}</div>}
+          {revealed && (
+            <>
+              <div className="imposter-card-content">{children}</div>
+              {categoryName && (
+                <p className="imposter-card-corner-category">
+                  <span className="sr-only">Category: </span>{categoryName}
+                </p>
+              )}
+            </>
+          )}
         </div>
         <ImposterCardBack label={label} />
         <button
@@ -135,11 +144,40 @@ export function ImposterPeekCard({
   )
 }
 
-export default function ImposterRoleCard({ category, isImposter, secretWord, wordHint, onReveal, handoff, onCardExit }) {
-  const label = categoryLabel(category)
+function RevealTitle({ title }) {
+  const heading = useRef(null)
+
+  useLayoutEffect(() => {
+    const element = heading.current
+    const fit = () => {
+      element.style.removeProperty('--imposter-fitted-size')
+      const width = element.clientWidth
+      const longest = Math.max(0, ...Array.from(element.children, word => word.offsetWidth))
+      if (width && longest > width) {
+        const size = parseFloat(getComputedStyle(element).fontSize)
+        element.style.setProperty('--imposter-fitted-size', `${size * (width - 1) / longest}px`)
+      }
+    }
+
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [title])
 
   return (
+    <h3 className="imposter-card-word imposter-role-title" ref={heading}>
+      {title?.split(/(\s+)/u).map((part, index) => (
+        part.trim() ? <span key={index}>{part}</span> : part
+      ))}
+    </h3>
+  )
+}
+
+export default function ImposterRoleCard({ category, isImposter, secretWord, wordHint, onReveal, handoff, onCardExit }) {
+  return (
     <ImposterPeekCard
+      categoryName={categoryLabel(category)}
       ready={isImposter != null}
       isImposter={isImposter}
       onReveal={onReveal}
@@ -147,9 +185,8 @@ export default function ImposterRoleCard({ category, isImposter, secretWord, wor
       onCardExit={onCardExit}
     >
       {!isImposter && <p className="imposter-card-label">Your secret word</p>}
-      <h3 className="imposter-card-word">{isImposter ? 'You’re the Imposter!' : secretWord}</h3>
+      <RevealTitle title={isImposter ? 'You’re the Imposter!' : secretWord} />
       {isImposter && <p>Blend in without knowing the word.</p>}
-      {label && <p className="imposter-card-category">{label}</p>}
       {isImposter && wordHint && (
         <p className="imposter-card-hint">Hint: <strong>{wordHint}</strong></p>
       )}

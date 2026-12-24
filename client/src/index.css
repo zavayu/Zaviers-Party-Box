@@ -58,6 +58,55 @@ body, #root {
   margin-inline: auto;
 }
 
+.game-menu-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+}
+
+.game-menu-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  color: #3b5ba0;
+  pointer-events: none;
+}
+
+.game-menu-corner-card,
+.game-menu-corner-suits {
+  position: absolute;
+  height: auto;
+}
+
+.game-menu-corner-card {
+  width: clamp(168px, 28%, 280px);
+  top: -82px;
+  right: -81px;
+  transform: rotate(-23deg);
+  opacity: 0.7;
+}
+
+.game-menu-corner-suits {
+  width: 215px;
+  bottom: -46px;
+  left: -44px;
+  transform: rotate(-14deg);
+  opacity: 0.62;
+}
+
+@media (max-width: 740px) {
+  .game-menu-corner-card {
+    top: -57px;
+    right: -62px;
+    opacity: 0.48;
+  }
+
+  .game-menu-corner-suits {
+    display: none;
+  }
+}
+
 .game-menu-compact {
   max-width: 42rem;
 }

@@ -154,8 +154,37 @@ h2.imposter-player-identity {
   text-wrap: balance;
 }
 
+.imposter-card-content:has(> .imposter-role-title) {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.imposter-role-title {
+  font-size: var(--imposter-fitted-size, clamp(1.75rem, 8vw, 2.75rem));
+}
+
+.imposter-role-title > span {
+  display: inline-block;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
 .imposter-card-category {
   font-weight: 650;
+}
+
+.imposter-card-corner-category {
+  position: absolute;
+  right: 40px;
+  bottom: 21px;
+  max-width: calc(100% - 60px);
+  color: var(--card-red);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.075em;
+  text-align: right;
+  text-transform: uppercase;
 }
 
 .imposter-card-hint {
@@ -336,6 +365,12 @@ h2.imposter-player-identity {
   text-align: center;
 }
 
+.imposter-setup-art {
+  width: clamp(5rem, 13vh, 7rem);
+  height: auto;
+  margin: 0 auto 3px;
+}
+
 .imposter-setup-intro h1 {
   font-size: clamp(2rem, 8vw, 3rem);
   font-weight: 700;
@@ -348,6 +383,56 @@ h2.imposter-player-identity {
   color: var(--table-muted);
   font-size: 0.9375rem;
   text-wrap: balance;
+}
+
+.imposter-rules-trigger {
+  width: fit-content;
+  min-height: 44px;
+  margin-inline: auto;
+  padding-inline: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.imposter-rules-trigger:hover {
+  background: var(--deck-blue);
+}
+
+.imposter-rules-dialog {
+  width: min(calc(100% - 32px), 25rem);
+  margin: auto;
+  padding: clamp(16px, 5vw, 24px);
+  border: 3px double var(--card-red);
+  border-radius: 14px;
+  background: var(--card-paper);
+  color: var(--card-ink);
+  text-align: left;
+}
+
+.imposter-rules-dialog::backdrop {
+  background: #091947a8;
+}
+
+.imposter-rules-dialog h2 {
+  font: 700 1.65rem/1.1 Georgia, serif;
+}
+
+.imposter-rules-dialog ol {
+  display: grid;
+  gap: 10px;
+  padding-inline-start: 1.35em;
+  margin-block: 14px 20px;
+  list-style: decimal;
+}
+
+.imposter-rules-dialog li::marker {
+  color: var(--card-red);
+  font-weight: 750;
+}
+
+.imposter-rules-dialog button:focus-visible {
+  outline-color: var(--deck-blue);
 }
 
 .imposter-table .imposter-setup-settings {
@@ -887,6 +972,10 @@ body:has(.imposter-category-pane[open]) {
   perspective: 850px;
 }
 
+.imposter-result-flip-tall {
+  min-height: clamp(13rem, 40dvh, 20rem);
+}
+
 .imposter-result-flip :is(.imposter-deck-face, .imposter-deck-back) {
   backface-visibility: hidden;
   box-shadow: 0 6px 14px #09194780;
@@ -945,8 +1034,14 @@ body:has(.imposter-category-pane[open]) {
   font-size: clamp(1.5rem, 7vw, 2rem);
 }
 
+.imposter-action-inner:has(> .imposter-result-settings) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .imposter-result-settings {
-  width: min(100%, 20rem);
+  margin-top: 0;
 }
 
 @keyframes imposter-result-deal {

@@ -6,6 +6,7 @@ import { categoryDefinitions, drawImposterWord, getImposterWordCount, imposterCa
 const [mode = '--check', ...extra] = process.argv.slice(2)
 assert.ok(!extra.length && ['--check', '--write'].includes(mode), 'Use --check or --write')
 
+assert.deepEqual([...imposterCategories].sort(), Object.keys(categoryDefinitions).sort(), 'Category order must include every category exactly once')
 assert.deepEqual(Object.keys(imposterExampleQuestions).sort(), [...imposterCategories].sort(), 'Questions mode needs one example for every catalog category')
 assert.equal(new Set(Object.values(imposterExampleQuestions)).size, imposterCategories.length, 'Each category needs a distinct example question')
 
