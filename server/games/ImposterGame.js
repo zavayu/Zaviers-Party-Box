@@ -19,7 +19,7 @@ export class ImposterGame extends BaseGame {
     const draw = drawImposterWord(catalogCategory, this.drawHistory)
     const { secretWord, hint } = draw
     const category = onlineCategoryIds[draw.category] ?? draw.category
-    const playerIds = [...this.room.players.keys()]
+    const playerIds = [...this.room.roundPlayers.keys()]
     const count = Math.min(imposterCount, playerIds.length - 1)
 
     this.drawHistory = draw.history
@@ -52,6 +52,32 @@ export class ImposterGame extends BaseGame {
         ? this.wordHint
         : undefined
     }
+  }
+
+  getPublicGameState(viewerId) {
+    const { secretWord, imposters, votes, ...publicState } = this.room.gameState
+    const result = {
+      ...publicState,
+      availableCategories: this.getAvailableCategories().map(category => category.name),
+      currentTurnPlayerId: this.getCurrentCluePlayer(),
+    }
+    if (this.room.gamePhase === 'voting') {
+      result.voteSummary = { cast: Object.keys(votes).length, remaining: this.getPendingVoteCount() }
+      result.myVote = votes[viewerId] ?? null
+    }
+    if (this.room.gamePhase === 'results') {
+      result.secretWord = secretWord
+      result.imposters = imposters
+      result.voteTally = Object.values(votes).reduce((tally, id) => {
+        tally[id] = (tally[id] ?? 0) + 1
+        return tally
+      }, {})
+    }
+    return result
+  }
+
+  getPendingVoteCount() {
+    return this.room.connectedRoundPlayers().filter(player => !this.room.gameState.votes[player.id]).length
   }
 
   handleGameMessage(playerId, message) {
@@ -115,7 +141,7 @@ export class ImposterGame extends BaseGame {
     }
 
     // Check if voted player exists
-    if (!this.room.players.has(votedPlayerId)) {
+    if (!this.room.roundPlayers.has(votedPlayerId)) {
       return { success: false, error: 'Invalid player to vote for' }
     }
 
@@ -124,10 +150,8 @@ export class ImposterGame extends BaseGame {
       return { success: false, error: 'Cannot vote for yourself' }
     }
 
-    // Record vote
+    if (this.room.gameState.votes[playerId]) return { success: false, error: 'Your vote is already locked.' }
     this.room.gameState.votes[playerId] = votedPlayerId
-
-    console.log(`Player ${playerId} voted for ${votedPlayerId} in room ${this.room.code}`)
     return { success: true }
   }
 
@@ -148,8 +172,7 @@ export class ImposterGame extends BaseGame {
         }
       case 'results':
         if (this.room.gamePhase !== 'voting') return { canAdvance: false }
-        if ([...this.room.players.values()].some(player => player.isConnected !== false &&
-          !this.room.gameState.votes[player.id])) {
+        if (this.getPendingVoteCount()) {
           return { canAdvance: false, error: 'Wait for everyone to vote.' }
         }
         return { canAdvance: true }
@@ -163,25 +186,14 @@ export class ImposterGame extends BaseGame {
     const { turnOrder, chatMessages } = this.room.gameState
     return turnOrder.find(id => {
       const player = this.room.players.get(id)
-      return player && player.isConnected !== false && !chatMessages.some(clue => clue.playerId === id)
+      return player?.connectionId && !chatMessages.some(clue => clue.playerId === id)
     }) ?? null
   }
 
   onPhaseAdvanced(newPhase) {
     if (newPhase === 'clues') {
-      const players = [...this.room.players.values()].filter(player => player.isConnected !== false)
-      this.room.gameState.turnOrder = this.shuffleArray(players.map(player => player.id))
+      this.room.gameState.turnOrder = this.shuffleArray([...this.room.roundPlayers.keys()])
     }
-  }
-
-  onPlayerReconnected(oldId, newId) {
-    const state = this.room.gameState
-    if (!state.turnOrder) return
-    const replaceId = id => id === oldId ? newId : id
-    state.imposters = state.imposters.map(replaceId)
-    state.turnOrder = state.turnOrder.map(replaceId)
-    state.chatMessages.forEach(message => { message.playerId = replaceId(message.playerId) })
-    state.votes = Object.fromEntries(Object.entries(state.votes).map(([from, to]) => [replaceId(from), replaceId(to)]))
   }
 
   resetGame() {

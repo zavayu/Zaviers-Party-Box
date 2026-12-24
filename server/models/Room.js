@@ -1,164 +1,89 @@
-// Generic Room class that can handle different game types
+import { randomBytes, randomUUID } from 'node:crypto'
 
 export class Room {
-  constructor(code, hostId, gameType = null) {
+  constructor(code, gameType) {
     this.code = code
-    this.hostId = hostId
     this.gameType = gameType
-    this.players = new Map() // playerId -> Player
+    this.hostId = null
+    this.players = new Map()
+    this.roundPlayers = new Map()
     this.gamePhase = 'lobby'
     this.gameState = {}
-    this.gameInstance = null // Will hold the specific game implementation
-    this.createdAt = Date.now()
+    this.gameInstance = null
   }
 
-  addPlayer(playerId, playerName, persistentPlayerId = null) {
-    this.players.set(playerId, {
-      id: playerId,
-      name: playerName,
-      persistentId: persistentPlayerId, // Store persistent ID for reconnection
-      isHost: playerId === this.hostId,
-      joinedAt: Date.now(),
-      isConnected: true
-    })
+  addPlayer(connectionId, name) {
+    const player = {
+      id: randomUUID(),
+      name,
+      connectionId,
+      reconnectToken: randomBytes(32).toString('base64url'),
+    }
+    this.players.set(player.id, player)
+    this.hostId ??= player.id
+    return player
+  }
+
+  reconnectPlayer(connectionId, reconnectToken) {
+    if (typeof reconnectToken !== 'string' || !reconnectToken) return null
+    const player = [...this.players.values()].find(candidate => candidate.reconnectToken === reconnectToken)
+    if (!player) return null
+    const oldConnectionId = player.connectionId
+    player.connectionId = connectionId
+    player.disconnectMarker = null
+    return { player, oldConnectionId }
+  }
+
+  disconnectPlayer(playerId, connectionId) {
+    const player = this.players.get(playerId)
+    if (player?.connectionId !== connectionId) return null
+    player.connectionId = null
+    player.disconnectMarker = Symbol()
+    return player.disconnectMarker
   }
 
   removePlayer(playerId) {
     this.players.delete(playerId)
-    
-    // If host leaves, assign new host (first remaining player)
-    if (playerId === this.hostId && this.players.size > 0) {
-      const newHostId = Array.from(this.players.keys())[0]
-      this.hostId = newHostId
-      const newHost = this.players.get(newHostId)
-      if (newHost) {
-        newHost.isHost = true
-      }
+    if (this.hostId === playerId) {
+      this.hostId = this.connectedPlayers()[0]?.id ?? this.players.keys().next().value ?? null
     }
   }
 
-  // Mark player as disconnected instead of removing them
-  disconnectPlayer(playerId) {
-    const player = this.players.get(playerId)
-    if (player) {
-      player.isConnected = false
-      player.disconnectedAt = Date.now()
-    }
+  connectedPlayers() {
+    return [...this.players.values()].filter(player => player.connectionId !== null)
   }
 
-  // Reconnect a player with a new clientId
-  reconnectPlayer(oldPlayerId, newPlayerId, persistentPlayerId) {
-    // Find player by persistent ID
-    let playerToReconnect = null
-    let oldKey = null
-    
-    for (const [key, player] of this.players.entries()) {
-      if (player.persistentId === persistentPlayerId) {
-        playerToReconnect = player
-        oldKey = key
-        break
-      }
-    }
-    
-    if (playerToReconnect && oldKey) {
-      // Update player with new connection ID
-      playerToReconnect.id = newPlayerId
-      playerToReconnect.isConnected = true
-      playerToReconnect.reconnectedAt = Date.now()
-      
-      // Update host ID if this was the host
-      if (this.hostId === oldKey) {
-        this.hostId = newPlayerId
-      }
-      
-      // Move player to new key in the map
-      this.players.delete(oldKey)
-      this.players.set(newPlayerId, playerToReconnect)
-      this.gameInstance?.onPlayerReconnected?.(oldKey, newPlayerId)
-      
-      return true
-    }
-    
-    return false
+  startRound(players) {
+    this.roundPlayers = new Map(players.map(({ id, name }) => [id, { id, name }]))
   }
 
-  // Find player by persistent ID
-  findPlayerByPersistentId(persistentPlayerId) {
-    for (const [key, player] of this.players.entries()) {
-      if (player.persistentId === persistentPlayerId) {
-        return { key, player }
-      }
-    }
-    return null
+  connectedRoundPlayers() {
+    return this.connectedPlayers().filter(player => this.roundPlayers.has(player.id))
   }
 
-  getRoomState() {
-    const roomState = {
+  getPublicPlayer({ id, name }) {
+    return { id, name, isHost: this.isHost(id), isConnected: Boolean(this.players.get(id)?.connectionId) }
+  }
+
+  getRoomState(viewerId) {
+    return {
       code: this.code,
       gameType: this.gameType,
-      players: Array.from(this.players.values()).map(player => ({
-        ...player,
-        isConnected: player.isConnected !== false // Default to true if not set
-      })),
+      players: [...this.players.values()].map(player => this.getPublicPlayer(player)),
+      roundPlayers: [...this.roundPlayers.values()].map(player => this.getPublicPlayer(player)),
       gamePhase: this.gamePhase,
-      gameState: this.gameState
+      gameState: this.gameInstance?.getPublicGameState(viewerId) ?? {},
     }
-
-    if (this.gameType === 'imposter') {
-      roomState.gameState = {
-        ...this.gameState,
-        availableCategories: this.gameInstance?.getAvailableCategories().map(category => category.name) ?? [],
-        currentTurnPlayerId: this.gameInstance?.getCurrentCluePlayer() ?? null,
-      }
-      if (this.gamePhase !== 'results') {
-        delete roomState.gameState.secretWord
-        delete roomState.gameState.imposters
-      }
-    }
-
-    // If there's a game instance, include computed scores
-    if (this.gameInstance && this.gameInstance.getAllPlayerScores) {
-      roomState.gameState = {
-        ...this.gameState,
-        allPlayerScores: this.gameInstance.getAllPlayerScores()
-      }
-    }
-
-    return roomState
-  }
-
-  getPlayerGameState(playerId) {
-    if (this.gameInstance) {
-      return this.gameInstance.getPlayerGameState(playerId)
-    }
-    return {}
-  }
-
-  isEmpty() {
-    return this.players.size === 0
   }
 
   isHost(playerId) {
-    return playerId === this.hostId
-  }
-
-  setGameInstance(gameInstance) {
-    this.gameInstance = gameInstance
-  }
-
-  canStartGame() {
-    if (!this.gameType) return false
-    
-    // This would check against game-specific requirements
-    // For now, just check minimum players
-    return this.players.size >= 3
+    return this.hostId === playerId
   }
 
   resetForNewGame() {
+    this.gameInstance?.resetGame()
     this.gamePhase = 'lobby'
+    this.roundPlayers.clear()
     this.gameState = {}
-    if (this.gameInstance) {
-      this.gameInstance.resetGame()
-    }
   }
 }

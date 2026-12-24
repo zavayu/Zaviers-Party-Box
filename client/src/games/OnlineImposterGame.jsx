@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOnlineGame } from '../hooks/useOnlineGame'
 import OnlineGameLobby from '../components/online/OnlineGameLobby'
-import CreateJoinRoom from '../components/online/CreateJoinRoom'
+import CreateJoinRoom, { OnlineRoomStatus, OnlineWaitingRoom } from '../components/online/CreateJoinRoom'
 import EnterName from '../components/online/EnterName'
 import ImposterActionBar from '../components/ImposterActionBar'
 import ImposterClueOrder from '../components/ImposterClueOrder'
+import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
+import ImposterResults from '../components/ImposterResults'
 import ImposterRoleCard from '../components/ImposterRoleCard'
 import GameSettings from '../components/online/GameSettings'
 
@@ -15,19 +17,15 @@ function OnlineImposterGame() {
     gamePhase,
     setGamePhase,
     roomCode,
-    setRoomCode,
-    playerName,
-    setPlayerName,
     players,
-    clientId,
+    playerId: myId,
     isHost,
+    isInRound,
+    roundPlayers,
     gameState,
-    setGameState,
     connectionStatus,
     wsError,
     isConnected,
-    createRoom,
-    joinRoom,
     createRoomWithoutName,
     joinRoomWithoutName,
     enterNameAndJoinRoom,
@@ -37,11 +35,8 @@ function OnlineImposterGame() {
     sendMessage,
     onMessage,
     clearError,
-    clientIdRef,
     urlRoomCode,
-    autoJoinAttempted,
-    autoJoinError,
-    clearAutoJoinError,
+    retryConnection,
     pendingRoomCode,
     pendingIsHost
   } = useOnlineGame('imposter')
@@ -49,20 +44,20 @@ function OnlineImposterGame() {
   // Game-specific state
   const [role, setRole] = useState(null)
   const roundRole = role?.roundNumber === gameState.roundNumber ? role : null
-  const currentTurnPlayer = players.find(player => player.id === gameState.currentTurnPlayerId)
+  const currentTurnPlayer = roundPlayers.find(player => player.id === gameState.currentTurnPlayerId)
   const isClueRound = gamePhase === 'clues' && Boolean(currentTurnPlayer)
   const isTablePhase = gamePhase === 'clues' || gamePhase === 'discussion'
-  const myId = clientIdRef.current || clientId
-  const canWrite = !isClueRound || currentTurnPlayer?.id === myId
-  const votes = gameState.votes ?? {}
-  const pendingVotes = players.filter(player => player.isConnected !== false && !votes[player.id]).length
+  const canWrite = isInRound && (!isClueRound || currentTurnPlayer?.id === myId)
+  const myVote = gameState.myVote
+  const pendingVotes = gameState.voteSummary?.remaining ?? 0
+  const connectedCount = players.filter(player => player.isConnected).length
+  const roomStarted = !['createJoinRoom', 'enterName', 'lobby'].includes(gamePhase)
   const clueOrder = (gameState.turnOrder ?? []).flatMap(id => {
-    const player = players.find(candidate => candidate.id === id)
+    const player = roundPlayers.find(candidate => candidate.id === id)
     return player ? [player.name] : []
   })
   const [chatInput, setChatInput] = useState('')
   const [showSettings, setShowSettings] = useState(false)
-  const [showInstructions, setShowInstructions] = useState(false)
   const chatMessagesRef = useRef(null)
 
   // Auto-scroll chat to bottom when new messages arrive
@@ -74,8 +69,6 @@ function OnlineImposterGame() {
 
   // Set up game-specific message handlers
   useEffect(() => {
-    if (!isConnected) return
-
     const cleanupPlayerRole = onMessage('playerRole', (message) => {
       setRole(message)
     })
@@ -92,21 +85,7 @@ function OnlineImposterGame() {
       cleanupPlayerRole()
       cleanupGameStateUpdate()
     }
-  }, [isConnected, onMessage])
-
-  const handleGameSelect = (gameId) => {
-    if (gameId === 'imposter') {
-      // Game selection is now handled by routing
-    }
-  }
-
-  const handleCreateRoom = (name) => {
-    createRoom(name)
-  }
-
-  const handleJoinRoom = (code, name) => {
-    joinRoom(code, name)
-  }
+  }, [onMessage])
 
   // New separated workflow actions
   const handleCreateRoomWithoutName = () => {
@@ -152,7 +131,7 @@ function OnlineImposterGame() {
   }
 
   const handleVote = (votedPlayerId) => {
-    if (!isConnected || votedPlayerId === myId) return
+    if (!isConnected || !isInRound || votedPlayerId === myId || myVote) return
     sendMessage({ type: 'vote', votedPlayerId })
   }
 
@@ -187,17 +166,18 @@ function OnlineImposterGame() {
   }
 
   const hostAction = isHost && {
-    lobby: { label: 'Start Round', onClick: handleStartGame, disabled: players.length < 3 },
-    roleReveal: { label: 'Start First Clues', onClick: handleRevealComplete, disabled: !roundRole },
+    lobby: { label: 'Start Round', onClick: handleStartGame, disabled: connectedCount < 3 },
+    roleReveal: { label: 'Start First Clues', onClick: handleRevealComplete, disabled: isInRound && !roundRole },
     clues: { label: isClueRound ? 'Waiting for Clues' : 'Start Voting', onClick: handleStartVoting, disabled: isClueRound },
     discussion: { label: 'Start Voting', onClick: handleStartVoting },
     voting: { label: pendingVotes ? `Waiting for ${pendingVotes} ${pendingVotes === 1 ? 'Vote' : 'Votes'}` : 'Show Results', onClick: handleShowResults, disabled: Boolean(pendingVotes) },
     results: { label: 'Play Again', onClick: () => handlePlayAgain() },
   }[gamePhase]
   const sendClue = isClueRound && canWrite
+  const resultPlayers = (gameState.imposters ?? []).map(id => roundPlayers.find(player => player.id === id) ?? { name: 'Player who left' })
 
   return (
-    <div className={`game-screen imposter-screen ${gamePhase === 'roleReveal' ? 'imposter-table' : ''}`}>
+    <div className="game-screen imposter-screen imposter-table online-screen">
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <button
@@ -206,8 +186,14 @@ function OnlineImposterGame() {
           >
             ← Games
           </button>
-          <span className={gamePhase === 'roleReveal' ? 'imposter-brand' : 'text-gray-400 text-sm'}>Secret Word</span>
+          {roomStarted && <span className="imposter-brand">Imposter</span>}
         </div>
+        {roomStarted && (!isConnected || wsError) && (
+          <div className="game-panel online-panel online-connection">
+            <OnlineRoomStatus connectionStatus={connectionStatus} wsError={wsError} onClearError={clearError} onRetry={retryConnection} />
+          </div>
+        )}
+        {roomStarted && !isInRound && gamePhase !== 'results' && <OnlineWaitingRoom roomCode={roomCode} />}
 
         {gamePhase === 'createJoinRoom' && (
           <CreateJoinRoom
@@ -216,11 +202,10 @@ function OnlineImposterGame() {
             onCreateRoom={handleCreateRoomWithoutName}
             onJoinRoom={handleJoinRoomWithoutName}
             onClearError={clearError}
-            gameTitle="Secret Word"
+            gameTitle="Imposter"
             initialRoomCode={urlRoomCode}
             showCreateRoom={!urlRoomCode}
-            autoJoinError={autoJoinError}
-            onClearAutoJoinError={clearAutoJoinError}
+            onRetry={retryConnection}
           />
         )}
 
@@ -231,11 +216,10 @@ function OnlineImposterGame() {
             onEnterName={handleEnterName}
             onBack={handleBackToCreateJoin}
             onClearError={clearError}
-            gameTitle="Secret Word"
+            gameTitle="Imposter"
             roomCode={pendingRoomCode}
             isCreatingRoom={pendingIsHost}
-            autoJoinError={autoJoinError}
-            onClearAutoJoinError={clearAutoJoinError}
+            onRetry={retryConnection}
           />
         )}
 
@@ -247,16 +231,21 @@ function OnlineImposterGame() {
             onOpenSettings={handleOpenSettings}
             gameSettings={gameState}
             minPlayers={3}
-            gameTitle="Secret Word"
+            gameTitle="Imposter"
             connectionStatus={connectionStatus}
             wsError={wsError}
+            onClearError={clearError}
+            onRetry={retryConnection}
             gameType="imposter"
           />
         )}
 
-        {gamePhase === 'roleReveal' && (
+        {gamePhase === 'roleReveal' && isInRound && (
           <section className="imposter-peek" aria-labelledby="online-imposter-role">
-            <h2 id="online-imposter-role">Your role</h2>
+            <h2 id="online-imposter-role" className="imposter-player-identity">
+              <ImposterPlayerIcon showPlaceholder />
+              <span>{players.find(player => player.id === myId)?.name ?? 'Your role'}</span>
+            </h2>
             <p>Keep your card to yourself.</p>
 
             <ImposterRoleCard
@@ -273,214 +262,84 @@ function OnlineImposterGame() {
           </section>
         )}
 
-        {isTablePhase && (
-          <div className="game-panel">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-3xl font-bold text-white text-center flex-1">
-                {isClueRound ? 'First clues' : 'Discuss the clues'}
-              </h2>
-              <button
-                onClick={() => setShowInstructions(!showInstructions)}
-                className="bg-gray-700 hover:bg-gray-600 text-white font-bold w-10 h-10 rounded-full transition-colors flex items-center justify-center text-xl"
-                title="Toggle instructions"
-              >
-                ?
-              </button>
-            </div>
-
-            {isClueRound && <ImposterClueOrder names={clueOrder} />}
-            {/* Error Display */}
-            {wsError && (
-              <div className="mb-4 bg-red-900/50 border border-red-700 rounded-xl p-3 text-center">
-                <p className="text-red-200 text-sm">{wsError}</p>
-              </div>
-            )}
-            
-            {/* Chat Messages */}
-            <div className="bg-gray-700 rounded-xl p-4 mb-4 max-h-48 overflow-y-auto" ref={chatMessagesRef}>
-              <h3 className="text-white font-bold mb-3">Chat Messages</h3>
-              {gameState.chatMessages && gameState.chatMessages.length > 0 ? (
-                <div className="space-y-2">
-                  {gameState.chatMessages.map((msg, index) => (
-                    <div key={index} className="bg-gray-600 rounded-lg p-3">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-blue-300 font-semibold text-sm">
-                          {msg.playerName}
-                        </span>
-                        <span className="text-gray-400 text-xs">
-                          {new Date(msg.timestamp).toLocaleTimeString([], { 
-                            hour: '2-digit', 
-                            minute: '2-digit' 
-                          })}
-                        </span>
+        {isTablePhase && isInRound && (
+          <section className="imposter-peek">
+            <h2>{isClueRound ? 'First Clues' : 'Discuss the Clues'}</h2>
+            <div className="imposter-table-board online-panel">
+              {isClueRound && <ImposterClueOrder names={clueOrder} />}
+              <div>
+                <h3>Table Chat</h3>
+                <div className="online-chat-log" role="log" aria-label="Table chat" ref={chatMessagesRef}>
+                  {(gameState.chatMessages ?? []).map((message, index) => (
+                    <div className="online-chat-message" key={index}>
+                      <div>
+                        <strong>{message.playerName}</strong>
+                        <time dateTime={new Date(message.timestamp).toISOString()}>
+                          {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </time>
                       </div>
-                      <p className="text-white text-lg font-medium">{msg.message}</p>
+                      <p>{message.message}</p>
                     </div>
                   ))}
+                  {!gameState.chatMessages?.length && <p>No messages yet.</p>}
                 </div>
-              ) : (
-                <p className="text-gray-400 text-center italic">No messages yet.</p>
+              </div>
+              {isClueRound && (
+                <p role="status">{canWrite ? 'Your turn. Give a one-word clue.' : `Waiting for ${currentTurnPlayer.name}’s clue.`}</p>
+              )}
+              {canWrite && (
+                <form id="imposter-chat" onSubmit={handleSendChatMessage} className="online-compose">
+                  <input type="text" aria-label={isClueRound ? 'Your clue' : 'Message'} value={chatInput}
+                    onChange={event => setChatInput(event.target.value)} className="online-input"
+                    placeholder={isClueRound ? 'One word' : 'Discuss the clues'} maxLength={isClueRound ? 50 : 300} />
+                  {!isClueRound && <button type="submit" disabled={!isConnected || !chatInput.trim()} className="online-button">Send</button>}
+                </form>
               )}
             </div>
-
-            {isClueRound && (
-              <p className="text-gray-200 mb-3">
-                {canWrite ? 'Your turn. Give one word.' : currentTurnPlayer ? `Waiting for ${currentTurnPlayer.name}.` : 'Everyone has given a clue.'}
-              </p>
-            )}
-            {canWrite && (
-              <form id="imposter-chat" onSubmit={handleSendChatMessage} className="flex gap-2 mb-5">
-                <input
-                  type="text"
-                  aria-label={isClueRound ? 'Your clue' : 'Message'}
-                  value={chatInput}
-                  onChange={event => setChatInput(event.target.value)}
-                  placeholder={isClueRound ? 'One word' : 'Discuss the clues'}
-                  className="imposter-option min-w-0 flex-1 bg-gray-700 px-3 rounded-lg border border-gray-600"
-                  maxLength={isClueRound ? 50 : 300}
-                />
-                {!isClueRound && (
-                  <button type="submit" disabled={!chatInput.trim()} className="imposter-option bg-blue-600 disabled:bg-gray-600 font-bold px-4 rounded-lg">
-                    Send
-                  </button>
-                )}
-              </form>
-            )}
-
-            {/* Game Instructions - Collapsible */}
-            {showInstructions && (
-              <div className="bg-gray-700 rounded-xl p-6 mb-6 space-y-3">
-                <p className="text-gray-300 text-base">
-                  💬 Take turns giving <strong>one word</strong> hints about the secret word
-                </p>
-                <p className="text-gray-300 text-base">
-                  🕵️ Try to identify the imposter based on their hints
-                </p>
-                <p className="text-gray-300 text-base">
-                  🎭 Imposter: give hints that could fit but don't give yourself away!
-                </p>
-              </div>
-            )}
-
-          </div>
+          </section>
         )}
 
-        {gamePhase === 'voting' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              Vote for the Imposter
-            </h2>
-            <p className="text-gray-400 text-center mb-6">
-              Who do you think is the imposter?
-            </p>
-
-            {(() => {
-              const myVote = myId ? votes[myId] : null
-              return (
-                <>
-                  <div className="space-y-3 mb-6">
-                    {players
-                      .filter(player => player.id !== myId)
-                      .map((player) => {
-                        const playerId = player.id
-                        const hasVoted = myVote === playerId
-
-                        return (
-                          <button
-                            key={playerId}
-                            onClick={() => handleVote(playerId)}
-                            disabled={!!myVote}
-                            className={`imposter-option w-full font-bold py-4 px-8 rounded-xl text-lg transition-colors flex items-center justify-between ${
-                              hasVoted
-                                ? 'bg-green-600 text-white border-2 border-green-400'
-                                : myVote
-                                ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
-                                : 'bg-gray-700 hover:bg-gray-600 text-white'
-                            }`}
-                          >
-                            <span>{player.name}</span>
-                            {hasVoted && <span className="text-2xl">✓</span>}
-                          </button>
-                        )
-                      })}
-                  </div>
-
-                  {myVote && (
-                    <div className="bg-green-900 rounded-xl p-4 mb-4 text-center border-2 border-green-400">
-                      <p className="text-white text-lg">
-                        ✓ You voted for: <span className="font-bold text-green-200">
-                          {players.find(p => p.id === myVote)?.name || 'Unknown'}
-                        </span>
-                      </p>
-                    </div>
-                  )}
-                </>
-              )
-            })()}
-
-          </div>
+        {gamePhase === 'voting' && isInRound && (
+          <section className="imposter-peek">
+            <h2>Vote for the Imposter</h2>
+            <div className="imposter-table-board online-panel">
+              <p role="status">
+                {myVote ? `You voted for ${roundPlayers.find(player => player.id === myVote)?.name ?? 'a player who left'}.`
+                  : 'Who do you think got the imposter card?'}
+              </p>
+              <p>{gameState.voteSummary?.cast ?? 0} votes cast</p>
+              <div className="online-panel" role="group" aria-label="Suspects">
+                {roundPlayers.filter(player => player.id !== myId).map(player => (
+                  <button key={player.id} type="button" className="online-button online-suspect" onClick={() => handleVote(player.id)}
+                    disabled={Boolean(myVote) || !isConnected} aria-pressed={myVote === player.id}>
+                    <ImposterPlayerIcon showPlaceholder />
+                    <span>{player.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
         )}
 
         {gamePhase === 'results' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              Results
-            </h2>
-            <div className="bg-red-900 rounded-xl p-8 mb-6 text-center">
-              <p className="text-6xl mb-4">🎭</p>
-              <p className="text-2xl text-red-200 mb-4">
-                The imposters were:
-              </p>
-              <div className="text-white font-bold text-3xl mb-4 space-y-2">
-                {gameState.imposters.map((imposterId) => {
-                  const imposter = players.find(p => p.id === imposterId)
-                  return imposter ? (
-                    <div key={imposterId}>{imposter.name}</div>
-                  ) : null
+          <>
+            <ImposterResults key={gameState.roundNumber} players={resultPlayers} imposterIndices={resultPlayers.map((_, index) => index)}
+              secretWord={gameState.secretWord || roundRole?.secretWord} category={gameState.category} />
+            <div className="imposter-table-board online-panel">
+              <h3>Vote Tally</h3>
+              <ul className="online-roster" role="list">
+                {roundPlayers.map(player => {
+                  const count = gameState.voteTally?.[player.id] ?? 0
+                  return <li key={player.id}><span className="online-name">{player.name}</span><span>{count} {count === 1 ? 'vote' : 'votes'}</span></li>
                 })}
-              </div>
-            </div>
-            <div className="bg-gray-700 rounded-xl p-6 mb-8 text-center">
-              <p className="text-gray-300 text-lg mb-2">
-                The secret word was:
-              </p>
-              <p className="text-3xl font-bold text-white">
-                {gameState.secretWord || roundRole?.secretWord}
-              </p>
-            </div>
-            <div className="bg-gray-700 rounded-xl p-6 mb-8">
-              <p className="text-white font-bold mb-3">Votes:</p>
-              <div className="space-y-2 text-gray-300">
-                {players.map((player) => {
-                  // Count votes for this player
-                  const voteCount = Object.values(votes).filter(votedPlayerId => votedPlayerId === player.id).length
-                  return (
-                    <div key={player.id}>
-                      {player.name}: {voteCount} {voteCount === 1 ? 'vote' : 'votes'}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-            <div className="space-y-4">
-              {isHost && (
-                <button onClick={() => handlePlayAgain(true)} className="w-full min-h-14 bg-gray-700 font-bold rounded-lg">
-                  Change Category
-                </button>
+              </ul>
+              {isHost ? (
+                <button type="button" className="online-button" onClick={() => handlePlayAgain(true)}>Change Category</button>
+              ) : (
+                <p className="online-status">Waiting for the host to start another round.</p>
               )}
-              {!isHost && (
-                <div className="w-full bg-gray-700 text-gray-400 font-bold py-4 px-8 rounded-xl text-center">
-                  Waiting for host to restart game...
-                </div>
-              )}
-              <button
-                onClick={handleBackToHome}
-                className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-              >
-                Back to Games
-              </button>
             </div>
-          </div>
+          </>
         )}
 
         {showSettings && gamePhase === 'lobby' && (
@@ -488,17 +347,17 @@ function OnlineImposterGame() {
             onClose={handleCloseSettings}
             currentSettings={gameState}
             onUpdateSettings={handleUpdateSettings}
-            playerCount={players.length}
+            playerCount={connectedCount}
           />
         )}
         {!showSettings && (hostAction || sendClue) && (
           <ImposterActionBar>
             {sendClue ? (
-              <button type="submit" form="imposter-chat" className="imposter-action" disabled={!chatInput.trim()}>
+              <button type="submit" form="imposter-chat" className="imposter-action" disabled={!isConnected || !chatInput.trim()}>
                 Send Clue
               </button>
             ) : (
-              <button type="button" className="imposter-action" onClick={hostAction.onClick} disabled={hostAction.disabled}>
+              <button type="button" className="imposter-action" onClick={hostAction.onClick} disabled={!isConnected || hostAction.disabled}>
                 {hostAction.label}
               </button>
             )}

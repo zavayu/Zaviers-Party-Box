@@ -1,9 +1,9 @@
 import WordHuntStats from '../components/WordHuntStats'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOnlineGame } from '../hooks/useOnlineGame'
 import OnlineGameLobby from '../components/online/OnlineGameLobby'
-import CreateJoinRoom from '../components/online/CreateJoinRoom'
+import CreateJoinRoom, { OnlineRoomStatus, OnlineWaitingRoom } from '../components/online/CreateJoinRoom'
 import EnterName from '../components/online/EnterName'
 import { WORD_HUNT_DICTIONARY } from '../game-data/wordHuntData'
 
@@ -25,15 +25,6 @@ const getAdjacentIndices = (index) => {
   return adjacent
 }
 
-const calculateScore = (wordLength) => {
-  if (wordLength === 3) return 100
-  if (wordLength === 4) return 400
-  if (wordLength === 5) return 800
-  if (wordLength === 6) return 1400
-  if (wordLength === 7) return 1800
-  return 2000 + (wordLength - 8) * 400
-}
-
 const getTileCenter = (index) => {
   const row = Math.floor(index / 4)
   const col = index % 4
@@ -50,14 +41,13 @@ function OnlineWordHuntGame() {
     setGamePhase,
     roomCode,
     players,
-    clientId,
-    isHost,
+    playerId,
     gameState,
+    isInRound,
+    isHost,
     connectionStatus,
     wsError,
     isConnected,
-    createRoom,
-    joinRoom,
     createRoomWithoutName,
     joinRoomWithoutName,
     enterNameAndJoinRoom,
@@ -66,39 +56,62 @@ function OnlineWordHuntGame() {
     sendMessage,
     onMessage,
     clearError,
-    clientIdRef,
     urlRoomCode,
-    autoJoinAttempted,
-    autoJoinError,
-    clearAutoJoinError,
+    retryConnection,
     pendingRoomCode,
     pendingIsHost
   } = useOnlineGame('word-hunt')
 
-  // Game-specific state
-  const [board, setBoard] = useState([])
+  const board = gameState.board ?? []
+  const score = gameState.playerScore?.score ?? 0
+  const foundWords = new Set(gameState.playerScore?.foundWords ?? [])
+  const allPlayerScores = gameState.allPlayerScores ?? {}
+  const roundNumber = gameState.roundNumber
+  const isGameActive = Boolean(gameState.isGameActive)
+  const serverSeconds = gameState.timeRemaining ?? 80
+  const roomStarted = gamePhase === 'playing' || gamePhase === 'results'
+  const [clock, setClock] = useState(null)
   const [selectedPath, setSelectedPath] = useState([])
-  const [foundWords, setFoundWords] = useState(new Set())
-  const [playerScore, setPlayerScore] = useState(0)
-  const [displayPlayerScore, setDisplayPlayerScore] = useState(0) // Animated score for display
-  const [timeRemaining, setTimeRemaining] = useState(80)
-  const [gameStartTime, setGameStartTime] = useState(null)
-  const [gameDuration, setGameDuration] = useState(80)
-  const [isGameActive, setIsGameActive] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
-  const [wordFeedback, setWordFeedback] = useState(null)
-  const [allPlayerScores, setAllPlayerScores] = useState({})
-
+  const [feedback, setFeedback] = useState(null)
+  const pending = useRef(new Map())
+  const requestSequence = useRef(0)
+  const feedbackRef = useRef(null)
+  const feedbackTimer = useRef(null)
   const boardRef = useRef(null)
   const audioContextRef = useRef(null)
   const audioBuffersRef = useRef({})
-  const clientTimerRef = useRef(null)
+  const timeRemaining = clock && clock.roundNumber === roundNumber ? Math.min(serverSeconds, clock.seconds) : serverSeconds
+  const wordFeedback = feedback?.roundNumber === roundNumber ? feedback : null
+  const canSubmit = isGameActive && isConnected && timeRemaining > 0
+
+  const playSound = useCallback(key => {
+    const context = audioContextRef.current
+    const buffer = audioBuffersRef.current[key]
+    if (context?.state === 'running' && buffer) {
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.connect(context.destination)
+      source.start(0)
+    }
+  }, [])
+
+  const showFeedback = useCallback(next => {
+    clearTimeout(feedbackTimer.current)
+    feedbackRef.current = next
+    setFeedback(next)
+    if (next && next.status !== 'pending') feedbackTimer.current = setTimeout(() => {
+      feedbackRef.current = null
+      setFeedback(null)
+    }, 1500)
+  }, [])
 
   // Initialize Web Audio API for better mobile performance
   useEffect(() => {
     const initAudio = async () => {
       try {
-        audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)()
+        const context = new (window.AudioContext || window.webkitAudioContext)()
+        audioContextRef.current = context
 
         const audioFiles = {
           word1: '/sounds/word1.wav',
@@ -113,7 +126,8 @@ function OnlineWordHuntGame() {
           try {
             const response = await fetch(url)
             const arrayBuffer = await response.arrayBuffer()
-            audioBuffersRef.current[key] = await audioContextRef.current.decodeAudioData(arrayBuffer)
+            if (audioContextRef.current !== context) return
+            audioBuffersRef.current[key] = await context.decodeAudioData(arrayBuffer)
           } catch (error) {
             console.log(`Failed to load ${key}:`, error)
           }
@@ -128,197 +142,56 @@ function OnlineWordHuntGame() {
     return () => {
       if (audioContextRef.current) {
         audioContextRef.current.close()
+        audioContextRef.current = null
       }
     }
   }, [])
 
-  // Animate score changes
   useEffect(() => {
-    if (displayPlayerScore === playerScore) return
+    if (!isGameActive) return
+    playSound('gameStart')
+  }, [isGameActive, playSound])
 
-    const startScore = displayPlayerScore
-    const targetScore = playerScore
-    const duration = 200 // milliseconds
-    const startTime = performance.now()
-
-    const animate = (currentTime) => {
-      const elapsed = currentTime - startTime
-      const progress = Math.min(elapsed / duration, 1)
-      
-      if (progress < 1) {
-        const newScore = Math.round(startScore + (targetScore - startScore) * progress)
-        setDisplayPlayerScore(newScore)
-        requestAnimationFrame(animate)
-      } else {
-        setDisplayPlayerScore(targetScore)
-      }
-    }
-
-    const animationFrame = requestAnimationFrame(animate)
-    return () => cancelAnimationFrame(animationFrame)
-  }, [playerScore, displayPlayerScore])
-
-  // Client-side timer for smooth countdown
   useEffect(() => {
-    if (isGameActive && gameStartTime && gameDuration) {
-      // Start client-side timer
-      clientTimerRef.current = setInterval(() => {
-        const elapsed = Math.floor((Date.now() - gameStartTime) / 1000)
-        const remaining = Math.max(0, gameDuration - elapsed)
-        setTimeRemaining(remaining)
+    if (!isGameActive) return
+    const expiresAt = performance.now() + serverSeconds * 1000
+    const timer = setInterval(() => {
+      setClock({ roundNumber, seconds: Math.max(0, Math.ceil((expiresAt - performance.now()) / 1000)) })
+    }, 250)
+    return () => clearInterval(timer)
+  }, [isGameActive, roundNumber, serverSeconds])
 
-        // Stop timer when it reaches 0
-        if (remaining <= 0) {
-          clearInterval(clientTimerRef.current)
-          clientTimerRef.current = null
-        }
-      }, 1000)
-    } else {
-      // Clear timer when game is not active
-      if (clientTimerRef.current) {
-        clearInterval(clientTimerRef.current)
-        clientTimerRef.current = null
-      }
-    }
-
-    // Cleanup on unmount or dependency change
-    return () => {
-      if (clientTimerRef.current) {
-        clearInterval(clientTimerRef.current)
-        clientTimerRef.current = null
-      }
-    }
-  }, [isGameActive, gameStartTime, gameDuration])
-
-  // Set up game-specific message handlers
   useEffect(() => {
-    if (!isConnected) return
-
-    const cleanupGameStateUpdate = onMessage('gameStateUpdate', (message) => {
-      if (message.roomState.gameState) {
-        const gs = message.roomState.gameState
-        setBoard(gs.board || [])
-
-        // Play sound when game starts
-        if (gs.isGameActive && !isGameActive) {
-          playGameStartSound()
-        }
-
-        setIsGameActive(gs.isGameActive || false)
-        setAllPlayerScores(gs.allPlayerScores || {})
-
-        // Update timing information
-        if (gs.gameStartTime) {
-          setGameStartTime(gs.gameStartTime)
-        }
-        if (gs.gameDuration) {
-          setGameDuration(gs.gameDuration)
-        }
-
-        // Set server time as fallback, but client timer will take over
-        if (gs.timeRemaining !== undefined) {
-          setTimeRemaining(gs.timeRemaining)
-        }
-
-        // Update current player's data (server state takes precedence)
-        const currentId = clientIdRef.current || clientId
-        if (currentId && gs.playerScores && gs.playerScores[currentId]) {
-          const playerData = gs.playerScores[currentId]
-          // Only update if server state is different (to avoid overriding optimistic updates unnecessarily)
-          setPlayerScore(playerData.score || 0)
-          setDisplayPlayerScore(playerData.score || 0)
-          setFoundWords(new Set(playerData.foundWords || []))
-        }
-      }
-
-      // Reset local game state when returning to lobby
-      if (message.roomState.gamePhase === 'lobby') {
-        setBoard([])
+    const submissions = pending.current
+    const removeWordResult = onMessage('wordResult', message => {
+      const submission = submissions.get(message.requestId)
+      if (!submission) return
+      submissions.delete(message.requestId)
+      if (submission.roundNumber !== roundNumber) return
+      if (message.success) playSound(`word${Math.min(4, submission.word.length - 2)}`)
+      if (feedbackRef.current?.id !== submission.id) return
+      showFeedback({ ...submission, status: message.success ? 'valid' : 'invalid', points: message.points, message: message.error })
+    })
+    const removeConnected = onMessage('connected', () => {
+      submissions.clear()
+      setSelectedPath([])
+      setIsDragging(false)
+      showFeedback(null)
+    })
+    const removeRoomUpdate = onMessage('gameStateUpdate', ({ roomState }) => {
+      if (roomState.gamePhase !== 'playing') {
         setSelectedPath([])
-        setFoundWords(new Set())
-        setPlayerScore(0)
-        setDisplayPlayerScore(0)
-        setTimeRemaining(80)
-        setGameStartTime(null)
-        setGameDuration(80)
-        setIsGameActive(false)
-        setWordFeedback(null)
-        setAllPlayerScores({})
+        setIsDragging(false)
       }
     })
-
-    const cleanupWordResult = onMessage('wordResult', (message) => {
-      // Server response - mainly for error correction or anti-cheat
-      if (!message.success) {
-        // Server rejected the word - revert optimistic update
-        const currentId = clientIdRef.current || clientId
-        if (currentId && allPlayerScores[currentId]) {
-          // Revert to server state
-          const serverPlayerData = allPlayerScores[currentId]
-          setPlayerScore(serverPlayerData.score || 0)
-          setDisplayPlayerScore(serverPlayerData.score || 0)
-          setFoundWords(new Set(serverPlayerData.foundWords || []))
-        }
-
-        // Show error feedback
-        setWordFeedback({
-          word: selectedPath.map(i => board[i]).join(''),
-          status: 'invalid',
-          message: message.error
-        })
-        setTimeout(() => setWordFeedback(null), 1500)
-      }
-      // If success, we already handled it optimistically, no need to do anything
-    })
-
     return () => {
-      cleanupGameStateUpdate()
-      cleanupWordResult()
+      removeWordResult()
+      removeConnected()
+      removeRoomUpdate()
     }
-  }, [isConnected, onMessage, clientId, selectedPath, board])
+  }, [onMessage, playSound, roundNumber, showFeedback])
 
-  // Sound functions
-  const playDingSound = (wordLength) => {
-    let bufferKey
-    if (wordLength === 3) bufferKey = 'word1'
-    else if (wordLength === 4) bufferKey = 'word2'
-    else if (wordLength === 5) bufferKey = 'word3'
-    else bufferKey = 'word4'
-
-    if (audioContextRef.current && audioBuffersRef.current[bufferKey]) {
-      const source = audioContextRef.current.createBufferSource()
-      source.buffer = audioBuffersRef.current[bufferKey]
-      source.connect(audioContextRef.current.destination)
-      source.start(0)
-    }
-  }
-
-  const playTileSelectSound = () => {
-    if (audioContextRef.current && audioBuffersRef.current.tile) {
-      const source = audioContextRef.current.createBufferSource()
-      source.buffer = audioBuffersRef.current.tile
-      source.connect(audioContextRef.current.destination)
-      source.start(0)
-    }
-  }
-
-  const playGameStartSound = () => {
-    if (audioContextRef.current && audioBuffersRef.current.gameStart) {
-      const source = audioContextRef.current.createBufferSource()
-      source.buffer = audioBuffersRef.current.gameStart
-      source.connect(audioContextRef.current.destination)
-      source.start(0)
-    }
-  }
-
-  // Game actions
-  const handleCreateRoom = (name) => {
-    createRoom(name)
-  }
-
-  const handleJoinRoom = (code, name) => {
-    joinRoom(code, name)
-  }
+  useEffect(() => () => clearTimeout(feedbackTimer.current), [])
 
   // New separated workflow actions
   const handleCreateRoomWithoutName = () => {
@@ -349,31 +222,13 @@ function OnlineWordHuntGame() {
   const handleBackToHome = () => {
     leaveRoom()
     navigate('/online')
-    // Reset game-specific state
-    setBoard([])
-    setSelectedPath([])
-    setFoundWords(new Set())
-    setPlayerScore(0)
-    setDisplayPlayerScore(0)
-    setTimeRemaining(80)
-    setGameStartTime(null)
-    setGameDuration(80)
-    setIsGameActive(false)
-    setWordFeedback(null)
-    setAllPlayerScores({})
-
-    // Clear client timer
-    if (clientTimerRef.current) {
-      clearInterval(clientTimerRef.current)
-      clientTimerRef.current = null
-    }
   }
 
   // Touch/mouse handlers for board interaction
   const handlePointerDown = (e, index) => {
     e.preventDefault()
 
-    if (!isGameActive) return
+    if (!canSubmit) return
 
     // Resume audio context on first user interaction
     if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
@@ -382,12 +237,12 @@ function OnlineWordHuntGame() {
 
     setIsDragging(true)
     setSelectedPath([index])
-    setWordFeedback(null)
-    playTileSelectSound()
+    showFeedback(null)
+    playSound('tile')
   }
 
   const handlePointerMove = (e) => {
-    if (!isDragging || !boardRef.current || !isGameActive) return
+    if (!isDragging || !boardRef.current || !canSubmit) return
 
     const tiles = boardRef.current.querySelectorAll('[data-tile-index]')
     const point = { x: e.clientX, y: e.clientY }
@@ -423,13 +278,13 @@ function OnlineWordHuntGame() {
         if (prev.includes(selectedIndex)) return prev
         return [...prev, selectedIndex]
       })
-      playTileSelectSound()
+      playSound('tile')
       if (navigator.vibrate) navigator.vibrate(10)
     }
   }
 
   const handlePointerUp = () => {
-    if (!isDragging || !isGameActive) return
+    if (!isDragging) return
 
     setIsDragging(false)
 
@@ -442,54 +297,24 @@ function OnlineWordHuntGame() {
   }
 
   const submitWord = (word, path) => {
-    if (!isConnected || !isGameActive) return
-
+    if (!canSubmit) return
     const lowerWord = word.toLowerCase()
-
-    // Check if already found locally (for immediate feedback)
+    if ([...pending.current.values()].some(item => item.word === lowerWord && item.roundNumber === roundNumber)) return
     if (foundWords.has(lowerWord)) {
-      setWordFeedback({ word, status: 'duplicate', message: 'Already used' })
-      setTimeout(() => setWordFeedback(null), 1500)
-      return
+      showFeedback({ roundNumber, word, status: 'duplicate', message: 'Already used' })
+    } else if (!WORD_HUNT_DICTIONARY.has(lowerWord)) {
+      showFeedback({ roundNumber, word, status: 'invalid', message: 'Not a word' })
+    } else {
+      const id = String(++requestSequence.current)
+      const submission = { id, word: lowerWord, roundNumber }
+      if (!sendMessage({ type: 'submitWord', word: lowerWord, path, requestId: id, roundNumber })) return
+      pending.current.set(id, submission)
+      showFeedback({ ...submission, status: 'pending' })
     }
-
-    // Validate word length locally
-    if (word.length < 3) {
-      setWordFeedback({ word, status: 'invalid', message: 'Too short' })
-      setTimeout(() => setWordFeedback(null), 1500)
-      return
-    }
-
-    // Validate word in dictionary locally
-    if (!WORD_HUNT_DICTIONARY.has(lowerWord)) {
-      setWordFeedback({ word, status: 'invalid', message: 'Not a word' })
-      setTimeout(() => setWordFeedback(null), 1500)
-      return
-    }
-
-    // Word is valid locally, send to server for scoring and sync
-    // Server will do minimal validation (mainly path validation and duplicate check)
-    sendMessage({
-      type: 'submitWord',
-      word: lowerWord,
-      path: path
-    })
-
-    // Optimistically update local state for immediate feedback
-    const points = calculateScore(word.length)
-    setFoundWords(prev => new Set([...prev, lowerWord]))
-    setPlayerScore(prev => prev + points)
-    setWordFeedback({
-      word,
-      status: 'valid',
-      points
-    })
-    playDingSound(word.length)
-    setTimeout(() => setWordFeedback(null), 1500)
   }
 
   return (
-    <div className="game-screen">
+    <div className={`game-screen imposter-table online-screen ${gamePhase === 'lobby' ? 'imposter-screen' : ''}`}>
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <button
@@ -498,8 +323,14 @@ function OnlineWordHuntGame() {
           >
             ← Games
           </button>
-          <span className="text-gray-400 text-sm">Word Hunt</span>
+          {roomStarted && <span className="imposter-brand">Word Hunt</span>}
         </div>
+        {roomStarted && (!isConnected || wsError) && (
+          <div className="game-panel online-panel online-connection">
+            <OnlineRoomStatus connectionStatus={connectionStatus} wsError={wsError} onClearError={clearError} onRetry={retryConnection} />
+          </div>
+        )}
+        {gamePhase === 'playing' && !isInRound && <OnlineWaitingRoom roomCode={roomCode} />}
 
         {gamePhase === 'createJoinRoom' && (
           <CreateJoinRoom
@@ -511,8 +342,7 @@ function OnlineWordHuntGame() {
             gameTitle="Word Hunt"
             initialRoomCode={urlRoomCode}
             showCreateRoom={!urlRoomCode}
-            autoJoinError={autoJoinError}
-            onClearAutoJoinError={clearAutoJoinError}
+            onRetry={retryConnection}
           />
         )}
 
@@ -526,8 +356,7 @@ function OnlineWordHuntGame() {
             gameTitle="Word Hunt"
             roomCode={pendingRoomCode}
             isCreatingRoom={pendingIsHost}
-            autoJoinError={autoJoinError}
-            onClearAutoJoinError={clearAutoJoinError}
+            onRetry={retryConnection}
           />
         )}
 
@@ -542,22 +371,25 @@ function OnlineWordHuntGame() {
             connectionStatus={connectionStatus}
             wsError={wsError}
             gameType="word-hunt"
+            onClearError={clearError}
+            onRetry={retryConnection}
           />
         )}
 
-        {gamePhase === 'playing' && (
-          <div className="space-y-4">
-            <WordHuntStats wordCount={foundWords.size} score={displayPlayerScore} secondsRemaining={timeRemaining} />
+        {gamePhase === 'playing' && isInRound && (
+          <div>
+            <WordHuntStats wordCount={foundWords.size} score={score} secondsRemaining={timeRemaining} />
             {!isGameActive && <p className="text-center text-gray-300" role="status">Game starting…</p>}
 
             {/* Word Feedback */}
-            <div className="h-14 flex items-center justify-center">
+            <div className="h-14 flex items-center justify-center" aria-live="polite">
               <div
                 className={`rounded-lg px-4 font-bold text-lg tracking-wider transition-all duration-200
                   ${selectedPath.length || wordFeedback ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}
                   ${(() => {
                     if (selectedPath.length) return 'bg-gray-800 text-white'
                     if (!wordFeedback) return 'bg-gray-800 text-gray-200'
+                    if (wordFeedback.status === 'pending') return 'bg-gray-800 text-white'
                     if (wordFeedback.status === 'valid') return 'bg-green-600 text-white'
                     if (wordFeedback.status === 'duplicate') return 'bg-yellow-400 text-gray-900'
                     return 'bg-red-600 text-white'
@@ -568,7 +400,7 @@ function OnlineWordHuntGame() {
                   : wordFeedback
                     ? wordFeedback.status === 'valid'
                       ? `${wordFeedback.word.toUpperCase()} (+${wordFeedback.points})`
-                      : `${wordFeedback.word.toUpperCase()}`
+                      : `${wordFeedback.word.toUpperCase()} · ${wordFeedback.status === 'pending' ? 'Checking…' : wordFeedback.message}`
                     : ' '}
               </div>
             </div>
@@ -647,7 +479,7 @@ function OnlineWordHuntGame() {
                           transition-all duration-150 cursor-pointer select-none
                           ${isSelected ? 'scale-105 shadow-xl z-10' : 'scale-100 shadow-md'}
                           ${tileColor}
-                          ${!isGameActive ? 'opacity-50 cursor-not-allowed' : ''}
+                          ${!canSubmit ? 'opacity-50 cursor-not-allowed' : ''}
                         `}
                         style={{ touchAction: 'none' }}
                       >
@@ -662,94 +494,34 @@ function OnlineWordHuntGame() {
         )}
 
         {gamePhase === 'results' && (
-          <div className="game-panel">
-            <h2 className="text-3xl font-bold text-white mb-6 text-center">
-              Game Over!
-            </h2>
-
-            {/* Final Scores Leaderboard */}
-            <div className="bg-gray-700 rounded-xl p-6 mb-6">
-              <h3 className="text-white font-bold mb-4 text-center">Final Scores</h3>
-
-              <div className="space-y-3">
-                {Object.keys(allPlayerScores).length === 0 ? (
-                  <div className="text-gray-400 text-center">No scores available</div>
-                ) : (
-                  Object.entries(allPlayerScores)
-                    .sort(([, a], [, b]) => b.score - a.score)
-                    .map(([playerId, data], index) => {
-                      const currentId = clientIdRef.current || clientId
-                      const isCurrentPlayer = playerId === currentId
-
-                      return (
-                        <div key={playerId} className={`rounded-lg p-4 ${isCurrentPlayer ? 'bg-blue-600' : 'bg-gray-600'}`}>
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center gap-3">
-                              <span className="text-2xl">
-                                {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '🏅'}
-                              </span>
-                              <span className={`font-semibold ${isCurrentPlayer ? 'text-white' : 'text-white'}`}>
-                                {data.playerName} {isCurrentPlayer ? '(You)' : ''}
-                              </span>
-                            </div>
-                            <div className="text-right">
-                              <div className="text-white font-bold text-lg">{data.score.toLocaleString()}</div>
-                              <div className={`text-sm ${isCurrentPlayer ? 'text-blue-200' : 'text-gray-400'}`}>
-                                {data.wordCount} words
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Show player's words */}
-                          {data.foundWords && data.foundWords.length > 0 && (
-                            <div className="mt-3 pt-3 border-t border-gray-500">
-                              <div className="flex flex-wrap gap-1">
-                                {data.foundWords
-                                  .sort((a, b) => b.length - a.length)
-                                  .map(word => (
-                                    <span
-                                      key={word}
-                                      className={`px-2 py-1 rounded-full text-xs font-medium ${isCurrentPlayer
-                                          ? 'bg-blue-700 text-blue-100'
-                                          : 'bg-gray-700 text-gray-300'
-                                        }`}
-                                    >
-                                      {word.toUpperCase()}
-                                    </span>
-                                  ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })
-                )}
-              </div>
-            </div>
-
-            {/* Host Controls */}
-            <div className="space-y-4">
-              {isHost && (
-                <button
-                  onClick={handlePlayAgain}
-                  className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-                >
-                  Play Again
-                </button>
+          <section className="imposter-peek">
+            <h2>Game Over</h2>
+            <div className="imposter-table-board online-panel">
+              <h3>Final Scores</h3>
+              <ol className="online-leaderboard" role="list">
+                {Object.entries(allPlayerScores).sort(([, a], [, b]) => b.score - a.score).map(([scoredPlayerId, data], index) => (
+                  <li key={scoredPlayerId} data-current={scoredPlayerId === playerId}>
+                    <div className="online-score">
+                      <span className="online-name"><strong>{index + 1}. {data.playerName}</strong></span>
+                      <strong>{data.score.toLocaleString()}</strong>
+                    </div>
+                    <p className="online-status">{data.wordCount} {data.wordCount === 1 ? 'word' : 'words'}</p>
+                    {data.foundWords?.length > 0 && (
+                      <ul className="online-word-list" aria-label={`Words found by ${data.playerName}`}>
+                        {[...data.foundWords].sort((a, b) => b.length - a.length).map(word => <li key={word}>{word.toUpperCase()}</li>)}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {!Object.keys(allPlayerScores).length && <p>No scores available.</p>}
+              {isHost ? (
+                <button type="button" className="imposter-action" onClick={handlePlayAgain} disabled={!isConnected}>Play Again</button>
+              ) : (
+                <p className="online-status">Waiting for the host to start another round.</p>
               )}
-              {!isHost && (
-                <div className="w-full bg-gray-700 text-gray-400 font-bold py-4 px-8 rounded-xl text-center">
-                  Waiting for host to start new game...
-                </div>
-              )}
-              <button
-                onClick={handleBackToHome}
-                className="w-full game-primary font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-              >
-                Back to Games
-              </button>
             </div>
-          </div>
+          </section>
         )}
       </div>
     </div>

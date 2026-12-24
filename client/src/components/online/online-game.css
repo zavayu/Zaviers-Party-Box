@@ -1,0 +1,186 @@
+.online-panel {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+
+.online-connection {
+  margin-bottom: 16px;
+}
+
+.online-screen .online-panel > p,
+.online-screen .online-chat-message p {
+  margin: 0;
+}
+
+.online-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.online-input,
+.online-button {
+  min-height: 44px;
+  border: 1px solid #947848;
+  border-radius: 8px;
+  color: var(--card-ink);
+}
+
+.online-input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  background: #fffbef;
+  font-size: 1rem;
+}
+
+.online-button {
+  padding: 8px 12px;
+  font-weight: 700;
+}
+
+.online-button:hover:not(:disabled) {
+  background: #fae6b9;
+}
+
+.online-button:disabled:not([aria-pressed='true']) {
+  opacity: 0.65;
+}
+
+.online-button[aria-pressed='true'] {
+  background: var(--deck-blue);
+  border-color: var(--deck-blue);
+  color: var(--card-paper);
+}
+
+.online-screen .imposter-table-board :is(button, input):focus-visible {
+  outline-color: var(--deck-blue);
+}
+
+.online-heading,
+.online-room-code {
+  font: 700 1.375rem/1.15 Georgia, serif;
+}
+
+.online-room-code {
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+
+.online-invite,
+.online-score,
+.online-chat-message > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.online-invite {
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dccaa5;
+}
+
+.online-roster,
+.online-leaderboard,
+.online-chat-log {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.online-roster > li,
+.online-leaderboard > li,
+.online-chat-message {
+  padding: 10px 12px;
+  border: 1px solid #dccaa5;
+  border-radius: 8px;
+  background: #fffbef;
+}
+
+.online-roster > li,
+.online-suspect {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.online-roster .imposter-player-icon,
+.online-suspect .imposter-player-icon {
+  flex: none;
+}
+
+.online-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.online-status,
+.online-chat-message time {
+  color: #5b4538;
+  font-size: 0.875rem;
+}
+
+.online-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--card-red);
+}
+
+.online-chat-log {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.online-chat-message strong {
+  color: var(--card-red);
+}
+
+.online-chat-message time {
+  flex: none;
+}
+
+.online-compose {
+  display: flex;
+  gap: 8px;
+}
+
+.online-screen .imposter-speaking-order {
+  margin-bottom: 0;
+}
+
+.online-settings {
+  width: min(calc(100% - 2rem), 28rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+}
+
+.online-settings::backdrop {
+  background: #091947b3;
+}
+
+.online-leaderboard > li[data-current='true'] {
+  border-color: var(--card-red);
+}
+
+.online-word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.online-word-list > li {
+  max-width: 100%;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--card-paper);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}

@@ -1,36 +1,41 @@
-import { useState } from 'react'
-import { CategoryField, CountField, HintField } from '../ImposterSetupFields'
+import { useEffect, useRef, useState } from 'react'
+import { CategoryDeck, SetupCounter } from '../ImposterSetupDeck'
+
+const catalogIds = { VideoGames: 'Video_Games', Animes: 'Anime' }
+const roomIds = { Video_Games: 'VideoGames', Anime: 'Animes' }
 
 export default function GameSettings({ onClose, currentSettings, onUpdateSettings, playerCount }) {
   const maxImposters = Math.max(1, playerCount - 1)
-  const [category, setCategory] = useState(currentSettings.selectedCategory ?? '')
+  const [category, setCategory] = useState(catalogIds[currentSettings.selectedCategory] ?? currentSettings.selectedCategory ?? '')
   const [count, setCount] = useState(currentSettings.imposterCount ?? 1)
   const [wordHints, setWordHints] = useState(currentSettings.wordHints ?? true)
   const imposterCount = Math.min(count, maxImposters)
+  const dialog = useRef(null)
+  const categories = (currentSettings.availableCategories ?? []).map(id => catalogIds[id] ?? id)
+
+  useEffect(() => {
+    dialog.current.showModal()
+  }, [])
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="imposter-settings-title"
-        className="game-panel max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-5"
-        onSubmit={event => {
-          event.preventDefault()
-          onUpdateSettings({ category, imposterCount, wordHints })
-          onClose()
-        }}
-      >
-        <h2 className="text-2xl font-bold" id="imposter-settings-title">Imposter Settings</h2>
-        <p className="text-gray-300">{playerCount} {playerCount === 1 ? 'player' : 'players'} in the room</p>
-        <CategoryField categories={currentSettings.availableCategories ?? []} value={category} onChange={setCategory} />
-        <CountField label="Imposters" value={imposterCount} min={1} max={maxImposters} onChange={setCount} />
-        <HintField checked={wordHints} onChange={setWordHints} />
-        <div className="flex gap-3">
-          <button type="button" onClick={onClose} className="flex-1 min-h-14 rounded-lg bg-gray-700 px-4 font-bold">Cancel</button>
-          <button className="flex-1 min-h-14 rounded-lg bg-blue-600 px-4 font-bold">Save</button>
+    <dialog ref={dialog} className="game-panel online-settings" onCancel={onClose} aria-labelledby="imposter-settings-title">
+      <form className="online-panel" onSubmit={event => {
+        event.preventDefault()
+        onUpdateSettings({ category: roomIds[category] ?? category, imposterCount, wordHints })
+        onClose()
+      }}>
+        <h2 className="online-heading" id="imposter-settings-title">Imposter Settings</h2>
+        <div className="game-panel imposter-setup-settings">
+          <SetupCounter label="Imposters" value={imposterCount} min={1} max={maxImposters} onChange={setCount} />
+          <label className="imposter-hint-setting">
+            <span>Imposter hints</span>
+            <input type="checkbox" role="switch" checked={wordHints} onChange={event => setWordHints(event.target.checked)} />
+          </label>
+          <CategoryDeck categories={categories} value={category} onChange={setCategory} />
         </div>
+        <button type="submit" className="imposter-action">Save</button>
+        <button type="button" className="online-button" onClick={onClose}>Cancel</button>
       </form>
-    </div>
+    </dialog>
   )
 }

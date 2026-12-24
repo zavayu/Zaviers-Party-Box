@@ -1,182 +1,80 @@
 import { useState } from 'react'
+import ImposterActionBar from '../ImposterActionBar'
+import ImposterPlayerIcon from '../ImposterPlayerIcon'
 import { categoryLabel } from '../ImposterSetupFields'
+import { OnlineRoomStatus } from './CreateJoinRoom'
 
-function OnlineGameLobby({ 
-  roomCode, 
-  players, 
-  isHost, 
-  onStartGame, 
-  onOpenSettings,
-  gameSettings = {},
-  minPlayers = 3,
-  gameTitle = "Game",
-  connectionStatus,
-  wsError,
-  gameType = "" // Add gameType prop for generating URLs
+export default function OnlineGameLobby({
+  roomCode, players, isHost, onStartGame, onOpenSettings, gameSettings = {}, minPlayers = 3,
+  gameTitle, gameType, connectionStatus, wsError, onClearError, onRetry,
 }) {
-  const [copySuccess, setCopySuccess] = useState(false)
-  
-  const canStart = players.length >= minPlayers
+  const [copyState, setCopyState] = useState('')
+  const needed = Math.max(0, minPlayers - players.filter(player => player.isConnected).length)
+  const shareableUrl = `${window.location.origin}/online/${gameType}/${roomCode}`
 
-  // Generate shareable URL
-  const shareableUrl = roomCode ? `${window.location.origin}/online/${gameType}/${roomCode}` : ''
-
-  const handleCopyLink = async () => {
+  const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(shareableUrl)
-      setCopySuccess(true)
-      setTimeout(() => setCopySuccess(false), 2000)
-    } catch (err) {
-      console.error('Failed to copy link:', err)
-      // Fallback for browsers that don't support clipboard API
-      const textArea = document.createElement('textarea')
-      textArea.value = shareableUrl
-      document.body.appendChild(textArea)
-      textArea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textArea)
-      setCopySuccess(true)
-      setTimeout(() => setCopySuccess(false), 2000)
+      setCopyState('copied')
+    } catch {
+      setCopyState('manual')
     }
   }
 
-  // Debug info
-  const storedRoomCode = localStorage.getItem('partybox-room-code')
-  const storedPlayerName = localStorage.getItem('partybox-player-name')
-  const persistentPlayerId = localStorage.getItem('partybox-player-id')
-
   return (
-    <div className="game-panel">
-      {/* Debug Panel - only show in development */}
-      {import.meta.env.DEV && (
-        <div className="bg-red-900 rounded-lg p-3 mb-4 text-xs">
-          <div className="text-red-200 font-bold mb-2">Debug Info:</div>
-          <div className="text-red-300 space-y-1">
-            <div>Connection: {connectionStatus}</div>
-            <div>WS Error: {wsError || 'None'}</div>
-            <div>Stored Room: {storedRoomCode || 'None'}</div>
-            <div>Stored Name: {storedPlayerName || 'None'}</div>
-            <div>Persistent ID: {persistentPlayerId ? persistentPlayerId.slice(0, 8) + '...' : 'None'}</div>
+    <section className="imposter-setup">
+      <header className="imposter-setup-intro">
+        <h1>{gameTitle}</h1>
+        <p>Room lobby</p>
+      </header>
+      <div className="game-panel online-panel">
+        <OnlineRoomStatus connectionStatus={connectionStatus} wsError={wsError} onClearError={onClearError} onRetry={onRetry} />
+        {roomCode && (
+          <div className="online-invite">
+            <div>
+              <h2 className="imposter-card-label">Room code</h2>
+              <p className="online-room-code">{roomCode}</p>
+            </div>
+            <button type="button" className="online-button" onClick={copyLink}>
+              {copyState === 'copied' ? 'Copied' : 'Copy Invite Link'}
+            </button>
+            {copyState === 'manual' && (
+              <input className="online-input" readOnly aria-label="Invite link" value={shareableUrl} autoFocus onFocus={event => event.target.select()} />
+            )}
           </div>
-        </div>
-      )}
-
-      <div className="flex items-center justify-between mb-2">
-        <h2 className="text-3xl font-bold text-white text-center flex-1">
-          Lobby
-        </h2>
-        {isHost && onOpenSettings && (
-          <button
-            onClick={onOpenSettings}
-            className="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-gray-700 transition-colors"
-            title="Game Settings"
-          >
-            <span className="text-xl">⚙️</span>
-          </button>
         )}
-      </div>
-      
-      {roomCode && (
-        <>
-          <p className="text-gray-400 text-center mb-4">
-            Room Code: <span className="text-white font-bold text-xl">{roomCode}</span>
-          </p>
-          
-          {/* Share Link Section */}
-          <div className="bg-gray-700 rounded-xl p-4 mb-4">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-white font-semibold">Share Link</span>
-              <button
-                onClick={handleCopyLink}
-                className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                  copySuccess 
-                    ? 'bg-green-600 text-white' 
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
-                }`}
-              >
-                {copySuccess ? '✓ Copied!' : '📋 Copy Link'}
-              </button>
+        {onOpenSettings && (
+          <div className="online-invite">
+            <div>
+              <h2 className="imposter-card-label">Category</h2>
+              <p>{categoryLabel(gameSettings.selectedCategory) || 'Surprise Me'}</p>
             </div>
-            <div className="bg-gray-800 rounded-lg p-3">
-              <p className="text-gray-300 text-sm font-mono break-all">
-                {shareableUrl}
-              </p>
-            </div>
-            <p className="text-gray-500 text-xs mt-2">
-              Share this link with friends to let them join instantly
-            </p>
+            {isHost && <button type="button" className="online-button" onClick={onOpenSettings}>Settings</button>}
           </div>
-        </>
-      )}
-
-      {/* Game Settings Display - only show if settings are available */}
-      {onOpenSettings && (
-        gameSettings.selectedCategory ? (
-          <div className="bg-gray-700 rounded-xl p-4 mb-4">
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">🎯</span>
-              <div>
-                <div className="text-white font-semibold">Category Selected</div>
-                <div className="text-gray-300 text-sm">{categoryLabel(gameSettings.selectedCategory)}</div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-gray-700 rounded-xl p-4 mb-4">
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">🎲</span>
-              <div>
-                <div className="text-white font-semibold">Random Category</div>
-                <div className="text-gray-300 text-sm">Game will choose randomly</div>
-              </div>
-            </div>
-          </div>
-        )
-      )}
-
-      <div className="bg-gray-700 rounded-xl p-6 mb-6">
-        <h3 className="text-white font-bold mb-4">Players ({players.length})</h3>
-        <div className="space-y-2">
-          {players.map((player, index) => (
-            <div key={index} className={`flex items-center justify-between rounded-lg p-3 ${
-              player.isConnected === false ? 'bg-gray-600 opacity-60' : 'bg-gray-600'
-            }`}>
-              <div className="flex items-center gap-2">
-                <span className="text-white">{player.name}</span>
-                {!player.isConnected && (
-                  <span className="text-yellow-400 text-xs">🔌 Disconnected</span>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {player.isHost && (
-                  <span className="text-yellow-400 text-sm">👑 Host</span>
-                )}
-              </div>
-            </div>
-          ))}
+        )}
+        <div>
+          <h2 className="online-heading">Players ({players.length})</h2>
+          <ul className="online-roster" role="list">
+            {players.map(player => (
+              <li key={player.id}>
+                <ImposterPlayerIcon showPlaceholder />
+                <span className="online-name">{player.name}</span>
+                {player.isHost && <span className="imposter-card-label">Host</span>}
+                {player.isConnected === false && <span className="online-status">Disconnected</span>}
+              </li>
+            ))}
+          </ul>
         </div>
+        {needed > 0 && <p className="online-status">Waiting for {needed} more {needed === 1 ? 'player' : 'players'}.</p>}
+        {!isHost && needed === 0 && <p className="online-status">Waiting for the host to start.</p>}
       </div>
-
-      <div className="text-center text-gray-400 text-sm mb-6">
-        Waiting for more players... (Minimum {minPlayers} players)
-      </div>
-
       {isHost && onStartGame && (
-        <button
-          onClick={onStartGame}
-          disabled={!canStart}
-          className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-        >
-          {canStart ? `Start ${gameTitle}` : `Need ${minPlayers - players.length} more player(s)`}
-        </button>
+        <ImposterActionBar>
+          <button type="button" className="imposter-action" disabled={needed > 0 || connectionStatus !== 'connected'} onClick={onStartGame}>
+            Start Round
+          </button>
+        </ImposterActionBar>
       )}
-      {!isHost && (
-        <div className="w-full bg-gray-700 text-gray-400 font-bold py-4 px-8 rounded-xl text-center">
-          Waiting for host to start the game...
-        </div>
-      )}
-    </div>
+    </section>
   )
 }
-
-export default OnlineGameLobby

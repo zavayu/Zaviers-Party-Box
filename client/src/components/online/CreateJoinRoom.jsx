@@ -1,135 +1,67 @@
-import { useState, useEffect } from 'react'
+import { useId, useState } from 'react'
+import './online-game.css'
 
-function CreateJoinRoom({ 
-  connectionStatus, 
-  wsError, 
-  onCreateRoom, 
-  onJoinRoom,
-  onClearError,
-  gameTitle = "Game",
-  initialRoomCode = "",
-  showCreateRoom = true,
-  autoJoinError = null,
-  onClearAutoJoinError = null
-}) {
-  const [roomCode, setRoomCode] = useState(initialRoomCode)
-
-  // Update room code if initialRoomCode changes (from URL)
-  useEffect(() => {
-    if (initialRoomCode && initialRoomCode !== roomCode) {
-      setRoomCode(initialRoomCode)
-    }
-  }, [initialRoomCode])
-
-  const isConnected = connectionStatus === 'connected'
-
-  const handleCreateRoom = () => {
-    if (!isConnected) return
-    onCreateRoom()
-  }
-
-  const handleJoinRoom = () => {
-    if (!isConnected || !roomCode.trim()) return
-    onJoinRoom(roomCode.trim().toUpperCase())
-  }
-
+export function OnlineRoomStatus({ connectionStatus, wsError, onClearError, onRetry }) {
+  const message = {
+    connecting: 'Connecting to the game server…',
+    starting: 'The game server may still be starting up. This can take about a minute. We’ll keep trying.',
+    reconnecting: 'Connection interrupted. Reconnecting to your room…',
+    disconnected: 'Disconnected from the game server.',
+  }[connectionStatus]
   return (
-    <div className="game-panel">
-      <h2 className="text-3xl font-bold text-white mb-6 text-center">
-        {initialRoomCode ? 'Join Room' : 'Create or Join Room'}
-      </h2>
-      <p className="text-gray-400 text-center mb-6">
-        {gameTitle}
-      </p>
-
-      <div className="mb-4">
-        <div className="flex items-center justify-center gap-2 text-sm">
-          <div className={`w-2 h-2 rounded-full ${
-            connectionStatus === 'connected' ? 'bg-green-500' :
-            connectionStatus === 'connecting' ? 'bg-yellow-500 animate-pulse' :
-            'bg-red-500'
-          }`}></div>
-          <span className="text-gray-400">
-            {connectionStatus === 'connected' ? 'Connected' :
-             connectionStatus === 'connecting' ? 'Connecting...' :
-             'Disconnected'}
-          </span>
-        </div>
-      </div>
-
-      {(wsError || autoJoinError) && (
-        <div className="mb-4 bg-red-900/50 border border-red-700 rounded-xl p-3">
-          <div className="flex items-center justify-between">
-            <p className="text-red-200 text-sm">
-              {autoJoinError || wsError}
-            </p>
-            {(onClearError || onClearAutoJoinError) && (
-              <button
-                onClick={() => {
-                  if (autoJoinError && onClearAutoJoinError) {
-                    onClearAutoJoinError()
-                  } else if (onClearError) {
-                    onClearError()
-                  }
-                }}
-                className="text-red-300 hover:text-red-100 text-xs ml-2 px-2 py-1 rounded border border-red-600 hover:border-red-400 transition-colors"
-              >
-                Dismiss
-              </button>
-            )}
-          </div>
+    <>
+      {message && <p className="online-status" role="status">{message}</p>}
+      {wsError && (
+        <div className="online-error">
+          <p role="alert">{wsError}</p>
+          {connectionStatus === 'connected' && onClearError && <button type="button" className="online-button" onClick={onClearError}>Dismiss</button>}
         </div>
       )}
-
-      <div className="space-y-4">
-        {showCreateRoom && !initialRoomCode && (
-          <>
-            <button
-              onClick={handleCreateRoom}
-              disabled={!isConnected}
-              className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-            >
-              Create Room
-            </button>
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-600"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-gray-800 text-gray-400">OR</span>
-              </div>
-            </div>
-          </>
-        )}
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-gray-300 text-sm mb-2">
-              Room Code {initialRoomCode && <span className="text-blue-400">(from link)</span>}
-            </label>
-            <input
-              type="text"
-              value={roomCode}
-              onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-              placeholder="Enter room code"
-              className="w-full bg-gray-700 text-white px-4 py-3 rounded-xl border border-gray-600 focus:outline-none focus:border-blue-500 uppercase"
-              maxLength={6}
-              readOnly={!!initialRoomCode} // Make read-only if from URL
-              autoFocus={!!initialRoomCode} // Auto-focus room code input if from URL
-            />
-          </div>
-          <button
-            onClick={handleJoinRoom}
-            disabled={!isConnected || !roomCode.trim()}
-            className="w-full game-primary disabled:cursor-not-allowed font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-          >
-            Join Room
-          </button>
-        </div>
-      </div>
-    </div>
+      {connectionStatus === 'disconnected' && onRetry && <button type="button" className="online-button" onClick={onRetry}>Try Again</button>}
+    </>
   )
 }
 
-export default CreateJoinRoom
+export function OnlineWaitingRoom({ roomCode }) {
+  return (
+    <section className="imposter-peek">
+      <h2>Next Round</h2>
+      <div className="imposter-table-board">
+        <h3>Room {roomCode}</h3>
+        <p>A round is already in progress. You’ll join when the host starts the next one.</p>
+      </div>
+    </section>
+  )
+}
+
+export default function CreateJoinRoom({ onCreateRoom, onJoinRoom, gameTitle, initialRoomCode = '', showCreateRoom = true, ...status }) {
+  const [enteredCode, setEnteredCode] = useState('')
+  const roomCode = initialRoomCode || enteredCode
+  const roomCodeId = useId()
+  const isConnected = status.connectionStatus === 'connected'
+
+  return (
+    <section className="imposter-setup">
+      <header className="imposter-setup-intro">
+        <h1>{gameTitle}</h1>
+        <p>{initialRoomCode ? 'Join a friend’s room.' : 'Create a room or join with a room code.'}</p>
+      </header>
+      <form className="game-panel online-panel" onSubmit={event => {
+        event.preventDefault()
+        if (isConnected && roomCode.trim()) onJoinRoom(roomCode.trim().toUpperCase())
+      }}>
+        <OnlineRoomStatus {...status} />
+        {showCreateRoom && !initialRoomCode && (
+          <button type="button" className="online-button" onClick={onCreateRoom} disabled={!isConnected}>Create Room</button>
+        )}
+        <div className="online-field">
+          <label htmlFor={roomCodeId}>Room code</label>
+          <input id={roomCodeId} className="online-input uppercase" value={roomCode}
+            onChange={event => setEnteredCode(event.target.value.toUpperCase())} maxLength={6}
+            readOnly={Boolean(initialRoomCode)} autoComplete="off" spellCheck={false} />
+        </div>
+        <button type="submit" className="imposter-action" disabled={!isConnected || !roomCode.trim()}>Join Room</button>
+      </form>
+    </section>
+  )
+}

@@ -4,7 +4,7 @@ const games = [
   { to: '/play/imposter', title: 'Imposter', cover: 'imposter', description: 'Find the player who doesn’t know the secret word.' },
   { to: '/play/wrong-answer', title: 'Wrong Answer', cover: 'outlier', description: 'Spot who got a different question.' },
   { to: '/play/wordle', title: 'Wordle', cover: 'wordle', description: 'Guess the five-letter word in six tries.', detail: 'Solo' },
-  { to: '/play/word-hunt', title: 'Word Hunt', cover: 'hunt', description: 'Swipe to find as many words as you can in 80 seconds.' },
+  { to: '/play/word-hunt', title: 'Word Hunt', cover: 'hunt', description: 'Swipe to find as many words as you can in 80 seconds.', detail: 'Solo' },
 ]
 
 export default function PassAndPlayHome() {
