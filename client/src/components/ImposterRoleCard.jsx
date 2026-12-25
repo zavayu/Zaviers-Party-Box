@@ -98,7 +98,9 @@ export function ImposterPeekCard({
         data-dragging={dragOffset > 0}
         style={{ '--card-drag': `${-dragOffset}px` }}
         onAnimationEnd={event => {
-          if (exiting && event.target === event.currentTarget) onCardExit?.()
+          if (exiting && event.target === event.currentTarget && event.animationName === 'imposter-card-away') {
+            onCardExit?.()
+          }
         }}
       >
         <div
@@ -138,7 +140,7 @@ export function ImposterPeekCard({
         />
       </div>
       <p id={helpId} className="imposter-reveal-help" role={!canReveal ? 'status' : undefined}>
-        {exiting ? 'Card covered.' : !ready ? 'Waiting for your role…' : revealed ? 'Tap the card to cover it.' : 'Drag up or tap the card to reveal.'}
+        {exiting ? 'Card covered.' : !ready ? 'Waiting for your role…' : revealed ? 'Tap the card to cover it.' : 'Tap the card to reveal.'}
       </p>
     </div>
   )
@@ -177,6 +179,7 @@ function RevealTitle({ title }) {
 export default function ImposterRoleCard({ category, isImposter, secretWord, wordHint, onReveal, handoff, onCardExit }) {
   return (
     <ImposterPeekCard
+      label="Tap to reveal"
       categoryName={categoryLabel(category)}
       ready={isImposter != null}
       isImposter={isImposter}

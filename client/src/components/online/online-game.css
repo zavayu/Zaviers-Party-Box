@@ -38,6 +38,7 @@
 .online-button {
   padding: 8px 12px;
   font-weight: 700;
+  background: #fffbef;
 }
 
 .online-button:hover:not(:disabled) {
@@ -45,7 +46,28 @@
 }
 
 .online-button:disabled:not([aria-pressed='true']) {
-  opacity: 0.65;
+  background: #e7e2d6;
+  color: #2a2a2a;
+  border-color: #cfc6ad;
+  opacity: 1;
+}
+
+.online-screen .imposter-action {
+  background: var(--card-red);
+  color: #fff8ea;
+  border: 2px solid #f3c7a3;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.online-screen .imposter-action:hover:not(:disabled) {
+  background: var(--card-red-hover);
+}
+
+.online-screen .imposter-action:disabled {
+  background: #6b7280;
+  color: #f3f4f6;
+  border-color: #b6bfcc;
+  opacity: 1;
 }
 
 .online-button[aria-pressed='true'] {

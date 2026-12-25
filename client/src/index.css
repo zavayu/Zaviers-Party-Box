@@ -11,8 +11,8 @@
 }
 
 @theme {
-  --color-gray-900: #142f76;
-  --color-gray-800: #102661;
+  --color-gray-900: #39536c;
+  --color-gray-800: #2d4257;
   --color-gray-700: #1f438e;
   --color-gray-600: #3457a0;
   --color-gray-500: #aebff0;
@@ -59,27 +59,30 @@ body, #root {
 }
 
 .game-menu-page {
-  position: relative;
-  isolation: isolate;
   min-height: 100dvh;
 }
 
-.game-menu-backdrop {
+.with-table-backdrop {
+  position: relative;
+  isolation: isolate;
+}
+
+.game-table-backdrop {
   position: absolute;
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  color: #3b5ba0;
+  color: color-mix(in srgb, var(--card-paper) 20%, var(--table-blue));
   pointer-events: none;
 }
 
-.game-menu-corner-card,
-.game-menu-corner-suits {
+.game-table-corner-card,
+.game-table-corner-suits {
   position: absolute;
   height: auto;
 }
 
-.game-menu-corner-card {
+.game-table-corner-card {
   width: clamp(168px, 28%, 280px);
   top: -82px;
   right: -81px;
@@ -87,7 +90,7 @@ body, #root {
   opacity: 0.7;
 }
 
-.game-menu-corner-suits {
+.game-table-corner-suits {
   width: 215px;
   bottom: -46px;
   left: -44px;
@@ -96,13 +99,13 @@ body, #root {
 }
 
 @media (max-width: 740px) {
-  .game-menu-corner-card {
+  .game-table-corner-card {
     top: -57px;
     right: -62px;
     opacity: 0.48;
   }
 
-  .game-menu-corner-suits {
+  .game-table-corner-suits {
     display: none;
   }
 }
@@ -382,7 +385,7 @@ body, #root {
 }
 
 .imposter-action:hover:not(:disabled) { background: var(--card-red-hover); }
-.imposter-action:disabled { background: var(--color-gray-700); color: var(--table-muted); }
+.imposter-action:disabled { background: #5f6f93; color: #f3f5ff; }
 
 .game-primary {
   background: var(--card-red);

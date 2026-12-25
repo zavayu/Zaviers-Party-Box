@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import ImposterActionBar from '../components/ImposterActionBar'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import ImposterResults from '../components/ImposterResults'
-import ImposterRoleCard from '../components/ImposterRoleCard'
+import ImposterRoleCard, { ImposterCardBack } from '../components/ImposterRoleCard'
 import { CategoryDeck, PlayerNameSettings, SetupCounter } from '../components/ImposterSetupDeck'
 import ImposterTableRound from '../components/ImposterTableRound'
+import TableBackdrop from '../components/TableBackdrop'
 import { drawImposterWord, imposterCategories } from '../game-data/imposterCatalog'
 import { readImposterHistory, saveImposterHistory } from '../game-data/imposterHistory'
 import usePlayerProfiles from '../hooks/usePlayerProfiles'
@@ -51,7 +52,7 @@ function ImposterGame({ onBack }) {
       category, secretWord,
       wordHint: wordHints ? hint : undefined,
       imposterIndices: shuffle(playerIndices).slice(0, imposterCount),
-      clueOrder: shuffle(playerIndices),
+      firstSpeakerIndex: shuffle(playerIndices)[0],
       clueStyle,
       players,
     })
@@ -61,26 +62,32 @@ function ImposterGame({ onBack }) {
     setGamePhase('playerReveal')
   }
 
-  const handleNextPlayer = () => {
+  const finishCardExit = () => {
     setIsPassing(false)
     setHasSeenCard(false)
     if (currentPlayerIndex + 1 === playerCount) setGamePhase('table')
-    else setCurrentPlayerIndex(currentPlayerIndex + 1)
+    else {
+      setCurrentPlayerIndex(currentPlayerIndex + 1)
+      setGamePhase('handoff')
+    }
   }
 
-  const { category, secretWord, imposterIndices, clueOrder, clueStyle: roundClueStyle, players } = round ?? {}
+  const { category, secretWord, imposterIndices, firstSpeakerIndex, clueStyle: roundClueStyle, players } = round ?? {}
   const playerLabel = `Player ${currentPlayerIndex + 1}`
   const currentPlayer = players?.[currentPlayerIndex]
   const currentPlayerName = currentPlayer?.name ?? playerLabel
-  const startDiscussionLabel = roundClueStyle === 'questions' ? 'Hide & start questions' : 'Hide & start clues'
+  const startDiscussionLabel = roundClueStyle === 'questions' ? 'Hide role & start questions' : 'Hide role & start clues'
 
   const action = {
     setup: { label: 'Start Round' },
     results: { label: 'Play Again', onClick: startRound },
   }[gamePhase]
+  const isHandoff = gamePhase === 'handoff'
+  const isPrivatePhase = isHandoff || gamePhase === 'playerReveal'
 
   return (
-    <div className={`game-screen imposter-screen imposter-table ${gamePhase === 'playerReveal' ? 'imposter-peek-screen' : ''}`}>
+    <div className={`game-screen imposter-screen imposter-table with-table-backdrop ${isPrivatePhase ? 'imposter-peek-screen' : ''}`}>
+      <TableBackdrop />
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <button onClick={gamePhase === 'setup' ? onBack : () => setGamePhase('setup')} className="page-back">
@@ -156,7 +163,7 @@ function ImposterGame({ onBack }) {
         )}
 
         {gamePhase === 'playerReveal' && (
-          <section className="imposter-peek" aria-labelledby="imposter-player">
+          <section className="imposter-peek imposter-role-peek" aria-labelledby="imposter-player">
             <h2 id="imposter-player" className="imposter-player-identity" ref={phaseHeading} tabIndex={-1}>
               <ImposterPlayerIcon icon={currentPlayer?.icon} />
               <span>{currentPlayerName}</span>
@@ -170,20 +177,37 @@ function ImposterGame({ onBack }) {
               wordHint={round.wordHint}
               onReveal={() => setHasSeenCard(true)}
               handoff={isPassing ? 'exit' : currentPlayerIndex > 0 ? 'enter' : undefined}
-              onCardExit={handleNextPlayer}
+              onCardExit={finishCardExit}
             />
-            <button type="button" className="imposter-secondary" disabled={!hasSeenCard || isPassing} onClick={() => setIsPassing(true)}>
-              {currentPlayerIndex + 1 === playerCount ? startDiscussionLabel : 'Hide & pass phone'}
-            </button>
+            {hasSeenCard && (
+              <button type="button" className="imposter-action imposter-role-action" disabled={isPassing} onClick={() => setIsPassing(true)}>
+                {currentPlayerIndex + 1 === playerCount ? startDiscussionLabel : 'Hide role & pass phone'}
+              </button>
+            )}
+          </section>
+        )}
+
+        {isHandoff && (
+          <section className="imposter-peek" aria-labelledby="imposter-handoff">
+            <h2 id="imposter-handoff" ref={phaseHeading} tabIndex={-1}>Pass the phone</h2>
+            <div className="imposter-table-board imposter-handoff">
+              <h3>{currentPlayerName}</h3>
+              <div className="imposter-deck imposter-handoff-card" aria-hidden="true">
+                <ImposterCardBack label="Role hidden" />
+              </div>
+              <p>Hand over the phone before continuing.</p>
+              <button type="button" className="imposter-action imposter-peek-action" onClick={() => setGamePhase('playerReveal')}>
+                I have the phone
+              </button>
+            </div>
           </section>
         )}
 
         {gamePhase === 'table' && (
           <ImposterTableRound
             category={category}
-            clueOrder={clueOrder}
+            firstSpeaker={players[firstSpeakerIndex]}
             clueStyle={roundClueStyle}
-            players={players}
             headingRef={phaseHeading}
             onShowResults={() => setGamePhase('results')}
           />

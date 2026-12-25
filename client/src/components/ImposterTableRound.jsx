@@ -2,40 +2,25 @@ import ImposterActionBar from './ImposterActionBar'
 import ImposterPlayerIcon from './ImposterPlayerIcon'
 import { imposterExampleQuestions } from '../game-data/imposterExampleQuestions'
 
-function PlayerName({ player }) {
-  return (
-    <span>
-      {player.icon && <><ImposterPlayerIcon icon={player.icon} />{' '}</>}
-      {player.name}
-    </span>
-  )
-}
-
-export default function ImposterTableRound({ category, clueOrder, clueStyle, players, headingRef, onShowResults }) {
+export default function ImposterTableRound({ category, firstSpeaker, clueStyle, headingRef, onShowResults }) {
   const isQuestions = clueStyle === 'questions'
 
   return (
     <section className="imposter-peek">
-      <h2 ref={headingRef} tabIndex={-1}>{isQuestions ? 'Questions & Voting' : 'Clues & Voting'}</h2>
-      <div className="imposter-table-board">
-        <h3>{isQuestions ? 'Who asks whom' : 'Speaking order'}</h3>
-        <p>{isQuestions
-          ? 'Ask one question about the secret word without giving it away. Answer in one short sentence, then move to the next pair.'
-          : 'Give one-word clues in this order.'}</p>
-        {isQuestions && <p><strong>Example:</strong> “{imposterExampleQuestions[category]}”</p>}
-        <ol className={isQuestions ? 'imposter-speaking-order imposter-question-order' : 'imposter-speaking-order'}>
-          {clueOrder.map((index, position) => (
-            <li key={index}>
-              <PlayerName player={players[index]} />
-              {isQuestions && (
-                <>
-                  {' '}<span className="imposter-question-verb">asks</span>{' '}
-                  <PlayerName player={players[clueOrder[(position + 1) % clueOrder.length]]} />
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
+      <h2 ref={headingRef} tabIndex={-1}>Clues & voting</h2>
+      <div className="imposter-table-board imposter-round-board">
+        <p className="imposter-first-speaker">
+          <ImposterPlayerIcon icon={firstSpeaker.icon} showPlaceholder />
+          <span><strong>{firstSpeaker.name}</strong> {isQuestions ? 'asks first' : 'speaks first'}</span>
+        </p>
+        <div>
+          <h3>{isQuestions ? 'Ask a question' : 'Give one-word clues'}</h3>
+          <p>{isQuestions
+            ? 'Ask someone a question about the secret word without giving it away. Answer in one short sentence.'
+            : 'Take turns giving one-word clues about the secret word.'}</p>
+          {isQuestions && <p><strong>Example:</strong> “{imposterExampleQuestions[category]}”</p>}
+          <p>Go around the circle or choose your own order.</p>
+        </div>
         <div className="imposter-table-vote">
           <h3>Vote together</h3>
           <p>{isQuestions

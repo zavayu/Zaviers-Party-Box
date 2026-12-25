@@ -6,6 +6,13 @@
   padding-bottom: max(24px, env(safe-area-inset-bottom));
 }
 
+.imposter-table .game-table-corner-suits {
+  display: block;
+  width: clamp(108px, 24vw, 215px);
+  bottom: max(48px, env(safe-area-inset-bottom));
+  left: -22px;
+}
+
 .imposter-table .page-back,
 .imposter-brand {
   color: var(--card-paper);
@@ -75,8 +82,6 @@ h2.imposter-player-identity {
 .imposter-deck {
   position: relative;
   isolation: isolate;
-  width: min(100%, clamp(10.5rem, 35dvh, 20rem));
-  aspect-ratio: 3 / 4;
   margin: 0 auto 4px;
   display: grid;
   border-radius: 16px;
@@ -225,6 +230,13 @@ h2.imposter-player-identity {
   transform: rotate(-45deg);
 }
 
+.imposter-deck-back > span:last-child {
+  max-width: calc(100% - 32px);
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .imposter-deck[data-revealed='true'] .imposter-deck-back {
   transform: translateY(-87%);
   box-shadow: 0 5px 9px #231b2260;
@@ -243,6 +255,10 @@ h2.imposter-player-identity {
   animation: imposter-card-away 220ms cubic-bezier(0.55, 0.05, 0.85, 0.45) both;
 }
 
+.imposter-role-peek {
+  --card-swipe-direction: -1;
+}
+
 .imposter-reveal[data-handoff='exit'] .imposter-deck-back {
   transform: none;
   transition: none;
@@ -254,14 +270,14 @@ h2.imposter-player-identity {
 
 @keyframes imposter-card-away {
   to {
-    transform: translateX(55%) rotate(5deg);
+    transform: translateX(calc(55% * var(--card-swipe-direction, 1))) rotate(calc(5deg * var(--card-swipe-direction, 1)));
     opacity: 0;
   }
 }
 
 @keyframes imposter-card-dealt {
   from {
-    transform: translateX(-55%) rotate(-5deg);
+    transform: translateX(calc(-55% * var(--card-swipe-direction, 1))) rotate(calc(-5deg * var(--card-swipe-direction, 1)));
     opacity: 0;
   }
 }
@@ -317,6 +333,19 @@ h2.imposter-player-identity {
   background: transparent;
   color: var(--table-muted);
   border-color: #8293c3;
+}
+
+.imposter-peek-action {
+  margin-top: 20px;
+}
+
+.imposter-table .imposter-role-action {
+  width: 90%;
+  margin: clamp(28px, 4dvh, 36px) auto 0;
+}
+
+.imposter-role-action:disabled {
+  visibility: hidden;
 }
 
 .imposter-secondary {
@@ -410,8 +439,8 @@ h2.imposter-player-identity {
   text-align: left;
 }
 
-.imposter-rules-dialog::backdrop {
-  background: #091947a8;
+:is(.imposter-rules-dialog, .imposter-category-pane)::backdrop {
+  background: color-mix(in srgb, var(--color-gray-800) 75%, transparent);
 }
 
 .imposter-rules-dialog h2 {
@@ -684,10 +713,6 @@ body:has(.imposter-category-pane[open]) {
 .imposter-category-pane[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
-.imposter-category-pane::backdrop {
-  background: #091947a8;
 }
 
 @media (min-width: 36rem) {
@@ -972,8 +997,10 @@ body:has(.imposter-category-pane[open]) {
   perspective: 850px;
 }
 
+.imposter-deck,
 .imposter-result-flip-tall {
-  min-height: clamp(13rem, 40dvh, 20rem);
+  width: min(100%, clamp(10.5rem, 35dvh, 20rem));
+  aspect-ratio: 3 / 4;
 }
 
 .imposter-result-flip :is(.imposter-deck-face, .imposter-deck-back) {
@@ -1069,6 +1096,76 @@ body:has(.imposter-category-pane[open]) {
   margin-top: 8px;
 }
 
+.imposter-round-board {
+  display: grid;
+  gap: 20px;
+}
+
+.imposter-round-board .imposter-first-speaker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--table-blue);
+  color: var(--card-paper);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.imposter-first-speaker > .imposter-player-icon {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card-paper) 16%, transparent);
+}
+
+.imposter-table-vote {
+  padding-top: 16px;
+  border-top: 1px solid #dccaa5;
+}
+
+.imposter-handoff {
+  margin-top: clamp(28px, 4.5dvh, 40px);
+  border: 1px solid #e1caa1;
+  box-shadow: 0 5px 0 #b89d76, 0 12px 24px #09194780;
+  text-align: center;
+}
+
+.imposter-handoff h3 {
+  color: var(--card-ink);
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+.imposter-handoff > p {
+  color: var(--card-ink);
+}
+
+.imposter-handoff-card {
+  width: 7.75rem;
+  margin-block: 20px 24px;
+  border-radius: 12px;
+  transform: rotate(-6deg);
+}
+
+.imposter-handoff-card .imposter-deck-back {
+  gap: 12px;
+  font-size: 1rem;
+}
+
+.imposter-handoff-card .imposter-deck-mark {
+  width: 2.65rem;
+}
+
+.imposter-handoff-card .imposter-deck-mark > span {
+  font-size: 1.5rem;
+}
+
 .imposter-speaking-order {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
@@ -1086,15 +1183,6 @@ body:has(.imposter-category-pane[open]) {
 
 .imposter-speaking-order li::marker {
   color: var(--card-red);
-}
-
-.imposter-question-order {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.imposter-question-verb {
-  color: var(--card-red);
-  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -9,6 +9,7 @@ import ImposterClueOrder from '../components/ImposterClueOrder'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import ImposterResults from '../components/ImposterResults'
 import ImposterRoleCard from '../components/ImposterRoleCard'
+import TableBackdrop from '../components/TableBackdrop'
 import GameSettings from '../components/online/GameSettings'
 
 function OnlineImposterGame() {
@@ -177,7 +178,8 @@ function OnlineImposterGame() {
   const resultPlayers = (gameState.imposters ?? []).map(id => roundPlayers.find(player => player.id === id) ?? { name: 'Player who left' })
 
   return (
-    <div className="game-screen imposter-screen imposter-table online-screen">
+    <div className="game-screen imposter-screen imposter-table online-screen with-table-backdrop">
+      <TableBackdrop />
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <button

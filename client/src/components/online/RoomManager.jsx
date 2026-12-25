@@ -99,13 +99,13 @@ function RoomManager({
       <div className="space-y-4">
         {showCreateRoom && !initialRoomCode && (
           <>
-            <button
-              onClick={handleCreateRoom}
-              disabled={!isConnected || !playerName.trim()}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
-            >
-              Create Room
-            </button>
+          <button
+            onClick={handleCreateRoom}
+            disabled={!isConnected || !playerName.trim()}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-900 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+          >
+            Create Room
+          </button>
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -136,7 +136,7 @@ function RoomManager({
           <button
             onClick={handleJoinRoom}
             disabled={!isConnected || !roomCode.trim() || !playerName.trim()}
-            className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
+            className="w-full bg-green-500 hover:bg-green-400 disabled:bg-slate-300 disabled:text-slate-900 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-xl text-xl transition-colors"
           >
             Join Room
           </button>
