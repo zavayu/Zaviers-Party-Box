@@ -15,7 +15,7 @@ export function ImposterCardBack({ label = 'Imposter' }) {
 }
 
 export function ImposterPeekCard({
-  children, label, categoryName, ready = true, isImposter = false, onReveal, onOpenChange, handoff, onCardExit,
+  children, className = '', label, categoryName, ready = true, isImposter = false, onReveal, onOpenChange, handoff, onCardExit,
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
@@ -91,7 +91,7 @@ export function ImposterPeekCard({
   }
 
   return (
-    <div className="imposter-reveal" data-handoff={handoff}>
+    <div className={`imposter-reveal ${className}`} data-handoff={handoff}>
       <div
         className="imposter-deck"
         data-revealed={revealed}
@@ -179,6 +179,7 @@ function RevealTitle({ title }) {
 export default function ImposterRoleCard({ category, isImposter, secretWord, wordHint, onReveal, handoff, onCardExit }) {
   return (
     <ImposterPeekCard
+      className="imposter-role-reveal"
       label="Tap to reveal"
       categoryName={categoryLabel(category)}
       ready={isImposter != null}
@@ -189,7 +190,7 @@ export default function ImposterRoleCard({ category, isImposter, secretWord, wor
     >
       {!isImposter && <p className="imposter-card-label">Your secret word</p>}
       <RevealTitle title={isImposter ? 'You’re the Imposter!' : secretWord} />
-      {isImposter && <p>Blend in without knowing the word.</p>}
+      {isImposter && <p className="imposter-role-description">Try to blend in!</p>}
       {isImposter && wordHint && (
         <p className="imposter-card-hint">Hint: <strong>{wordHint}</strong></p>
       )}
