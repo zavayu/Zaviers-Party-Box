@@ -1,9 +1,6 @@
 import { categoryDefinitions, imposterWordKey } from './imposterCatalog.js'
 import { clueCrewExtraDecks } from './clueCrewExtraDecks.js'
-
-function catalogPrompts({ groups }) {
-  return groups.flatMap(([, words]) => words)
-}
+import { clueCrewImposterAdditions } from './clueCrewImposterAdditions.js'
 
 function uniquePrompts(prompts) {
   const wordsByKey = new Map()
@@ -14,7 +11,7 @@ function uniquePrompts(prompts) {
   return [...wordsByKey.values()]
 }
 
-export const clueCrewDecks = [
+const originalDecks = [
   {
     id: 'everyday',
     name: 'Everyday Things',
@@ -35,6 +32,7 @@ export const clueCrewDecks = [
     id: 'animals',
     name: 'Animal Kingdom',
     suit: '♠',
+    imposterCategory: 'Animals',
     prompts: [
       'Alligator', 'Anteater', 'Armadillo', 'Bald eagle', 'Beaver', 'Bison',
       'Black bear', 'Blue whale', 'Bullfrog', 'Butterfly', 'Camel', 'Chameleon',
@@ -50,6 +48,7 @@ export const clueCrewDecks = [
     id: 'food',
     name: 'Food & Drink',
     suit: '♥',
+    imposterCategory: 'Food',
     prompts: [
       'Apple pie', 'Avocado toast', 'Bagel', 'Banana bread', 'Blueberry muffin',
       'Breakfast burrito', 'Brownie', 'Bubble tea', 'Candy cane', 'Caramel apple',
@@ -82,20 +81,47 @@ export const clueCrewDecks = [
       'Walking a dog', 'Washing dishes', 'Watering plants', 'Whistling',
     ],
   },
-  {
-    id: 'imposter',
-    name: 'Imposter Mix',
-    suit: '★',
-    prompts: uniquePrompts(Object.values(categoryDefinitions).flatMap(catalogPrompts)),
-  },
-  ...clueCrewExtraDecks.map(({ imposterCategory, prompts, ...deck }) => ({
-    ...deck,
-    prompts: uniquePrompts([
-      ...(imposterCategory ? catalogPrompts(categoryDefinitions[imposterCategory]) : []),
-      ...prompts,
-    ]),
-  })),
+  ...clueCrewExtraDecks,
 ]
+
+const imposterDecks = Object.entries(categoryDefinitions).map(([category, { groups }]) => {
+  const existing = originalDecks.find(deck => deck.imposterCategory === category)
+  return {
+    id: existing?.id ?? category.toLowerCase().replace(/[ _]/g, '-'),
+    name: existing?.name ?? category.replaceAll('_', ' '),
+    suit: existing?.suit ?? '♦',
+    prompts: uniquePrompts([
+      ...(existing?.prompts ?? []),
+      ...groups.flatMap(([, words]) => words),
+      ...(clueCrewImposterAdditions[category] ?? []),
+    ]),
+  }
+})
+
+export const clueCrewDecks = [
+  ...originalDecks.filter(deck => !deck.imposterCategory),
+  ...imposterDecks,
+]
+
+const idsByGroup = [
+  ['Everyday Life', ['everyday', 'food', 'clothing', 'colors', 'furniture', 'kitchen-tools', 'school', 'school-supplies', 'vehicles']],
+  ['Entertainment', ['movies', 'tv-shows', 'celebrities', 'pop-culture', 'spongebob', 'anime', 'superheroes', '1980s', 'gen-z']],
+  ['People & Places', ['cities', 'countries', 'current-events', 'professions', 'us-presidents', 'brands']],
+  ['Games & Hobbies', ['actions', 'sports', 'hobbies', 'instruments', 'amusement-parks', 'board-games', 'video-games', 'clash-royale']],
+  ['Nature & Science', ['animals', 'body', 'nature', 'weather', 'technology', 'camping-gear']],
+]
+
+const decksById = new Map(clueCrewDecks.map(deck => [deck.id, deck]))
+const groupedIds = new Set(idsByGroup.flatMap(([, ids]) => ids))
+const ungroupedDecks = clueCrewDecks.filter(deck => !groupedIds.has(deck.id))
+
+export const clueCrewDeckGroups = idsByGroup.map(([name, ids]) => ({
+  name,
+  decks: ids.map(id => decksById.get(id)).filter(Boolean),
+}))
+if (ungroupedDecks.length) {
+  clueCrewDeckGroups.push({ name: 'Other Decks', decks: ungroupedDecks })
+}
 
 export function shufflePrompts(prompts) {
   const shuffled = [...prompts]

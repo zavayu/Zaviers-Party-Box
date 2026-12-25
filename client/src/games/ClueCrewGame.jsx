@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import TableBackdrop from '../components/TableBackdrop'
-import { clueCrewDecks, shufflePrompts } from '../game-data/clueCrewDecks'
+import { clueCrewDeckGroups, clueCrewDecks, shufflePrompts } from '../game-data/clueCrewDecks'
 import './clue-crew-game.css'
 
 const countdownSeconds = 3
@@ -58,8 +58,12 @@ function ClueCrewSetup({ deckId, onPickDeck, canTilt, tilt, onToggleTilt, onStar
         <label className="clue-crew-deck-picker">
           <span>Choose a deck</span>
           <select value={deckId} onChange={event => onPickDeck(event.target.value)}>
-            {clueCrewDecks.map(deck => (
-              <option key={deck.id} value={deck.id}>{deck.name}</option>
+            {clueCrewDeckGroups.map(group => (
+              <optgroup key={group.name} label={group.name}>
+                {group.decks.map(deck => (
+                  <option key={deck.id} value={deck.id}>{deck.name}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
