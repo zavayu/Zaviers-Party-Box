@@ -55,26 +55,14 @@ function ClueCrewSetup({ deckId, onPickDeck, canTilt, tilt, onToggleTilt, onStar
       </header>
 
       <div className="game-panel clue-crew-setup">
-        <fieldset>
-          <legend>Choose a deck</legend>
-          <div className="clue-crew-decks">
+        <label className="clue-crew-deck-picker">
+          <span>Choose a deck</span>
+          <select value={deckId} onChange={event => onPickDeck(event.target.value)}>
             {clueCrewDecks.map(deck => (
-              <label key={deck.id} className="clue-crew-deck">
-                <input
-                  className="sr-only"
-                  type="radio"
-                  name="clue-crew-deck"
-                  checked={deck.id === deckId}
-                  onChange={() => onPickDeck(deck.id)}
-                />
-                <span className="clue-crew-deck-label">
-                  <span aria-hidden="true">{deck.suit}</span>
-                  {deck.name}
-                </span>
-              </label>
+              <option key={deck.id} value={deck.id}>{deck.name}</option>
             ))}
-          </div>
-        </fieldset>
+          </select>
+        </label>
 
         <div className="clue-crew-instructions">
           <p>Hold the phone sideways at your forehead, screen facing out. Your friends give clues for 60 seconds.</p>

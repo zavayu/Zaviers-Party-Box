@@ -33,53 +33,24 @@
   padding: clamp(14px, 4vw, 22px);
 }
 
-.clue-crew-setup legend {
-  margin-bottom: 10px;
+.clue-crew-deck-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
   font: 700 1.25rem/1.2 Georgia, serif;
 }
 
-.clue-crew-decks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.clue-crew-deck-label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 100%;
-  min-height: 52px;
-  padding: 7px 9px;
+.clue-crew-deck-picker select {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 10px;
   border: 2px solid #ac9474;
   border-radius: 8px;
   background: var(--card-paper);
   color: var(--card-ink);
-  font-weight: 700;
-  font-size: 0.9375rem;
-  line-height: 1.2;
+  color-scheme: light;
+  font: 700 1rem/1.2 system-ui, sans-serif;
   cursor: pointer;
-}
-
-.clue-crew-deck-label > span {
-  flex: none;
-  color: var(--card-red);
-  font-size: 1.2rem;
-}
-
-.clue-crew-deck input:checked + span {
-  border-color: #efcc86;
-  background: var(--card-red);
-  color: var(--card-paper);
-}
-
-.clue-crew-deck input:checked + span > span {
-  color: #efcc86;
-}
-
-.clue-crew-deck input:focus-visible + span {
-  outline: 2px solid #efcc86;
-  outline-offset: 2px;
 }
 
 .clue-crew-instructions {
@@ -93,6 +64,11 @@
 .clue-crew-summary {
   display: grid;
   gap: 10px;
+}
+
+.clue-crew-setup-actions {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 
 .clue-crew-control-help {
@@ -398,35 +374,14 @@
     display: contents;
   }
 
-  .clue-crew-setup fieldset {
+  .clue-crew-deck-picker {
     grid-area: decks;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-  }
-
-  .clue-crew-setup legend {
-    margin-bottom: 5px;
+    gap: 5px;
     font-size: 1rem;
   }
 
-  .clue-crew-decks {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-  }
-
-  .clue-crew-deck-label {
-    display: grid;
-    place-items: center;
+  .clue-crew-deck-picker select {
     min-height: 44px;
-    padding: 4px;
-    text-align: center;
-    font-size: 0.8125rem;
-    overflow-wrap: anywhere;
-  }
-
-  .clue-crew-deck-label > span {
-    display: none;
   }
 
   .clue-crew-instructions {
@@ -438,8 +393,6 @@
 
   .clue-crew-setup-actions {
     grid-area: actions;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
     gap: 6px;
   }
 

@@ -1,13 +1,17 @@
 import { categoryDefinitions, imposterWordKey } from './imposterCatalog.js'
+import { clueCrewExtraDecks } from './clueCrewExtraDecks.js'
 
-const imposterPrompts = new Map()
-for (const { groups } of Object.values(categoryDefinitions)) {
-  for (const [, words] of groups) {
-    for (const word of words) {
-      const key = imposterWordKey(word)
-      if (!imposterPrompts.has(key)) imposterPrompts.set(key, word)
-    }
+function catalogPrompts({ groups }) {
+  return groups.flatMap(([, words]) => words)
+}
+
+function uniquePrompts(prompts) {
+  const wordsByKey = new Map()
+  for (const word of prompts) {
+    const key = imposterWordKey(word)
+    if (!wordsByKey.has(key)) wordsByKey.set(key, word)
   }
+  return [...wordsByKey.values()]
 }
 
 export const clueCrewDecks = [
@@ -82,8 +86,15 @@ export const clueCrewDecks = [
     id: 'imposter',
     name: 'Imposter Mix',
     suit: '★',
-    prompts: [...imposterPrompts.values()],
+    prompts: uniquePrompts(Object.values(categoryDefinitions).flatMap(catalogPrompts)),
   },
+  ...clueCrewExtraDecks.map(({ imposterCategory, prompts, ...deck }) => ({
+    ...deck,
+    prompts: uniquePrompts([
+      ...(imposterCategory ? catalogPrompts(categoryDefinitions[imposterCategory]) : []),
+      ...prompts,
+    ]),
+  })),
 ]
 
 export function shufflePrompts(prompts) {
