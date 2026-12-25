@@ -3,6 +3,31 @@ const blue = 'var(--table-blue)'
 const red = 'var(--card-red)'
 const gold = '#ebc77e'
 
+function ClueCrewCards() {
+  return (
+    <>
+      <g transform="rotate(-12 105 72)">
+        <rect x="49" y="39" width="138" height="70" rx="9" fill={gold} />
+        <rect x="55" y="45" width="126" height="58" rx="5" stroke={blue} />
+      </g>
+      <g transform="rotate(8 127 71)">
+        <rect x="59" y="35" width="138" height="70" rx="9" fill={paper} />
+        <rect x="65" y="41" width="126" height="58" rx="5" stroke={red} />
+        <path d="M78 70l5-7 5 7-5 7Zm90 0 5-7 5 7-5 7Z" fill={red} />
+        <text x="128" y="84" fill={red} fontSize="41">?</text>
+      </g>
+    </>
+  )
+}
+
+export function ClueCrewIcon({ className }) {
+  return (
+    <svg className={className} viewBox="39 17 169 110" fill="none" fontFamily="Georgia, serif" fontWeight="700" textAnchor="middle" aria-hidden="true">
+      <ClueCrewCards />
+    </svg>
+  )
+}
+
 const covers = {
   imposter: (
     <>
@@ -32,20 +57,7 @@ const covers = {
       </g>
     </>
   ),
-  clue: (
-    <>
-      <g transform="rotate(-12 105 72)">
-        <rect x="49" y="39" width="138" height="70" rx="9" fill={gold} />
-        <rect x="55" y="45" width="126" height="58" rx="5" stroke={blue} />
-      </g>
-      <g transform="rotate(8 127 71)">
-        <rect x="59" y="35" width="138" height="70" rx="9" fill={paper} />
-        <rect x="65" y="41" width="126" height="58" rx="5" stroke={red} />
-        <path d="M78 70l5-7 5 7-5 7Zm90 0 5-7 5 7-5 7Z" fill={red} />
-        <text x="128" y="84" fill={red} fontSize="41">?</text>
-      </g>
-    </>
-  ),
+  clue: <ClueCrewCards />,
   wordle: (
     <g transform="rotate(-7 120 72)">
       {['S', 'T', 'A', 'R', 'E', 'P', 'L', 'A', 'Y', 'S'].map((letter, index) => {

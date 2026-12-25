@@ -27,25 +27,31 @@
   color: var(--table-muted);
 }
 
-.clue-crew-start,
-.clue-crew-overview,
-.clue-crew-setup {
+.clue-crew-start {
   display: grid;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
 }
 
-.clue-crew-overview {
-  gap: 8px;
+.clue-crew-welcome {
+  position: relative;
+  text-align: center;
 }
 
-.clue-crew-overview .clue-crew-intro p {
-  color: var(--card-paper);
-  text-wrap: pretty;
+.clue-crew-welcome-icon {
+  display: block;
+  width: clamp(5rem, 24vw, 7rem);
+  height: auto;
+  margin: 0 auto 4px;
+}
+
+.clue-crew-welcome p {
+  text-wrap: balance;
 }
 
 .clue-crew-setup {
-  padding: clamp(14px, 4vw, 22px);
+  display: grid;
+  width: 100%;
   border: 1px solid #dcc597;
   border-radius: 12px;
   background: var(--card-paper);
@@ -53,18 +59,25 @@
   box-shadow: 0 3px #ccad7b, 0 9px 18px #0a194c48;
 }
 
+.clue-crew-setup > * + * {
+  border-top: 1px solid #dfcfae;
+}
+
 .clue-crew-deck-picker {
   display: grid;
-  gap: 8px;
-  min-width: 0;
-  font: 700 1.25rem/1.2 Georgia, serif;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font-weight: 750;
 }
 
 .clue-crew-deck-picker select {
-  width: 100%;
-  min-height: 48px;
+  justify-self: end;
+  width: min(100%, 14rem);
+  min-height: 44px;
   padding-inline: 10px;
-  border: 2px solid #ac9474;
+  border: 1px solid #ac9474;
   border-radius: 8px;
   background: #fffaec;
   color: var(--card-ink);
@@ -77,22 +90,9 @@
   outline-color: var(--deck-blue);
 }
 
-.clue-crew-setup-actions,
 .clue-crew-summary {
   display: grid;
   gap: 10px;
-}
-
-.clue-crew-setup-actions {
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-}
-
-.clue-crew-control-help {
-  color: var(--table-muted);
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  text-wrap: pretty;
 }
 
 .clue-crew-toggle {
@@ -100,11 +100,15 @@
   justify-content: space-between;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid #ac9474;
-  border-radius: 8px;
-  font-weight: 700;
+  min-height: 50px;
+  padding: 6px 12px;
+  border-radius: 0 0 11px 11px;
+  font-weight: 750;
+  text-align: start;
+}
+
+.clue-crew-toggle:focus-visible {
+  outline-offset: -3px;
 }
 
 .clue-crew-toggle > span {
@@ -112,6 +116,7 @@
   padding: 2px 6px;
   border-radius: 5px;
   background: #eadcc0;
+  text-align: center;
 }
 
 .clue-crew-toggle[aria-checked='true'] > span {
@@ -124,8 +129,20 @@
   --clue-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
+.game-screen.clue-crew-screen[data-phase='setup'] {
+  --clue-setup-bar-height: 84px;
+  padding-block-end: calc(var(--clue-setup-bar-height) + env(safe-area-inset-bottom, 0px) + 8px);
+}
+
 .game-screen.clue-crew-screen:is([data-phase='ready'], [data-phase='playing']) {
   padding-block: var(--clue-top) var(--clue-bottom);
+}
+
+@media (orientation: landscape) {
+  .game-screen.clue-crew-screen:is([data-phase='setup'], [data-phase='playing']),
+  .clue-crew-screen[data-phase='setup'] .imposter-action-bar {
+    padding-inline: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
 }
 
 .clue-crew-screen:is([data-phase='ready'], [data-phase='playing']) .clue-crew-layout {
@@ -372,18 +389,65 @@
     padding-block: var(--clue-top) var(--clue-bottom);
   }
 
+  .game-screen.clue-crew-screen[data-phase='setup'] {
+    --clue-setup-bar-height: 60px;
+  }
+
   .clue-crew-screen[data-phase='setup'] .clue-crew-layout {
     width: min(100%, 51rem);
-    min-height: calc(100dvh - var(--clue-top) - var(--clue-bottom));
-    grid-template-rows: auto 1fr;
+    min-height: calc(100dvh - var(--clue-top) - var(--clue-setup-bar-height) - env(safe-area-inset-bottom, 0px) - 8px);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas:
+      'games title rules'
+      'settings settings settings';
+    align-content: center;
+    align-items: center;
     gap: 6px;
   }
 
+  .clue-crew-screen[data-phase='setup'] .clue-crew-toolbar {
+    grid-area: games;
+  }
+
   .clue-crew-start {
-    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1fr);
-    align-self: center;
-    align-items: center;
-    gap: clamp(14px, 4vw, 38px);
+    display: contents;
+  }
+
+  .clue-crew-welcome {
+    grid-area: title;
+  }
+
+  .clue-crew-welcome-icon {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: calc(100% + 6px);
+    width: clamp(2.75rem, 8vw, 4.5rem);
+    margin: 0;
+    transform: translateY(-50%);
+  }
+
+  .clue-crew-welcome p {
+    display: none;
+  }
+
+  .clue-crew-rules-trigger {
+    grid-area: rules;
+    justify-self: end;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .clue-crew-rules {
+    width: min(calc(100% - 32px), 33rem);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    padding: 12px 16px;
+  }
+
+  .clue-crew-rules ol {
+    gap: 5px;
+    margin-block: 8px 12px;
+    font-size: 0.875rem;
   }
 
   .clue-crew-intro h1 {
@@ -395,44 +459,30 @@
     font-size: 0.875rem;
   }
 
-  .clue-crew-overview .clue-crew-intro h1 {
-    font-size: clamp(1.85rem, 6vw, 3.375rem);
-  }
-
-  .clue-crew-overview :is(.clue-crew-intro p, .clue-crew-control-help) {
-    font-size: clamp(0.875rem, 2.1vw, 1rem);
-    line-height: 1.3;
+  .clue-crew-setup {
+    grid-area: settings;
+    justify-self: center;
+    width: min(100%, 28rem);
   }
 
   .clue-crew-deck-picker {
-    gap: 6px;
-    font-size: 1.125rem;
+    padding-block: 2px;
   }
 
-  .clue-crew-deck-picker select {
+  .clue-crew-toggle {
     min-height: 44px;
   }
 
-  .clue-crew-setup {
-    gap: 10px;
-    padding: clamp(10px, 2vw, 18px);
+  .clue-crew-screen[data-phase='setup'] .imposter-action-bar {
+    padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
   }
 
-  .clue-crew-setup-actions {
-    gap: 6px;
-  }
-
-  .clue-crew-setup-actions button,
+  .clue-crew-start .imposter-action,
   .clue-crew-results-actions button {
     min-height: 44px;
     padding: 4px 6px;
     font-size: 0.875rem;
     line-height: 1.2;
-  }
-
-  .clue-crew-toggle > span {
-    min-width: auto;
-    padding-inline: 3px;
   }
 
   .clue-crew-card {

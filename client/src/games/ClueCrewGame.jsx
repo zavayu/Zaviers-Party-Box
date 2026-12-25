@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { ClueCrewIcon } from '../components/GameCover'
+import ImposterActionBar from '../components/ImposterActionBar'
 import TableBackdrop from '../components/TableBackdrop'
 import { clueCrewDeckGroups, clueCrewDecks, shufflePrompts } from '../game-data/clueCrewDecks'
+import useClueCrewSounds from '../hooks/useClueCrewSounds'
 import './clue-crew-game.css'
 
 const countdownSeconds = 3
@@ -90,24 +93,34 @@ function useRoundWakeLock(active) {
 }
 
 function ClueCrewSetup({ deckId, onPickDeck, canTilt, tilt, onToggleTilt, onStart, headingRef }) {
+  const rules = useRef(null)
   const wantsTilt = tilt === 'on' || tilt === 'automatic' || tilt === 'requesting'
   const waitingForMotion = tilt === 'requesting'
 
   return (
     <section className="clue-crew-start">
-      <div className="clue-crew-overview">
-        <header className="clue-crew-intro">
-          <h1 ref={headingRef} tabIndex={-1}>Clue Crew</h1>
-          <p>Hold the phone sideways at your forehead, screen facing friends. You have 60 seconds to guess.</p>
-        </header>
-        <p className="clue-crew-control-help" role="status">
-          {wantsTilt
-            ? 'Tilt down for Got it, up for Pass. Return upright between cards.'
-            : tilt === 'unavailable'
-              ? 'Motion access is unavailable. A friend can tap Got it or Pass.'
-              : 'A friend taps Got it or Pass for each card.'}
-        </p>
-      </div>
+      <header className="clue-crew-intro clue-crew-welcome">
+        <ClueCrewIcon className="clue-crew-welcome-icon" />
+        <h1 ref={headingRef} tabIndex={-1}>Clue Crew</h1>
+        <p>Guess the word from your friends’ clues.</p>
+      </header>
+      <button
+        type="button"
+        className="imposter-rules-trigger clue-crew-rules-trigger"
+        aria-haspopup="dialog"
+        onClick={() => rules.current.showModal()}
+      >
+        How to play
+      </button>
+      <dialog ref={rules} className="imposter-rules-dialog clue-crew-rules" aria-labelledby="clue-crew-rules-title">
+        <h2 id="clue-crew-rules-title">How to play</h2>
+        <ol>
+          <li>Hold the phone sideways at your forehead, with the screen facing your friends.</li>
+          <li>Guess as many words as you can from their clues in 60 seconds.</li>
+          <li>With tilt controls on, tilt down for Got it and up for Pass. Return upright between cards. A friend can also tap either button.</li>
+        </ol>
+        <button type="button" className="imposter-action" onClick={() => rules.current.close()}>Done</button>
+      </dialog>
 
       <div className="clue-crew-setup">
         <label className="clue-crew-deck-picker">
@@ -123,24 +136,27 @@ function ClueCrewSetup({ deckId, onPickDeck, canTilt, tilt, onToggleTilt, onStar
           </select>
         </label>
 
-        <div className="clue-crew-setup-actions">
-          {canTilt && (
-            <button
-              type="button"
-              className="clue-crew-toggle"
-              role="switch"
-              aria-checked={wantsTilt}
-              disabled={waitingForMotion}
-              onClick={onToggleTilt}
-            >
-              Tilt controls <span aria-hidden="true">{wantsTilt ? 'On' : 'Off'}</span>
-            </button>
-          )}
-          <button type="button" className="imposter-action" disabled={waitingForMotion} onClick={onStart}>
-            {waitingForMotion ? 'Waiting for motion…' : 'Start Round'}
+        {canTilt && (
+          <button
+            type="button"
+            className="clue-crew-toggle"
+            role="switch"
+            aria-checked={wantsTilt}
+            disabled={waitingForMotion}
+            onClick={onToggleTilt}
+          >
+            Tilt controls <span aria-hidden="true">{tilt === 'unavailable' ? 'Unavailable' : wantsTilt ? 'On' : 'Off'}</span>
           </button>
-        </div>
+        )}
+        {tilt === 'unavailable' && (
+          <p className="sr-only" role="status">Motion access is unavailable. A friend can tap Got it or Pass.</p>
+        )}
       </div>
+      <ImposterActionBar>
+        <button type="button" className="imposter-action" disabled={waitingForMotion} onClick={onStart}>
+          {waitingForMotion ? 'Waiting for motion…' : 'Start Round'}
+        </button>
+      </ImposterActionBar>
     </section>
   )
 }
@@ -187,10 +203,14 @@ export default function ClueCrewGame({ onBack }) {
   const headingRef = useRef(null)
   const promptSpaceRef = useRef(null)
   const unseenByDeck = useRef({})
+  const previousCue = useRef({})
+  const { prepare: prepareSounds, play: playCue } = useClueCrewSounds()
   const deck = clueCrewDecks.find(item => item.id === deckId)
   const phase = round?.phase ?? 'setup'
   const active = phase === 'ready' || phase === 'playing'
   const prompt = phase === 'playing' ? round.prompts[round.played.length] : null
+  const played = round?.played
+  const timedOut = round?.ending === 'time'
 
   useFitPrompt(prompt, headingRef, promptSpaceRef)
 
@@ -214,6 +234,16 @@ export default function ClueCrewGame({ onBack }) {
   }, [active])
 
   useRoundWakeLock(active)
+
+  useEffect(() => {
+    const previous = previousCue.current
+    if (timedOut && !previous.timedOut) {
+      playCue('timeout')
+    } else if (played?.length && played !== previous.played) {
+      playCue(played.at(-1).outcome)
+    }
+    previousCue.current = { played, timedOut }
+  }, [playCue, played, timedOut])
 
   const mark = outcome => {
     if (phase !== 'playing') return
@@ -287,6 +317,7 @@ export default function ClueCrewGame({ onBack }) {
 
   const startRound = async () => {
     if (tilt === 'requesting') return
+    prepareSounds()
     if (tilt === 'automatic') await enableTilt()
     saveUnseen()
     const unseen = unseenByDeck.current[deckId] ?? []
