@@ -1,6 +1,109 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import GameSetup from '../components/GameSetup'
 import { words, allowed } from '../game-data/wordleData'
+import './wordle-game.css'
+
+const COLOR_GREEN = 'bg-green-700 text-white'
+const COLOR_YELLOW = 'bg-yellow-500 text-black'
+const COLOR_GRAY = 'bg-gray-600 text-white'
+
+const scoreGuess = (guess, word) => {
+  const colors = Array(guess.length).fill(null)
+  const remaining = {}
+
+  for (let i = 0; i < guess.length; i++) {
+    if (guess[i] === word[i]) {
+      colors[i] = COLOR_GREEN
+    } else {
+      remaining[word[i]] = (remaining[word[i]] || 0) + 1
+    }
+  }
+
+  for (let i = 0; i < guess.length; i++) {
+    if (colors[i]) continue
+    const letter = guess[i]
+    if (remaining[letter] > 0) {
+      colors[i] = COLOR_YELLOW
+      remaining[letter] -= 1
+    } else {
+      colors[i] = COLOR_GRAY
+    }
+  }
+
+  return colors
+}
+
+function WordleResultsModal({ won, guessesCount, targetWord, onPlayAgain, onClose }) {
+  const triesLabel = `${guessesCount} ${guessesCount === 1 ? 'try' : 'tries'}`
+  const cardRef = useRef(null)
+
+  useEffect(() => {
+    cardRef.current?.focus()
+  }, [])
+
+  return (
+    <div className="wordle-results-backdrop" onClick={onClose}>
+      <section
+        ref={cardRef}
+        tabIndex={-1}
+        className="wordle-results-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="wordle-results-title"
+        aria-describedby="wordle-results-description"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="wordle-results-close"
+          aria-label="Close results and view board"
+          onClick={onClose}
+        >
+          ×
+        </button>
+
+        <header className="wordle-results-header">
+          <span className="wordle-results-kicker">Wordle</span>
+          <h2 id="wordle-results-title">{won ? 'You Won!' : 'Game Over!'}</h2>
+          <p id="wordle-results-description">
+            {won ? `You solved it in ${triesLabel}.` : `Out of tries! The word was:`}
+          </p>
+        </header>
+
+        <div
+          className={`wordle-results-word ${won ? 'is-win' : 'is-loss'}`}
+          role="img"
+          aria-label={`The word was ${targetWord}`}
+        >
+          {targetWord.split('').map((letter, index) => (
+            <span key={index} className="wordle-result-tile" aria-hidden="true">
+              {letter}
+            </span>
+          ))}
+        </div>
+
+        <dl className="wordle-results-stats">
+          <div>
+            <dt>Guesses</dt>
+            <dd>{guessesCount} <span>/ 6</span></dd>
+          </div>
+          <div>
+            <dt>Result</dt>
+            <dd>{won ? 'Won' : 'Lost'}</dd>
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          className="imposter-action wordle-results-play"
+          onClick={onPlayAgain}
+        >
+          Play Again
+        </button>
+      </section>
+    </div>
+  )
+}
 
 export default function WordleGame({ onBack }) {
   const [gamePhase, setGamePhase] = useState('home')
@@ -10,6 +113,7 @@ export default function WordleGame({ onBack }) {
   const [gameStatus, setGameStatus] = useState('playing') // playing, won, lost
   const [invalidWord, setInvalidWord] = useState(false)
   const [showPopup, setShowPopup] = useState(false)
+  const [poppingCells, setPoppingCells] = useState(() => new Set())
 
   const initGame = () => {
     const word = words[Math.floor(Math.random() * words.length)].toUpperCase()
@@ -18,11 +122,34 @@ export default function WordleGame({ onBack }) {
     setCurrentGuess('')
     setGameStatus('playing')
     setGamePhase('playing')
+    setPoppingCells(new Set())
+    console.log('New game initialized with target word:', word)
+  }
+
+  const finishPop = (column) => {
+    setPoppingCells(prev => {
+      if (!prev.has(column)) return prev
+      const next = new Set(prev)
+      next.delete(column)
+      return next
+    })
+  }
+
+  const typeLetter = (letter) => {
+    if (gameStatus !== 'playing' || currentGuess.length >= 5) return
+    setPoppingCells(prev => new Set(prev).add(currentGuess.length))
+    setCurrentGuess(prev => prev.length < 5 ? prev + letter : prev)
+  }
+
+  const deleteLetter = () => {
+    if (gameStatus !== 'playing' || currentGuess.length === 0) return
+    finishPop(currentGuess.length - 1)
+    setCurrentGuess(prev => prev.slice(0, -1))
   }
 
   const handleKeyPress = (e) => {
     if (gameStatus !== 'playing') return
-    
+
     const key = e.key.toUpperCase()
 
     if (key === 'ENTER') {
@@ -31,17 +158,18 @@ export default function WordleGame({ onBack }) {
     }
 
     if (key === 'BACKSPACE') {
-      setCurrentGuess((prev) => prev.slice(0, -1))
+      deleteLetter()
       return
     }
 
-    if (/^[A-Z]$/.test(key) && currentGuess.length < 5) {
-      setCurrentGuess((prev) => prev + key)
+    if (/^[A-Z]$/.test(key)) {
+      typeLetter(key)
     }
   }
 
   const handleGuess = () => {
     if (currentGuess.length !== 5) return
+    setPoppingCells(new Set())
 
     // Check if word exists in dictionary
     if (!allowed.has(currentGuess.toLowerCase())) {
@@ -64,29 +192,35 @@ export default function WordleGame({ onBack }) {
     setCurrentGuess('')
   }
 
-  const getLetterColor = (letter, index, word) => {
-    if (word[index] === letter) return 'bg-green-700 text-white'
-    if (word.includes(letter)) return 'bg-yellow-500 text-black'
-    return 'bg-gray-600 text-white'
-  }
-
   const getKeyboardColor = (letter) => {
-    for (let guess of guesses) {
-      for (let i = 0; i < 5; i++) {
-        if (guess[i] === letter) {
-          if (guess[i] === targetWord[i]) return 'bg-green-700 text-white'
-          if (targetWord.includes(letter)) return 'bg-yellow-500 text-black'
-          return 'bg-gray-600 text-white'
-        }
+    let fallback = 'game-letter-tile'
+
+    for (const guess of guesses) {
+      const colors = scoreGuess(guess, targetWord)
+      for (let i = 0; i < guess.length; i++) {
+        if (guess[i] !== letter) continue
+        if (colors[i] === COLOR_GREEN) return COLOR_GREEN
+        if (colors[i] === COLOR_YELLOW) fallback = COLOR_YELLOW
+        else if (fallback === 'game-letter-tile') fallback = COLOR_GRAY
       }
     }
-    return 'game-letter-tile'
+
+    return fallback
   }
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
   }, [currentGuess, gameStatus])
+
+  useEffect(() => {
+    if (!showPopup) return
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setShowPopup(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [showPopup])
 
   if (gamePhase === 'home') {
     return (
@@ -113,7 +247,7 @@ export default function WordleGame({ onBack }) {
 
   if (gamePhase === 'playing') {
     return (
-      <div className="game-screen game-screen-stack">
+      <div className="game-screen game-screen-stack wordle-screen">
         <div className="game-toolbar">
           <button onClick={onBack} className="page-back">← Games</button>
           {gameStatus !== 'playing' && !showPopup && (
@@ -121,86 +255,63 @@ export default function WordleGame({ onBack }) {
           )}
         </div>
 
-        <h1 className="text-3xl font-extrabold text-white mb-4">Wordle</h1>
+        <h1 className="wordle-title">Wordle</h1>
 
         {/* Guesses Grid */}
-        <div className="space-y-1.5 mb-5">
+        <div className="wordle-board">
           {Array(6)
             .fill(null)
-            .map((_, rowIdx) => (
-              <div key={rowIdx} className="flex gap-1.5">
-                {Array(5)
-                  .fill(null)
-                  .map((_, colIdx) => {
-                    const letter = guesses[rowIdx]?.[colIdx] || ''
-                    const isCurrentRow = rowIdx === guesses.length
-                    const currentLetter = currentGuess[colIdx] || ''
+            .map((_, rowIdx) => {
+              const rowColors = guesses[rowIdx]
+                ? scoreGuess(guesses[rowIdx], targetWord)
+                : null
 
-                    let bgColor = 'game-letter-tile'
-                    let borderColor = 'border-gray-700'
-                    
-                    if (letter) {
-                      bgColor = getLetterColor(letter, colIdx, targetWord)
-                    }
+              return (
+                <div key={rowIdx} className="wordle-row">
+                  {Array(5)
+                    .fill(null)
+                    .map((_, colIdx) => {
+                      const letter = guesses[rowIdx]?.[colIdx] || ''
+                      const isCurrentRow = rowIdx === guesses.length
+                      const currentLetter = currentGuess[colIdx] || ''
 
-                    if (isCurrentRow && invalidWord) {
-                      borderColor = 'border-red-500 animate-shake'
-                    }
+                      const bgColor = rowColors ? rowColors[colIdx] : 'game-letter-tile'
+                      let borderColor = 'border-gray-700'
 
-                    return (
-                      <div
-                        key={colIdx}
-                        className={`wordle-tile rounded-md flex items-center justify-center text-2xl font-bold border-2 ${borderColor} ${bgColor} transition-all`}
-                      >
-                        {isCurrentRow ? currentLetter : letter}
-                      </div>
-                    )
-                  })}
-              </div>
-            ))}
+                      if (isCurrentRow && invalidWord) {
+                        borderColor = 'border-red-500 animate-shake'
+                      }
+
+                      const isPopping = isCurrentRow && currentLetter && poppingCells.has(colIdx)
+
+                      return (
+                        <div
+                          key={colIdx}
+                          className={`wordle-tile rounded-md flex items-center justify-center font-bold border-2 ${borderColor} ${bgColor} transition-all${isPopping ? ' wordle-tile-pop' : ''}`}
+                          onAnimationEnd={isPopping ? () => finishPop(colIdx) : undefined}
+                        >
+                          {isCurrentRow ? currentLetter : letter}
+                        </div>
+                      )
+                    })}
+                </div>
+              )
+            })}
         </div>
 
-        {/* Game Over Messages */}
-        {gameStatus === 'won' && showPopup && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-6 z-50" onClick={() => setShowPopup(false)}>
-            <div className="bg-gray-800 rounded-2xl p-8 text-center border border-gray-700 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-              <div className="flex justify-between items-center mb-4">
-                <p className="text-5xl flex-1">🎉</p>
-              </div>
-              <p className="text-3xl font-bold text-green-400 mb-3">You Won!</p>
-              <p className="text-gray-300 mb-6">
-                Solved in {guesses.length} {guesses.length === 1 ? 'try' : 'tries'}
-              </p>
-              <button
-                onClick={initGame}
-                className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition-colors"
-              >
-                Play Again
-              </button>
-            </div>
-          </div>
-        )}
-
-        {gameStatus === 'lost' && showPopup && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-6 z-50" onClick={() => setShowPopup(false)}>
-            <div className="bg-gray-800 rounded-2xl p-8 text-center border border-gray-700 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-              <div className="flex justify-between items-center mb-4">
-                <p className="text-5xl flex-1">😔</p>
-              </div>
-              <p className="text-3xl font-bold text-red-400 mb-3">Game Over!</p>
-              <p className="text-gray-300 mb-6">The word was: <span className="font-bold text-lg">{targetWord}</span></p>
-              <button
-                onClick={initGame}
-                className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition-colors"
-              >
-                Play Again
-              </button>
-            </div>
-          </div>
+        {/* Results Modal */}
+        {showPopup && gameStatus !== 'playing' && (
+          <WordleResultsModal
+            won={gameStatus === 'won'}
+            guessesCount={guesses.length}
+            targetWord={targetWord}
+            onPlayAgain={initGame}
+            onClose={() => setShowPopup(false)}
+          />
         )}
 
         {/* Keyboard */}
-        <div className="w-full max-w-md space-y-1.5">
+        <div className="wordle-keyboard">
           {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, idx) => (
             <div
               key={idx}
@@ -218,14 +329,7 @@ export default function WordleGame({ onBack }) {
               {row.split('').map((letter) => (
                 <button
                   key={letter}
-                  onClick={() => {
-                    if (gameStatus === 'playing') {
-                      setCurrentGuess((prev) => {
-                        if (prev.length < 5) return prev + letter
-                        return prev
-                      })
-                    }
-                  }}
+                  onClick={() => typeLetter(letter)}
                   className={`wordle-key rounded-md font-bold text-lg transition-all ${getKeyboardColor(letter)}`}
                   disabled={gameStatus !== 'playing'}
                 >
@@ -234,7 +338,7 @@ export default function WordleGame({ onBack }) {
               ))}
               {idx === 2 && (
                 <button
-                  onClick={() => setCurrentGuess((prev) => prev.slice(0, -1))}
+                  onClick={deleteLetter}
                   aria-label="Delete letter"
                   className="wordle-key wordle-key-wide bg-gray-700 hover:bg-gray-600 text-white rounded-md font-bold text-xl transition-all disabled:opacity-50"
                   disabled={gameStatus !== 'playing' || currentGuess.length === 0}
