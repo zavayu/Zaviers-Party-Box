@@ -1,0 +1,313 @@
+.clue-crew-layout {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 29rem);
+}
+
+.clue-crew-toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.clue-crew-toolbar > button {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.clue-crew-intro h1 {
+  font-size: clamp(2.5rem, 10vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.04;
+}
+
+.clue-crew-intro p {
+  margin-top: 8px;
+  color: var(--table-muted);
+}
+
+.clue-crew-setup {
+  display: grid;
+  gap: 18px;
+  padding: clamp(14px, 4vw, 22px);
+}
+
+.clue-crew-setup legend {
+  margin-bottom: 10px;
+  font: 700 1.25rem/1.2 Georgia, serif;
+}
+
+.clue-crew-decks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.clue-crew-deck-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  min-height: 52px;
+  padding: 7px 9px;
+  border: 2px solid #ac9474;
+  border-radius: 8px;
+  background: var(--card-paper);
+  color: var(--card-ink);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.clue-crew-deck-label > span {
+  flex: none;
+  color: var(--card-red);
+  font-size: 1.2rem;
+}
+
+.clue-crew-deck input:checked + span {
+  border-color: #efcc86;
+  background: var(--card-red);
+  color: var(--card-paper);
+}
+
+.clue-crew-deck input:checked + span > span {
+  color: #efcc86;
+}
+
+.clue-crew-deck input:focus-visible + span {
+  outline: 2px solid #efcc86;
+  outline-offset: 2px;
+}
+
+.clue-crew-instructions {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.clue-crew-control-help {
+  color: var(--table-muted);
+}
+
+.clue-crew-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #6c84bf;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.clue-crew-toggle > span {
+  min-width: 2.5rem;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--table-blue);
+}
+
+.clue-crew-toggle[aria-checked='true'] > span {
+  background: #efcc86;
+  color: var(--card-ink);
+}
+
+.game-screen.clue-crew-screen:is([data-phase='ready'], [data-phase='playing']) {
+  --clue-top: max(8px, env(safe-area-inset-top));
+  --clue-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-block: var(--clue-top) var(--clue-bottom);
+}
+
+.clue-crew-screen:is([data-phase='ready'], [data-phase='playing']) .clue-crew-layout {
+  width: min(100%, 55rem);
+  min-height: calc(100dvh - var(--clue-top) - var(--clue-bottom));
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(8px, 2dvh, 16px);
+}
+
+.clue-crew-screen[data-phase='playing'] .clue-crew-layout {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.clue-crew-card {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 16px 32px;
+  border: 3px solid var(--card-paper);
+  border-radius: 14px;
+  text-align: center;
+  box-shadow: 0 3px #d5bd91, 0 8px 16px #0a194c77;
+}
+
+.clue-crew-card::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.clue-crew-card-back {
+  background: var(--deck-blue);
+  color: var(--card-paper);
+}
+
+.clue-crew-card-back h1 {
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  font-weight: 700;
+}
+
+.clue-crew-countdown {
+  color: #efcc86;
+  font: 700 clamp(3rem, 19dvh, 9rem)/1 Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.clue-crew-prompt {
+  background: var(--card-paper);
+  color: var(--card-red);
+}
+
+.clue-crew-prompt h1 {
+  max-width: 100%;
+  color: var(--card-ink);
+  font-size: clamp(2rem, min(10vw, 15dvh), 5rem);
+  font-weight: 700;
+  line-height: 1.03;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.clue-crew-screen h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+.clue-crew-suit {
+  position: absolute;
+  top: 15px;
+  left: 16px;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.clue-crew-suit:last-child {
+  inset: auto 16px 15px auto;
+  transform: rotate(180deg);
+}
+
+.clue-crew-timer {
+  min-width: 4ch;
+  color: var(--card-paper);
+  text-align: center;
+  font: 700 clamp(1.5rem, 7vw, 2.25rem)/1 Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.clue-crew-timer[data-low='true'] {
+  color: #efcc86;
+}
+
+.clue-crew-count {
+  justify-self: end;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.clue-crew-game-actions,
+.clue-crew-results-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+}
+
+.clue-crew-game-actions button {
+  min-height: 52px;
+  padding: 4px;
+  border: 1px solid #efcc86;
+  border-radius: 9px;
+  font-size: 1.125rem;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+
+.clue-crew-pass {
+  background: var(--color-gray-800);
+}
+
+.clue-crew-correct {
+  background: var(--card-red);
+}
+
+.clue-crew-game-actions button:active {
+  background: var(--card-paper);
+  color: var(--card-ink);
+}
+
+.clue-crew-results-actions > .page-back {
+  justify-content: center;
+  text-align: center;
+}
+
+.clue-crew-scorecard,
+.clue-crew-recap {
+  border: 1px solid #ddc597;
+  border-radius: 12px;
+  background: var(--card-paper);
+  color: var(--card-ink);
+}
+
+.clue-crew-score {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 14px;
+  text-align: center;
+}
+
+.clue-crew-score > div + div {
+  border-left: 1px solid #ddc597;
+}
+
+.clue-crew-score dt {
+  font-weight: 700;
+}
+
+.clue-crew-score dd {
+  color: var(--card-red);
+  font: 700 2.25rem/1.1 Georgia, serif;
+}
+
+.clue-crew-recap {
+  padding: 3px 14px;
+}
+
+.clue-crew-recap li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+.clue-crew-recap li + li {
+  border-top: 1px solid #ddc597;
+}
+
+.clue-crew-recap small {
+  flex: none;
+  color: #5b4538;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.clue-crew-recap [data-outcome='correct'] small {
+  color: var(--card-red);
+}
