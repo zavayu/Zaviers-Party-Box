@@ -1,7 +1,10 @@
 import GameSetup from '../components/GameSetup'
+import ImposterActionBar from '../components/ImposterActionBar'
+import TableBackdrop from '../components/TableBackdrop'
 import WordHuntStats from '../components/WordHuntStats'
 import { useState, useEffect, useRef } from 'react'
 import { WORD_HUNT_DICTIONARY } from '../game-data/wordHuntData'
+import './word-hunt-game.css'
 
 // Letter distribution similar to Scrabble for balanced gameplay
 const LETTER_POOL = 'AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ'
@@ -273,6 +276,9 @@ export default function WordHuntGame({ onBack }) {
     setTimeRemaining(80)
     setGamePhase('playing')
     setWordFeedback(null)
+    setAllPossibleWords([])
+    setIsCalculatingWords(false)
+    setShowWordPath(null)
     playGameStartSound()
   }
 
@@ -328,6 +334,15 @@ export default function WordHuntGame({ onBack }) {
       }, 100)
     }
   }, [gamePhase, board])
+
+  useEffect(() => {
+    if (!showWordPath) return
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setShowWordPath(null)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [showWordPath])
 
   // Handle pointer down
   const handlePointerDown = (e, index) => {
@@ -491,163 +506,179 @@ export default function WordHuntGame({ onBack }) {
     const sortedWords = Array.from(foundWords).sort((a, b) => b.length - a.length)
     const missedWords = allPossibleWords.filter(word => !foundWords.has(word))
     const maxPossibleScore = allPossibleWords.reduce((sum, word) => sum + calculateScore(word.length), 0)
-    
-    return (
-      <div className="game-screen">
-        <div className="max-w-md w-full space-y-6 text-center">
-          <button
-            onClick={onBack}
-            className="page-back self-start"
-          >
-            ← Back
-          </button>
 
-          <div>
-            <p className="text-5xl mb-4">🎉</p>
-            <h1 className="text-4xl font-black text-white mb-2">Game Over!</h1>
+    return (
+      <main className="game-screen game-screen-stack word-hunt-results-screen with-table-backdrop">
+        <TableBackdrop />
+        <div className="word-hunt-results">
+          <div className="game-toolbar">
+            <button
+              type="button"
+              onClick={onBack}
+              className="page-back"
+            >
+              ← Games
+            </button>
+            <span className="word-hunt-brand">Word Hunt</span>
           </div>
 
+          <header className="word-hunt-results-header">
+            <h1>Game Over!</h1>
+            <p>Nice hunting! Here’s how you did.</p>
+          </header>
+
           {isCalculatingWords ? (
-            <div className="bg-gray-800 rounded-xl p-6">
-              <div className="flex items-center justify-center space-x-3">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-                <p className="text-gray-400">Calculating all possible words...</p>
-              </div>
+            <div className="word-hunt-panel word-hunt-calculating" role="status">
+              <span className="word-hunt-spinner" aria-hidden="true" />
+              <p>Calculating all possible words…</p>
             </div>
           ) : (
             <>
-              <div className="bg-gray-800 rounded-xl p-6 space-y-4">
+              <dl className="word-hunt-panel word-hunt-scorecard">
                 <div>
-                  <p className="text-gray-400 text-sm">Final Score</p>
-                  <p className="text-5xl font-black text-white">{score === 0 ? '0000' : score.toLocaleString()}</p>
-                  <p className="text-gray-500 text-xs mt-1">Max possible: {maxPossibleScore.toLocaleString()}</p>
+                  <dt>Final Score</dt>
+                  <dd>
+                    {score === 0 ? '0000' : score.toLocaleString()}
+                    <small>Max possible: {maxPossibleScore.toLocaleString()}</small>
+                  </dd>
                 </div>
-            
-            <div>
-              <p className="text-gray-400 text-sm">Words Found</p>
-              <p className="text-3xl font-bold text-blue-400">{foundWords.size} / {allPossibleWords.length}</p>
-            </div>
-          </div>
+                <div>
+                  <dt>Words Found</dt>
+                  <dd>
+                    {foundWords.size}
+                    <span className="word-hunt-score-total"> / {allPossibleWords.length}</span>
+                  </dd>
+                </div>
+              </dl>
 
-          {sortedWords.length > 0 && (
-            <div className="bg-gray-800 rounded-xl p-6 max-h-64 overflow-y-auto">
-              <p className="text-gray-400 text-sm mb-3 text-left">Your Words</p>
-              <div className="flex flex-wrap gap-2">
-                {sortedWords.map(word => (
-                  <span
-                    key={word}
-                    className="px-3 py-1 bg-gray-700 text-white rounded-full text-sm font-medium"
-                  >
-                    {word.toUpperCase()} <span className="text-gray-400">+{calculateScore(word.length)}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+              {sortedWords.length > 0 && (
+                <section className="word-hunt-panel word-hunt-word-panel" aria-labelledby="word-hunt-found-title">
+                  <h2 id="word-hunt-found-title">Your Words</h2>
+                  <ul className="word-hunt-word-list">
+                    {sortedWords.map(word => (
+                      <li key={word} className="word-hunt-word">
+                        <span>{word.toUpperCase()}</span>
+                        <span className="word-hunt-word-points">+{calculateScore(word.length)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-          {missedWords.length > 0 && (
-            <div className="bg-gray-800 rounded-xl p-6 max-h-64 overflow-y-auto">
-              <p className="text-gray-400 text-sm mb-3 text-left">Missed Words ({missedWords.length}) - Click to see path</p>
-              <div className="flex flex-wrap gap-2">
-                {missedWords.map(word => (
-                  <button
-                    key={word}
-                    onClick={() => {
-                      const path = findPathForWord(board, word)
-                      setShowWordPath({ word, path })
-                    }}
-                    className="px-3 py-1 bg-gray-700 text-gray-400 rounded-full text-sm hover:bg-gray-600 hover:text-gray-200 transition-colors cursor-pointer"
-                  >
-                    {word.toUpperCase()} <span className="text-gray-500">+{calculateScore(word.length)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+              {missedWords.length > 0 && (
+                <details className="word-hunt-panel word-hunt-missed">
+                  <summary>
+                    <span>Missed Words</span>
+                    <span className="word-hunt-count">{missedWords.length}</span>
+                  </summary>
+                  <div className="word-hunt-missed-body">
+                    <p>Tap a word to see its path on the board.</p>
+                    <ul className="word-hunt-word-list">
+                      {missedWords.map(word => (
+                        <li key={word}>
+                          <button
+                            type="button"
+                            className="word-hunt-word word-hunt-word-button"
+                            onClick={() => {
+                              const path = findPathForWord(board, word)
+                              setShowWordPath({ word, path })
+                            }}
+                          >
+                            <span>{word.toUpperCase()}</span>
+                            <span className="word-hunt-word-points">+{calculateScore(word.length)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              )}
             </>
           )}
-
-          <button
-            onClick={startGame}
-            className="w-full game-primary font-bold py-4 rounded-xl transition-colors text-lg"
-          >
-            Play Again
-          </button>
-
-          <button
-            onClick={replayBoard}
-            className="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl transition-colors text-lg"
-          >
-            Play Board Again
-          </button>
         </div>
 
-        {/* Word Path Modal */}
+        <ImposterActionBar>
+          <div className="word-hunt-results-actions">
+            <button
+              type="button"
+              className="imposter-action"
+              onClick={startGame}
+            >
+              Play Again
+            </button>
+            <button
+              type="button"
+              className="word-hunt-secondary"
+              onClick={replayBoard}
+            >
+              Play Board Again
+            </button>
+          </div>
+        </ImposterActionBar>
+
         {showWordPath && (
-          <div 
-            className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-6 z-50"
+          <div
+            className="word-hunt-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="word-hunt-path-title"
             onClick={() => setShowWordPath(null)}
           >
-            <div 
-              className="bg-gray-800 rounded-2xl p-6 max-w-md w-full space-y-4"
-              onClick={(e) => e.stopPropagation()}
+            <div
+              className="word-hunt-modal-card"
+              onClick={(event) => event.stopPropagation()}
             >
-              <div className="flex justify-between items-center">
-                <h3 className="text-2xl font-bold text-white">
+              <div className="word-hunt-modal-header">
+                <h2 id="word-hunt-path-title">
                   {showWordPath.word.toUpperCase()}
-                  <span className="text-gray-400 text-lg ml-2">
-                    +{calculateScore(showWordPath.word.length)}
-                  </span>
-                </h3>
+                  <span>+{calculateScore(showWordPath.word.length)}</span>
+                </h2>
                 <button
+                  type="button"
+                  className="word-hunt-modal-close"
+                  aria-label="Close word path"
+                  autoFocus
                   onClick={() => setShowWordPath(null)}
-                  className="text-gray-400 hover:text-white text-2xl"
                 >
                   ×
                 </button>
               </div>
 
-              {/* Board Preview */}
-              <div className="relative w-full aspect-square bg-gray-900 rounded-xl p-2">
-                <div className="grid grid-cols-4 gap-1 h-full">
-                  {board.map((letter, index) => {
-                    const isInPath = showWordPath.path.includes(index)
-                    const pathIndex = showWordPath.path.indexOf(index)
-                    
-                    return (
-                      <div
-                        key={index}
-                        className={`
-                          relative flex items-center justify-center rounded-lg font-black text-2xl
-                          transition-all
-                          ${isInPath 
-                            ? 'bg-green-600 text-white scale-105 shadow-lg' 
-                            : 'bg-gray-700 text-gray-500'
-                          }
-                        `}
-                      >
-                        {letter}
-                        {isInPath && (
-                          <span className="absolute top-0.5 right-0.5 text-xs bg-green-800 rounded-full w-5 h-5 flex items-center justify-center">
-                            {pathIndex + 1}
-                          </span>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
+              <div
+                className="word-hunt-path-board"
+                role="img"
+                aria-label={`Path for ${showWordPath.word.toUpperCase()} on the board`}
+              >
+                {board.map((letter, index) => {
+                  const isInPath = showWordPath.path.includes(index)
+                  const pathIndex = showWordPath.path.indexOf(index)
+
+                  return (
+                    <div
+                      key={index}
+                      className={`word-hunt-path-tile${isInPath ? ' is-in-path' : ''}`}
+                      aria-hidden="true"
+                    >
+                      {letter}
+                      {isInPath && (
+                        <span className="word-hunt-path-order">{pathIndex + 1}</span>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
 
               <button
+                type="button"
+                className="imposter-action"
                 onClick={() => setShowWordPath(null)}
-                className="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl transition-colors"
               >
                 Close
               </button>
             </div>
           </div>
         )}
-      </div>
+      </main>
     )
   }
 
