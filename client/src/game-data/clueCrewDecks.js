@@ -1,3 +1,15 @@
+import { categoryDefinitions, imposterWordKey } from './imposterCatalog.js'
+
+const imposterPrompts = new Map()
+for (const { groups } of Object.values(categoryDefinitions)) {
+  for (const [, words] of groups) {
+    for (const word of words) {
+      const key = imposterWordKey(word)
+      if (!imposterPrompts.has(key)) imposterPrompts.set(key, word)
+    }
+  }
+}
+
 export const clueCrewDecks = [
   {
     id: 'everyday',
@@ -65,6 +77,12 @@ export const clueCrewDecks = [
       'Taking a selfie', 'Throwing a frisbee', 'Tying a shoelace', 'Vacuuming',
       'Walking a dog', 'Washing dishes', 'Watering plants', 'Whistling',
     ],
+  },
+  {
+    id: 'imposter',
+    name: 'Imposter Mix',
+    suit: '★',
+    prompts: [...imposterPrompts.values()],
   },
 ]
 

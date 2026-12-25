@@ -77,30 +77,32 @@ function ClueCrewSetup({ deckId, onPickDeck, canTilt, tilt, onToggleTilt, onStar
         </fieldset>
 
         <div className="clue-crew-instructions">
-          <p>Hold the phone sideways at your forehead, screen facing your friends. Guess the words before the 60 seconds are up.</p>
-          {canTilt && (
-            <button
-              type="button"
-              className="clue-crew-toggle"
-              role="switch"
-              aria-checked={tilt === 'on'}
-              disabled={tilt === 'requesting'}
-              onClick={onToggleTilt}
-            >
-              Tilt controls <span aria-hidden="true">{tilt === 'on' ? 'On' : 'Off'}</span>
-            </button>
-          )}
+          <p>Hold the phone sideways at your forehead, screen facing out. Your friends give clues for 60 seconds.</p>
           <p className="clue-crew-control-help" role="status">
             {tilt === 'on'
-              ? 'Tilt the screen toward the floor for Got it, or toward the ceiling for Pass. Bring it upright between cards. Taps work too.'
+              ? 'Screen down for Got it, up for Pass. Bring it upright between cards. Taps work too.'
               : tilt === 'unavailable'
                 ? 'Motion access is unavailable. A friend can tap Got it or Pass.'
-                : 'A friend taps Got it or Pass to move to the next card.'}
+                : 'A friend taps Got it or Pass for each card.'}
           </p>
         </div>
       </div>
 
-      <button type="button" className="imposter-action" onClick={onStart}>Start Round</button>
+      <div className="clue-crew-setup-actions">
+        {canTilt && (
+          <button
+            type="button"
+            className="clue-crew-toggle"
+            role="switch"
+            aria-checked={tilt === 'on'}
+            disabled={tilt === 'requesting'}
+            onClick={onToggleTilt}
+          >
+            Tilt controls <span aria-hidden="true">{tilt === 'on' ? 'On' : 'Off'}</span>
+          </button>
+        )}
+        <button type="button" className="imposter-action" onClick={onStart}>Start Round</button>
+      </div>
     </>
   )
 }
@@ -111,22 +113,22 @@ function ClueCrewResults({ round, onReplay, onChooseDeck, headingRef }) {
 
   return (
     <>
-      <header className="clue-crew-intro">
-        <h1 ref={headingRef} tabIndex={-1}>{round.ending === 'time' ? 'Time’s up!' : 'Round complete'}</h1>
-        <p>{round.ending === 'deck' ? 'You went through the whole deck.' : round.deck.name}</p>
-      </header>
-      <div className="clue-crew-scorecard">
-        <dl className="clue-crew-score">
+      <div className="clue-crew-summary">
+        <header className="clue-crew-intro">
+          <h1 ref={headingRef} tabIndex={-1}>{round.ending === 'time' ? 'Time’s up!' : 'Round complete'}</h1>
+          <p>{round.ending === 'deck' ? 'You went through the whole deck.' : round.deck.name}</p>
+        </header>
+        <dl className="clue-crew-score clue-crew-scorecard">
           <div><dt>Correct</dt><dd>{correct}</dd></div>
           <div><dt>Passed</dt><dd>{passed}</dd></div>
         </dl>
-      </div>
-      <div className="clue-crew-results-actions">
-        <button type="button" className="imposter-action" onClick={onReplay}>Next Turn</button>
-        <button type="button" className="page-back" onClick={onChooseDeck}>Choose a Deck</button>
+        <div className="clue-crew-results-actions">
+          <button type="button" className="imposter-action" onClick={onReplay}>Next Turn</button>
+          <button type="button" className="page-back" onClick={onChooseDeck}>Choose a Deck</button>
+        </div>
       </div>
       {round.played.length > 0 && (
-        <ul className="clue-crew-recap" aria-label="Played cards">
+        <ul className="clue-crew-recap" aria-label="Played cards" tabIndex={0}>
           {round.played.map(({ prompt, outcome }) => (
             <li key={prompt} data-outcome={outcome}>
               <span>{prompt}</span>
@@ -237,7 +239,8 @@ export default function ClueCrewGame({ onBack }) {
   const startRound = () => {
     saveUnseen()
     const unseen = unseenByDeck.current[deckId] ?? []
-    const prompts = [...unseen, ...shufflePrompts(deck.prompts.filter(prompt => !unseen.includes(prompt)))]
+    const unseenSet = new Set(unseen)
+    const prompts = [...unseen, ...shufflePrompts(deck.prompts.filter(prompt => !unseenSet.has(prompt)))]
     const startsAt = Date.now() + countdownSeconds * 1000
     setRound({
       deck,
@@ -269,6 +272,7 @@ export default function ClueCrewGame({ onBack }) {
   }
 
   const correct = round?.played.filter(card => card.outcome === 'correct').length
+  const latestOutcome = round?.played.at(-1)?.outcome
 
   return (
     <main className="game-screen with-table-backdrop clue-crew-screen" data-phase={phase}>
@@ -309,6 +313,14 @@ export default function ClueCrewGame({ onBack }) {
         {phase === 'playing' && (
           <>
             <div className="clue-crew-card clue-crew-prompt">
+              {latestOutcome && (
+                <span
+                  key={round.played.length}
+                  className="clue-crew-feedback"
+                  data-outcome={latestOutcome}
+                  aria-hidden="true"
+                />
+              )}
               <span className="clue-crew-suit" aria-hidden="true">{round.deck.suit}</span>
               <h1 ref={headingRef} tabIndex={-1} aria-live="polite">{round.prompts[round.played.length]}</h1>
               <span className="clue-crew-suit" aria-hidden="true">{round.deck.suit}</span>
