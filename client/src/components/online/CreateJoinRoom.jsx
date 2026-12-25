@@ -1,4 +1,6 @@
 import { useId, useState } from 'react'
+import { GameSetupHeading } from '../GameSetup'
+import ImposterActionBar from '../ImposterActionBar'
 import './online-game.css'
 
 export function OnlineRoomStatus({ connectionStatus, wsError, onClearError, onRetry }) {
@@ -34,19 +36,17 @@ export function OnlineWaitingRoom({ roomCode }) {
   )
 }
 
-export default function CreateJoinRoom({ onCreateRoom, onJoinRoom, gameTitle, initialRoomCode = '', showCreateRoom = true, ...status }) {
+export default function CreateJoinRoom({ onCreateRoom, onJoinRoom, gameTitle, gameIcon, initialRoomCode = '', showCreateRoom = true, ...status }) {
   const [enteredCode, setEnteredCode] = useState('')
   const roomCode = initialRoomCode || enteredCode
   const roomCodeId = useId()
+  const formId = useId()
   const isConnected = status.connectionStatus === 'connected'
 
   return (
     <section className="imposter-setup">
-      <header className="imposter-setup-intro">
-        <h1>{gameTitle}</h1>
-        <p>{initialRoomCode ? 'Join a friend’s room.' : 'Create a room or join with a room code.'}</p>
-      </header>
-      <form className="game-panel online-panel" onSubmit={event => {
+      <GameSetupHeading icon={gameIcon} title={gameTitle} description={initialRoomCode ? 'Join a friend’s room.' : 'Create a room or join with a room code.'} />
+      <form id={formId} className="game-panel online-panel" onSubmit={event => {
         event.preventDefault()
         if (isConnected && roomCode.trim()) onJoinRoom(roomCode.trim().toUpperCase())
       }}>
@@ -60,8 +60,10 @@ export default function CreateJoinRoom({ onCreateRoom, onJoinRoom, gameTitle, in
             onChange={event => setEnteredCode(event.target.value.toUpperCase())} maxLength={6}
             readOnly={Boolean(initialRoomCode)} autoComplete="off" spellCheck={false} />
         </div>
-        <button type="submit" className="imposter-action" disabled={!isConnected || !roomCode.trim()}>Join Room</button>
       </form>
+      <ImposterActionBar>
+        <button type="submit" form={formId} className="imposter-action" disabled={!isConnected || !roomCode.trim()}>Join Room</button>
+      </ImposterActionBar>
     </section>
   )
 }

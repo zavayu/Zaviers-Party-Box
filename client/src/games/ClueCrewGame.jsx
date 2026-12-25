@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { ClueCrewIcon } from '../components/GameCover'
+import { GameIcon } from '../components/GameCover'
 import ImposterActionBar from '../components/ImposterActionBar'
 import TableBackdrop from '../components/TableBackdrop'
 import { clueCrewDeckGroups, clueCrewDecks, shufflePrompts } from '../game-data/clueCrewDecks'
@@ -100,7 +100,7 @@ function ClueCrewSetup({ deckId, onPickDeck, canTilt, tilt, onToggleTilt, onStar
   return (
     <section className="clue-crew-start">
       <header className="clue-crew-intro clue-crew-welcome">
-        <ClueCrewIcon className="clue-crew-welcome-icon" />
+        <GameIcon kind="clue" className="clue-crew-welcome-icon" />
         <h1 ref={headingRef} tabIndex={-1}>Clue Crew</h1>
         <p>Guess the word from your friends’ clues.</p>
       </header>

@@ -11,16 +11,6 @@
   max-width: 100%;
 }
 
-.outlier-screen .outlier-rules {
-  margin: 0 14px 14px;
-  padding-inline-start: 1.5em;
-  list-style: decimal;
-}
-
-.outlier-rules li + li {
-  margin-top: 8px;
-}
-
 .outlier-peek .imposter-deck {
   width: min(100%, 20rem);
   min-height: clamp(12rem, 35dvh, 22rem);

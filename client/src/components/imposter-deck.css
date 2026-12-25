@@ -408,12 +408,6 @@ h2.imposter-player-identity {
   text-align: center;
 }
 
-.imposter-setup-art {
-  width: clamp(5rem, 13vh, 7rem);
-  height: auto;
-  margin: 0 auto 3px;
-}
-
 .imposter-setup-intro h1 {
   font-size: clamp(2rem, 8vw, 3rem);
   font-weight: 700;

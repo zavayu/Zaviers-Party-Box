@@ -1,3 +1,4 @@
+import GameSetup from '../components/GameSetup'
 import WordHuntStats from '../components/WordHuntStats'
 import { useState, useEffect, useRef } from 'react'
 import { WORD_HUNT_DICTIONARY } from '../game-data/wordHuntData'
@@ -466,44 +467,23 @@ export default function WordHuntGame({ onBack }) {
 
   if (gamePhase === 'home') {
     return (
-      <div className="game-screen">
-        <div className="max-w-md w-full space-y-6 text-center">
-          <button
-            onClick={onBack}
-            className="page-back self-start"
-          >
-            ← Back
-          </button>
-
-          <div>
-            <h1 className="text-5xl font-black text-white mb-2">Word Hunt</h1>
-            <p className="text-gray-400">Swipe to form words!</p>
-          </div>
-
-          <div className="space-y-3 text-left">
-            <div className="bg-gray-800 rounded-lg p-4 text-sm text-white">
-              <p className="font-semibold mb-2">📝 How to Play</p>
-              <ul className="space-y-1 text-gray-300">
-                <li>• Swipe across adjacent letters to form words</li>
-                <li>• Words must be 3+ letters</li>
-                <li>• Can't reuse tiles in the same word</li>
-                <li>• Longer words = more points</li>
-              </ul>
-            </div>
-            <div className="bg-gray-800 rounded-lg p-4 text-sm text-white">
-              <p className="font-semibold mb-2">⏱️ Time Limit</p>
-              <p className="text-gray-300">80 seconds to find as many words as you can!</p>
-            </div>
-          </div>
-
-          <button
-            onClick={startGame}
-            className="w-full game-primary font-bold py-4 rounded-xl transition-colors text-lg"
-          >
-            Start Game
-          </button>
-        </div>
-      </div>
+      <GameSetup
+        icon="hunt"
+        title="Word Hunt"
+        description="Find as many words as you can before time runs out."
+        onBack={onBack}
+        rules={<>
+          <li>Swipe across adjacent tiles to form words of at least three letters.</li>
+          <li>Use each tile once per word.</li>
+          <li>Longer words earn more points.</li>
+        </>}
+        action={<button type="button" className="imposter-action" onClick={startGame}>Start Game</button>}
+      >
+        <dl className="game-panel game-setup-facts">
+          <div><dt>Time limit</dt><dd>80 seconds</dd></div>
+          <div><dt>Minimum length</dt><dd>3 letters</dd></div>
+        </dl>
+      </GameSetup>
     )
   }
 

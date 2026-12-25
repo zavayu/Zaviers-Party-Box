@@ -20,14 +20,6 @@ function ClueCrewCards() {
   )
 }
 
-export function ClueCrewIcon({ className }) {
-  return (
-    <svg className={className} viewBox="39 17 169 110" fill="none" fontFamily="Georgia, serif" fontWeight="700" textAnchor="middle" aria-hidden="true">
-      <ClueCrewCards />
-    </svg>
-  )
-}
-
 const covers = {
   imposter: (
     <>
@@ -115,6 +107,22 @@ const covers = {
       ))}
     </>
   ),
+}
+
+const iconBounds = {
+  imposter: '52 4 142 134',
+  outlier: '43 17 170 113',
+  clue: '39 17 169 110',
+  wordle: '23 29 194 91',
+  hunt: '54 7 132 130',
+}
+
+export function GameIcon({ kind, className }) {
+  return (
+    <svg className={className} viewBox={iconBounds[kind]} fill="none" fontFamily="Georgia, serif" fontWeight="700" textAnchor="middle" aria-hidden="true">
+      {covers[kind]}
+    </svg>
+  )
 }
 
 export default function GameCover({ kind }) {

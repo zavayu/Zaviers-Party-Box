@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import GameSetup from '../components/GameSetup'
 import { words, allowed } from '../game-data/wordleData'
 
 export default function WordleGame({ onBack }) {
@@ -89,43 +90,24 @@ export default function WordleGame({ onBack }) {
 
   if (gamePhase === 'home') {
     return (
-      <div className="game-screen">
-        <div className="max-w-md w-full space-y-6 text-center">
-          <button
-            onClick={onBack}
-            className="page-back"
-          >
-            ← Back
-          </button>
-
-          <div>
-            <h1 className="text-5xl font-black text-white mb-2">Wordle</h1>
-            <p className="text-gray-400">Guess the word in 6 tries!</p>
-          </div>
-
-          <div className="space-y-3">
-            <div className="bg-green-600 rounded-lg p-3 text-left text-sm text-white">
-              <p className="font-semibold">🟩 Correct</p>
-              <p className="text-gray-100">Letter is in the word and in the right spot</p>
-            </div>
-            <div className="bg-yellow-500 rounded-lg p-3 text-left text-sm text-black">
-              <p className="font-semibold">🟨 Present</p>
-              <p>Letter is in the word but in the wrong spot</p>
-            </div>
-            <div className="bg-gray-600 rounded-lg p-3 text-left text-sm text-white">
-              <p className="font-semibold">⬜ Not in word</p>
-              <p className="text-gray-100">Letter is not in the word</p>
-            </div>
-          </div>
-
-          <button
-            onClick={initGame}
-            className="w-full game-primary font-bold py-3 rounded-xl transition-colors"
-          >
-            Start Game
-          </button>
-        </div>
-      </div>
+      <GameSetup
+        icon="wordle"
+        title="Wordle"
+        description="Guess the five-letter word in six tries."
+        onBack={onBack}
+        rules={<>
+          <li>Enter a five-letter word and submit it.</li>
+          <li>Use the tile colors to narrow down your next guess.</li>
+          <li>Find the word within six tries.</li>
+        </>}
+        action={<button type="button" className="imposter-action" onClick={initGame}>Start Game</button>}
+      >
+        <ul className="game-panel game-setup-legend" aria-label="Tile colors">
+          <li><span className="bg-green-700 text-white" aria-hidden="true">A</span>Right letter, right spot</li>
+          <li><span className="bg-yellow-500 text-black" aria-hidden="true">B</span>Right letter, wrong spot</li>
+          <li><span className="bg-gray-600 text-white" aria-hidden="true">C</span>Letter isn’t in the word</li>
+        </ul>
+      </GameSetup>
     )
   }
 

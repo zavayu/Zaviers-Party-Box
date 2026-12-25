@@ -5,6 +5,7 @@ import { useOnlineGame } from '../hooks/useOnlineGame'
 import OnlineGameLobby from '../components/online/OnlineGameLobby'
 import CreateJoinRoom, { OnlineRoomStatus, OnlineWaitingRoom } from '../components/online/CreateJoinRoom'
 import EnterName from '../components/online/EnterName'
+import TableBackdrop from '../components/TableBackdrop'
 import { WORD_HUNT_DICTIONARY } from '../game-data/wordHuntData'
 
 // Helper functions (copied from offline version)
@@ -313,8 +314,10 @@ function OnlineWordHuntGame() {
     }
   }
 
+  const isRoomSetup = ['createJoinRoom', 'enterName', 'lobby'].includes(gamePhase)
   return (
-    <div className={`game-screen imposter-table online-screen ${gamePhase === 'lobby' ? 'imposter-screen' : ''}`}>
+    <div className={`game-screen imposter-table online-screen${isRoomSetup ? ' game-setup-screen online-setup-screen with-table-backdrop' : ''}`}>
+      {isRoomSetup && <TableBackdrop />}
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <button
@@ -340,6 +343,7 @@ function OnlineWordHuntGame() {
             onJoinRoom={handleJoinRoomWithoutName}
             onClearError={clearError}
             gameTitle="Word Hunt"
+            gameIcon="hunt"
             initialRoomCode={urlRoomCode}
             showCreateRoom={!urlRoomCode}
             onRetry={retryConnection}
@@ -354,6 +358,7 @@ function OnlineWordHuntGame() {
             onBack={handleBackToCreateJoin}
             onClearError={clearError}
             gameTitle="Word Hunt"
+            gameIcon="hunt"
             roomCode={pendingRoomCode}
             isCreatingRoom={pendingIsHost}
             onRetry={retryConnection}
@@ -368,6 +373,7 @@ function OnlineWordHuntGame() {
             onStartGame={handleStartGame}
             minPlayers={2}
             gameTitle="Word Hunt"
+            gameIcon="hunt"
             connectionStatus={connectionStatus}
             wsError={wsError}
             gameType="word-hunt"

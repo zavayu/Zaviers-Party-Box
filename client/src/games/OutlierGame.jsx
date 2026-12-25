@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import GameSetup from '../components/GameSetup'
 import ImposterActionBar from '../components/ImposterActionBar'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import { ImposterCardBack, ImposterPeekCard } from '../components/ImposterRoleCard'
@@ -116,8 +117,30 @@ function OutlierGame({ onBack }) {
     else setExplanationIndex(index => index + 1)
   }
 
+  if (gamePhase === 'setup') {
+    return (
+      <GameSetup
+        icon="outlier"
+        title="Wrong Answer"
+        description="One player gets a different question. Can you spot them?"
+        headingRef={phaseHeading}
+        onBack={onBack}
+        rules={<>
+          <li>Pass the phone around so each player can privately answer their question.</li>
+          <li>Reveal the shared question and take turns explaining how your answer fits it.</li>
+          <li>Vote together on who got a different question.</li>
+        </>}
+        action={<button type="button" className="imposter-action" onClick={startRound}>Start Round</button>}
+      >
+        <div className="game-panel imposter-setup-settings game-setup-rows">
+          <SetupCounter label="Players" min={3} value={playerCount} onChange={setPlayerCount} />
+          <PlayerNameSettings count={playerCount} profiles={profiles} onNameChange={setPlayerName} onIconChange={cyclePlayerIcon} />
+        </div>
+      </GameSetup>
+    )
+  }
+
   const actionLabel = {
-    setup: 'Start Round',
     discussion: isLastExplanation ? 'Start Vote' : 'Next Player',
     voting: 'Go to Results',
     results: 'Play Again',
@@ -127,41 +150,9 @@ function OutlierGame({ onBack }) {
     <div className={`game-screen imposter-screen imposter-table outlier-screen ${gamePhase === 'promptReveal' ? 'imposter-peek-screen' : ''}`}>
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
-          {gamePhase === 'setup' ? (
-            onBack && <button type="button" className="page-back" onClick={onBack}>← Games</button>
-          ) : (
-            <>
-              <button type="button" className="page-back" onClick={() => setGamePhase('setup')}>← Setup</button>
-              <span className="imposter-brand">Wrong Answer</span>
-            </>
-          )}
+          <button type="button" className="page-back" onClick={() => setGamePhase('setup')}>← Setup</button>
+          <span className="imposter-brand">Wrong Answer</span>
         </div>
-
-        {gamePhase === 'setup' && (
-          <section className="imposter-setup">
-            <header className="imposter-setup-intro">
-              <h1 ref={phaseHeading} tabIndex={-1}>Wrong Answer</h1>
-              <p>One player gets a different question. Can you spot them?</p>
-            </header>
-            <div className="game-panel imposter-setup-settings">
-              <SetupCounter label="Players" min={3} value={playerCount} onChange={setPlayerCount} />
-              <PlayerNameSettings
-                count={playerCount}
-                profiles={profiles}
-                onNameChange={setPlayerName}
-                onIconChange={cyclePlayerIcon}
-              />
-              <details className="imposter-setup-drawer">
-                <summary>How to play</summary>
-                <ol className="outlier-rules">
-                  <li>Pass the phone around so each player can privately answer their question.</li>
-                  <li>Reveal the shared question and take turns explaining how your answer fits it.</li>
-                  <li>Vote together on who got a different question.</li>
-                </ol>
-              </details>
-            </div>
-          </section>
-        )}
 
         {gamePhase === 'promptReveal' && (
           <section className="imposter-peek outlier-peek" aria-labelledby="outlier-player">

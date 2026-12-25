@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import GameSetup from '../components/GameSetup'
 import ImposterActionBar from '../components/ImposterActionBar'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import ImposterResults from '../components/ImposterResults'
@@ -35,10 +36,8 @@ function ImposterGame({ onBack }) {
   const [hasSeenCard, setHasSeenCard] = useState(false)
   const [isPassing, setIsPassing] = useState(false)
   const phaseHeading = useRef(null)
-  const rulesDialog = useRef(null)
-
   useEffect(() => {
-    if (gamePhase !== 'setup') phaseHeading.current?.focus()
+    phaseHeading.current?.focus()
   }, [gamePhase, currentPlayerIndex])
 
   const startRound = () => {
@@ -78,10 +77,47 @@ function ImposterGame({ onBack }) {
   const currentPlayerName = currentPlayer?.name ?? playerLabel
   const startDiscussionLabel = roundClueStyle === 'questions' ? 'Hide role & start questions' : 'Hide role & start clues'
 
-  const action = {
-    setup: { label: 'Start Round' },
-    results: { label: 'Play Again', onClick: startRound },
-  }[gamePhase]
+  if (gamePhase === 'setup') {
+    return (
+      <GameSetup
+        icon="imposter"
+        title="Imposter"
+        description={<>Everyone knows the secret word.<br />Almost everyone.</>}
+        headingRef={phaseHeading}
+        onBack={onBack}
+        rules={<>
+          <li>Pass the phone so each player can see their role in private.</li>
+          <li>Take turns giving one-word clues or asking questions, depending on the clue style.</li>
+          <li>Vote on who didn’t know the word, then reveal the Imposters.</li>
+        </>}
+        action={<button type="submit" form="imposter-setup" className="imposter-action">Start Round</button>}
+      >
+        <form id="imposter-setup" className="game-panel imposter-setup-settings game-setup-rows" onSubmit={event => { event.preventDefault(); startRound() }}>
+          <SetupCounter label="Players" value={playerCount} min={3} onChange={count => {
+            setPlayerCount(count)
+            setImposterCount(value => Math.min(value, count - 1))
+          }} />
+          <PlayerNameSettings count={playerCount} profiles={profiles} onNameChange={setPlayerName} onIconChange={cyclePlayerIcon} />
+          <SetupCounter label="Imposters" value={imposterCount} min={1} max={playerCount - 1} onChange={setImposterCount} />
+          <label className="imposter-clue-setting">
+            <span>Clue style</span>
+            <span className="imposter-clue-picker">
+              <select value={clueStyle} onChange={event => setClueStyle(event.target.value)}>
+                <option value="one-word">One word</option>
+                <option value="questions">Questions</option>
+              </select>
+            </span>
+          </label>
+          <label className="imposter-hint-setting">
+            <span>Imposter hints</span>
+            <input type="checkbox" role="switch" checked={wordHints} onChange={event => setWordHints(event.target.checked)} />
+          </label>
+          <CategoryDeck categories={imposterCategories} value={selectedCategory} onChange={setSelectedCategory} />
+        </form>
+      </GameSetup>
+    )
+  }
+
   const isHandoff = gamePhase === 'handoff'
   const isPrivatePhase = isHandoff || gamePhase === 'playerReveal'
 
@@ -90,77 +126,9 @@ function ImposterGame({ onBack }) {
       <TableBackdrop />
       <div className="max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
-          <button onClick={gamePhase === 'setup' ? onBack : () => setGamePhase('setup')} className="page-back">
-            ← {gamePhase === 'setup' ? 'Games' : 'Setup'}
-          </button>
-          {gamePhase !== 'setup' && <span className="imposter-brand">Imposter</span>}
+          <button onClick={() => setGamePhase('setup')} className="page-back">← Setup</button>
+          <span className="imposter-brand">Imposter</span>
         </div>
-
-        {gamePhase === 'setup' && (
-          <form id="imposter-setup" className="imposter-setup" onSubmit={event => { event.preventDefault(); startRound() }}>
-            <header className="imposter-setup-intro">
-              <svg className="imposter-setup-art" viewBox="0 0 112 91" width="112" height="91" aria-hidden="true">
-                <g transform="rotate(-16 36 46)">
-                  <rect x="15" y="15" width="45" height="65" rx="6" fill="var(--deck-blue)" stroke="var(--card-paper)" strokeWidth="2" />
-                  <rect x="20" y="20" width="35" height="55" rx="3" fill="none" stroke="var(--card-paper)" />
-                  <path d="m37 36 10 11-10 11-10-11z" fill="var(--card-red)" />
-                  <text x="37" y="51" fill="var(--card-paper)" fontFamily="Georgia, serif" fontSize="12" fontWeight="bold" textAnchor="middle">?</text>
-                </g>
-                <g transform="rotate(13 71 44)">
-                  <rect x="48" y="9" width="46" height="65" rx="6" fill="var(--card-paper)" />
-                  <rect x="53" y="14" width="36" height="55" rx="3" fill="none" stroke="var(--card-red)" strokeWidth="1.5" />
-                  <path d="m71 29 10 12-10 12-10-12z" fill="var(--card-red)" />
-                </g>
-              </svg>
-              <h1>Imposter</h1>
-              <p>Everyone knows the secret word.<br />Almost everyone.</p>
-              <button
-                type="button"
-                className="imposter-rules-trigger"
-                aria-haspopup="dialog"
-                onClick={() => rulesDialog.current.showModal()}
-              >
-                How to play
-              </button>
-              <dialog ref={rulesDialog} className="imposter-rules-dialog" aria-labelledby="imposter-rules-title">
-                <h2 id="imposter-rules-title">How to play</h2>
-                <ol>
-                  <li>Pass the phone so each player can see their role in private.</li>
-                  <li>Take turns giving one-word clues or asking questions, depending on the clue style.</li>
-                  <li>Vote on who didn’t know the word, then reveal the Imposters.</li>
-                </ol>
-                <button type="button" className="imposter-action" onClick={() => rulesDialog.current.close()}>Got it</button>
-              </dialog>
-            </header>
-            <div className="game-panel imposter-setup-settings">
-              <SetupCounter label="Players" value={playerCount} min={3} onChange={count => {
-                setPlayerCount(count)
-                setImposterCount(value => Math.min(value, count - 1))
-              }} />
-              <PlayerNameSettings
-                count={playerCount}
-                profiles={profiles}
-                onNameChange={setPlayerName}
-                onIconChange={cyclePlayerIcon}
-              />
-              <SetupCounter label="Imposters" value={imposterCount} min={1} max={playerCount - 1} onChange={setImposterCount} />
-              <label className="imposter-clue-setting">
-                <span>Clue style</span>
-                <span className="imposter-clue-picker">
-                  <select value={clueStyle} onChange={event => setClueStyle(event.target.value)}>
-                    <option value="one-word">One word</option>
-                    <option value="questions">Questions</option>
-                  </select>
-                </span>
-              </label>
-              <label className="imposter-hint-setting">
-                <span>Imposter hints</span>
-                <input type="checkbox" role="switch" checked={wordHints} onChange={event => setWordHints(event.target.checked)} />
-              </label>
-              <CategoryDeck categories={imposterCategories} value={selectedCategory} onChange={setSelectedCategory} />
-            </div>
-          </form>
-        )}
 
         {gamePhase === 'playerReveal' && (
           <section className="imposter-peek imposter-role-peek" aria-labelledby="imposter-player">
@@ -223,21 +191,10 @@ function ImposterGame({ onBack }) {
           />
         )}
 
-        {action && (
+        {gamePhase === 'results' && (
           <ImposterActionBar>
-            {gamePhase === 'results' && (
-              <button type="button" className="imposter-secondary imposter-result-settings" onClick={() => setGamePhase('setup')}>
-                Change category
-              </button>
-            )}
-            <button
-              className="imposter-action"
-              type={gamePhase === 'setup' ? 'submit' : 'button'}
-              form={gamePhase === 'setup' ? 'imposter-setup' : undefined}
-              onClick={action.onClick}
-            >
-              {action.label}
-            </button>
+            <button type="button" className="imposter-secondary imposter-result-settings" onClick={() => setGamePhase('setup')}>Change category</button>
+            <button type="button" className="imposter-action" onClick={startRound}>Play Again</button>
           </ImposterActionBar>
         )}
       </div>

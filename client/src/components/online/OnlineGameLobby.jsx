@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { GameSetupHeading } from '../GameSetup'
 import ImposterActionBar from '../ImposterActionBar'
 import ImposterPlayerIcon from '../ImposterPlayerIcon'
 import { categoryLabel } from '../ImposterSetupFields'
@@ -6,7 +7,7 @@ import { OnlineRoomStatus } from './CreateJoinRoom'
 
 export default function OnlineGameLobby({
   roomCode, players, isHost, onStartGame, onOpenSettings, gameSettings = {}, minPlayers = 3,
-  gameTitle, gameType, connectionStatus, wsError, onClearError, onRetry,
+  gameTitle, gameIcon, gameType, connectionStatus, wsError, onClearError, onRetry,
 }) {
   const [copyState, setCopyState] = useState('')
   const needed = Math.max(0, minPlayers - players.filter(player => player.isConnected).length)
@@ -23,10 +24,7 @@ export default function OnlineGameLobby({
 
   return (
     <section className="imposter-setup">
-      <header className="imposter-setup-intro">
-        <h1>{gameTitle}</h1>
-        <p>Room lobby</p>
-      </header>
+      <GameSetupHeading icon={gameIcon} title={gameTitle} description="Room lobby" />
       <div className="game-panel online-panel">
         <OnlineRoomStatus connectionStatus={connectionStatus} wsError={wsError} onClearError={onClearError} onRetry={onRetry} />
         {roomCode && (
