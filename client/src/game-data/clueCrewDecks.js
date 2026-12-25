@@ -1,6 +1,7 @@
 import { categoryDefinitions, imposterWordKey } from './imposterCatalog.js'
 import { clueCrewExtraDecks } from './clueCrewExtraDecks.js'
 import { clueCrewImposterAdditions } from './clueCrewImposterAdditions.js'
+import { clueCrewPromptExpansions } from './clueCrewPromptExpansions.js'
 
 function uniquePrompts(prompts) {
   const wordsByKey = new Map()
@@ -90,18 +91,21 @@ const imposterDecks = Object.entries(categoryDefinitions).map(([category, { grou
     id: existing?.id ?? category.toLowerCase().replace(/[ _]/g, '-'),
     name: existing?.name ?? category.replaceAll('_', ' '),
     suit: existing?.suit ?? '♦',
-    prompts: uniquePrompts([
+    prompts: [
       ...(existing?.prompts ?? []),
       ...groups.flatMap(([, words]) => words),
       ...(clueCrewImposterAdditions[category] ?? []),
-    ]),
+    ],
   }
 })
 
 export const clueCrewDecks = [
   ...originalDecks.filter(deck => !deck.imposterCategory),
   ...imposterDecks,
-]
+].map(deck => ({
+  ...deck,
+  prompts: uniquePrompts([...deck.prompts, ...(clueCrewPromptExpansions[deck.id] ?? [])]),
+}))
 
 const idsByGroup = [
   ['Everyday Life', ['everyday', 'food', 'clothing', 'colors', 'furniture', 'kitchen-tools', 'school', 'school-supplies', 'vehicles']],
