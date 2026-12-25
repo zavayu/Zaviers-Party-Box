@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import ImposterCategoryIcon from './ImposterCategoryIcon'
 import ImposterPlayerIcon from './ImposterPlayerIcon'
 import { categoryDefinitions } from '../game-data/imposterCatalog'
-import { categoryLabel } from './ImposterSetupFields'
+import { categoryLabel } from '../game-data/imposterCategoryLabel'
 
 function preventSubmit(event) {
   if (event.key === 'Enter') event.preventDefault()

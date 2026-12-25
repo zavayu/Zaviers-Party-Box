@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import ImposterPlayerIcon from './ImposterPlayerIcon'
 import { ImposterCardBack } from './ImposterRoleCard'
-import { categoryLabel } from './ImposterSetupFields'
+import { categoryLabel } from '../game-data/imposterCategoryLabel'
 
 export default function ImposterResults({ imposterIndices, players, secretWord, category, headingRef }) {
   const [revealed, setRevealed] = useState(false)

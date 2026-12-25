@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { categoryLabel } from './ImposterSetupFields'
+import { categoryLabel } from '../game-data/imposterCategoryLabel'
 import './imposter-deck.css'
 
 const revealDistance = 44

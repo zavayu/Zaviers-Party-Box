@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useEffectEvent, useRef } from 'react'
 import GameSetup from '../components/GameSetup'
 import { words, allowed } from '../game-data/wordleData'
 import './wordle-game.css'
@@ -123,7 +123,7 @@ export default function WordleGame({ onBack }) {
     setGameStatus('playing')
     setGamePhase('playing')
     setPoppingCells(new Set())
-    console.log('New game initialized with target word:', word)
+    //console.log('New game initialized with target word:', word)
   }
 
   const finishPop = (column) => {
@@ -145,26 +145,6 @@ export default function WordleGame({ onBack }) {
     if (gameStatus !== 'playing' || currentGuess.length === 0) return
     finishPop(currentGuess.length - 1)
     setCurrentGuess(prev => prev.slice(0, -1))
-  }
-
-  const handleKeyPress = (e) => {
-    if (gameStatus !== 'playing') return
-
-    const key = e.key.toUpperCase()
-
-    if (key === 'ENTER') {
-      handleGuess()
-      return
-    }
-
-    if (key === 'BACKSPACE') {
-      deleteLetter()
-      return
-    }
-
-    if (/^[A-Z]$/.test(key)) {
-      typeLetter(key)
-    }
   }
 
   const handleGuess = () => {
@@ -192,6 +172,26 @@ export default function WordleGame({ onBack }) {
     setCurrentGuess('')
   }
 
+  const handleKeyPress = useEffectEvent((e) => {
+    if (gameStatus !== 'playing') return
+
+    const key = e.key.toUpperCase()
+
+    if (key === 'ENTER') {
+      handleGuess()
+      return
+    }
+
+    if (key === 'BACKSPACE') {
+      deleteLetter()
+      return
+    }
+
+    if (/^[A-Z]$/.test(key)) {
+      typeLetter(key)
+    }
+  })
+
   const getKeyboardColor = (letter) => {
     let fallback = 'game-letter-tile'
 
@@ -209,9 +209,10 @@ export default function WordleGame({ onBack }) {
   }
 
   useEffect(() => {
-    window.addEventListener('keydown', handleKeyPress)
-    return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [currentGuess, gameStatus])
+    const onKeyDown = event => handleKeyPress(event)
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   useEffect(() => {
     if (!showPopup) return

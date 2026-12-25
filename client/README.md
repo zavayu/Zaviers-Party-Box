@@ -1,5 +1,9 @@
 # React + Vite
 
+Word Hunt loads its rules from the repository's `shared/` directory. Install
+dependencies and run build or start commands from `client/` and `server/` as
+usual, with `shared/` available alongside both directories.
+
 ## Imposter catalog
 
 Edit `src/game-data/imposterCatalog.js` to change words and hints for both

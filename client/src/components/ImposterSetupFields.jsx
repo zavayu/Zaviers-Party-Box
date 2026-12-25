@@ -1,11 +1,5 @@
 import { useId } from 'react'
-
-export function categoryLabel(category) {
-  if (category === 'VideoGames') return 'Video Games'
-  if (category === 'Animes') return 'Anime'
-  if (category === 'Board Games') return 'Tabletop Games'
-  return category?.replace(/_/g, ' ')
-}
+import { categoryLabel } from '../game-data/imposterCategoryLabel'
 
 const fieldClass = 'block w-full imposter-option mt-1 rounded-lg bg-gray-700 px-3 text-white'
 

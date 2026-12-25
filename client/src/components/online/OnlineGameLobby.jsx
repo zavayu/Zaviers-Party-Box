@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { GameSetupHeading } from '../GameSetup'
 import ImposterActionBar from '../ImposterActionBar'
 import ImposterPlayerIcon from '../ImposterPlayerIcon'
-import { categoryLabel } from '../ImposterSetupFields'
+import { categoryLabel } from '../../game-data/imposterCategoryLabel'
 import { OnlineRoomStatus } from './CreateJoinRoom'
 
 export default function OnlineGameLobby({

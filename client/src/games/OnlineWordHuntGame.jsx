@@ -7,33 +7,8 @@ import CreateJoinRoom, { OnlineRoomStatus, OnlineWaitingRoom } from '../componen
 import EnterName from '../components/online/EnterName'
 import TableBackdrop from '../components/TableBackdrop'
 import { WORD_HUNT_DICTIONARY } from '../game-data/wordHuntData'
-
-// Helper functions (copied from offline version)
-const getAdjacentIndices = (index) => {
-  const row = Math.floor(index / 4)
-  const col = index % 4
-  const adjacent = []
-
-  for (let r = row - 1; r <= row + 1; r++) {
-    for (let c = col - 1; c <= col + 1; c++) {
-      if (r >= 0 && r < 4 && c >= 0 && c < 4) {
-        const adjIndex = r * 4 + c
-        if (adjIndex !== index) adjacent.push(adjIndex)
-      }
-    }
-  }
-
-  return adjacent
-}
-
-const getTileCenter = (index) => {
-  const row = Math.floor(index / 4)
-  const col = index % 4
-  return {
-    x: col * 100 + 50, // assuming 100% width divided by 4
-    y: row * 100 + 50
-  }
-}
+import { ROUND_SECONDS } from '../../../shared/wordHuntRules.mjs'
+import WordHuntBoard from './word-hunt/WordHuntBoard'
 
 function OnlineWordHuntGame() {
   const navigate = useNavigate()
@@ -69,17 +44,15 @@ function OnlineWordHuntGame() {
   const allPlayerScores = gameState.allPlayerScores ?? {}
   const roundNumber = gameState.roundNumber
   const isGameActive = Boolean(gameState.isGameActive)
-  const serverSeconds = gameState.timeRemaining ?? 80
+  const serverSeconds = gameState.timeRemaining ?? ROUND_SECONDS
   const roomStarted = gamePhase === 'playing' || gamePhase === 'results'
   const [clock, setClock] = useState(null)
-  const [selectedPath, setSelectedPath] = useState([])
-  const [isDragging, setIsDragging] = useState(false)
+  const [boardSession, setBoardSession] = useState(0)
   const [feedback, setFeedback] = useState(null)
   const pending = useRef(new Map())
   const requestSequence = useRef(0)
-  const feedbackRef = useRef(null)
+  const feedbackRequestId = useRef(null)
   const feedbackTimer = useRef(null)
-  const boardRef = useRef(null)
   const audioContextRef = useRef(null)
   const audioBuffersRef = useRef({})
   const timeRemaining = clock && clock.roundNumber === roundNumber ? Math.min(serverSeconds, clock.seconds) : serverSeconds
@@ -99,10 +72,8 @@ function OnlineWordHuntGame() {
 
   const showFeedback = useCallback(next => {
     clearTimeout(feedbackTimer.current)
-    feedbackRef.current = next
     setFeedback(next)
-    if (next && next.status !== 'pending') feedbackTimer.current = setTimeout(() => {
-      feedbackRef.current = null
+    if (next) feedbackTimer.current = setTimeout(() => {
       setFeedback(null)
     }, 1500)
   }, [])
@@ -168,29 +139,23 @@ function OnlineWordHuntGame() {
       const submission = submissions.get(message.requestId)
       if (!submission) return
       submissions.delete(message.requestId)
-      if (submission.roundNumber !== roundNumber) return
+      if (!isGameActive || submission.roundNumber !== roundNumber) return
       if (message.success) playSound(`word${Math.min(4, submission.word.length - 2)}`)
-      if (feedbackRef.current?.id !== submission.id) return
-      showFeedback({ ...submission, status: message.success ? 'valid' : 'invalid', points: message.points, message: message.error })
+      if (feedbackRequestId.current !== message.requestId) return
+      feedbackRequestId.current = null
+      showFeedback({ ...submission, status: message.success ? 'valid' : 'invalid', points: message.points })
     })
     const removeConnected = onMessage('connected', () => {
       submissions.clear()
-      setSelectedPath([])
-      setIsDragging(false)
+      feedbackRequestId.current = null
+      setBoardSession(session => session + 1)
       showFeedback(null)
-    })
-    const removeRoomUpdate = onMessage('gameStateUpdate', ({ roomState }) => {
-      if (roomState.gamePhase !== 'playing') {
-        setSelectedPath([])
-        setIsDragging(false)
-      }
     })
     return () => {
       removeWordResult()
       removeConnected()
-      removeRoomUpdate()
     }
-  }, [onMessage, playSound, roundNumber, showFeedback])
+  }, [isGameActive, onMessage, playSound, roundNumber, showFeedback])
 
   useEffect(() => () => clearTimeout(feedbackTimer.current), [])
 
@@ -225,76 +190,10 @@ function OnlineWordHuntGame() {
     navigate('/online')
   }
 
-  // Touch/mouse handlers for board interaction
-  const handlePointerDown = (e, index) => {
-    e.preventDefault()
-
-    if (!canSubmit) return
-
-    // Resume audio context on first user interaction
-    if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
-      audioContextRef.current.resume()
-    }
-
-    setIsDragging(true)
-    setSelectedPath([index])
+  const startSelection = () => {
+    if (audioContextRef.current?.state === 'suspended') audioContextRef.current.resume()
+    feedbackRequestId.current = null
     showFeedback(null)
-    playSound('tile')
-  }
-
-  const handlePointerMove = (e) => {
-    if (!isDragging || !boardRef.current || !canSubmit) return
-
-    const tiles = boardRef.current.querySelectorAll('[data-tile-index]')
-    const point = { x: e.clientX, y: e.clientY }
-    const lastIndex = selectedPath[selectedPath.length - 1]
-    const adjacentIndices = getAdjacentIndices(lastIndex)
-
-    let selectedIndex = null
-    const bufferPercent = 0.15
-
-    // Check if pointer is over any tile
-    for (const tile of tiles) {
-      const rect = tile.getBoundingClientRect()
-      const bufferX = rect.width * bufferPercent
-      const bufferY = rect.height * bufferPercent
-
-      if (
-        point.x >= rect.left + bufferX &&
-        point.x <= rect.right - bufferX &&
-        point.y >= rect.top + bufferY &&
-        point.y <= rect.bottom - bufferY
-      ) {
-        const index = parseInt(tile.dataset.tileIndex)
-        if (!selectedPath.includes(index) && adjacentIndices.includes(index)) {
-          selectedIndex = index
-          break
-        }
-      }
-    }
-
-    // Add tile if found
-    if (selectedIndex !== null && selectedPath[selectedPath.length - 1] !== selectedIndex) {
-      setSelectedPath(prev => {
-        if (prev.includes(selectedIndex)) return prev
-        return [...prev, selectedIndex]
-      })
-      playSound('tile')
-      if (navigator.vibrate) navigator.vibrate(10)
-    }
-  }
-
-  const handlePointerUp = () => {
-    if (!isDragging) return
-
-    setIsDragging(false)
-
-    if (selectedPath.length >= 3) {
-      const word = selectedPath.map(i => board[i]).join('')
-      submitWord(word, selectedPath)
-    }
-
-    setSelectedPath([])
   }
 
   const submitWord = (word, path) => {
@@ -302,15 +201,14 @@ function OnlineWordHuntGame() {
     const lowerWord = word.toLowerCase()
     if ([...pending.current.values()].some(item => item.word === lowerWord && item.roundNumber === roundNumber)) return
     if (foundWords.has(lowerWord)) {
-      showFeedback({ roundNumber, word, status: 'duplicate', message: 'Already used' })
+      showFeedback({ roundNumber, word, status: 'duplicate' })
     } else if (!WORD_HUNT_DICTIONARY.has(lowerWord)) {
-      showFeedback({ roundNumber, word, status: 'invalid', message: 'Not a word' })
+      showFeedback({ roundNumber, word, status: 'invalid' })
     } else {
       const id = String(++requestSequence.current)
-      const submission = { id, word: lowerWord, roundNumber }
       if (!sendMessage({ type: 'submitWord', word: lowerWord, path, requestId: id, roundNumber })) return
-      pending.current.set(id, submission)
-      showFeedback({ ...submission, status: 'pending' })
+      pending.current.set(id, { word: lowerWord, roundNumber })
+      feedbackRequestId.current = id
     }
   }
 
@@ -387,115 +285,16 @@ function OnlineWordHuntGame() {
             <WordHuntStats wordCount={foundWords.size} score={score} secondsRemaining={timeRemaining} />
             {!isGameActive && <p className="text-center text-gray-300" role="status">Game starting…</p>}
 
-            {/* Word Feedback */}
-            <div className="h-14 flex items-center justify-center" aria-live="polite">
-              <div
-                className={`rounded-lg px-4 font-bold text-lg tracking-wider transition-all duration-200
-                  ${selectedPath.length || wordFeedback ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}
-                  ${(() => {
-                    if (selectedPath.length) return 'bg-gray-800 text-white'
-                    if (!wordFeedback) return 'bg-gray-800 text-gray-200'
-                    if (wordFeedback.status === 'pending') return 'bg-gray-800 text-white'
-                    if (wordFeedback.status === 'valid') return 'bg-green-600 text-white'
-                    if (wordFeedback.status === 'duplicate') return 'bg-yellow-400 text-gray-900'
-                    return 'bg-red-600 text-white'
-                  })()}`}
-              >
-                {selectedPath.length
-                  ? selectedPath.map(i => board[i]).join('')
-                  : wordFeedback
-                    ? wordFeedback.status === 'valid'
-                      ? `${wordFeedback.word.toUpperCase()} (+${wordFeedback.points})`
-                      : `${wordFeedback.word.toUpperCase()} · ${wordFeedback.status === 'pending' ? 'Checking…' : wordFeedback.message}`
-                    : ' '}
-              </div>
-            </div>
-
-            {/* Game Board */}
-            {board.length > 0 && (
-              <div
-                ref={boardRef}
-                className="relative w-full aspect-square bg-gray-800 rounded-2xl p-2 select-none"
-                style={{ touchAction: 'none' }}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerLeave={handlePointerUp}
-              >
-                {/* SVG for connecting lines */}
-                {selectedPath.length > 1 && (() => {
-                  let lineColor = '#3B82F6' // Blue - default
-                  if (selectedPath.length >= 3) {
-                    const currentWord = selectedPath.map(i => board[i]).join('').toLowerCase()
-                    if (foundWords.has(currentWord)) {
-                      lineColor = '#EAB308' // Yellow - already used
-                    } else if (WORD_HUNT_DICTIONARY.has(currentWord)) {
-                      lineColor = '#16A34A' // Green - valid word
-                    }
-                  }
-
-                  return (
-                    <svg className="absolute inset-0 pointer-events-none z-10" style={{ width: '100%', height: '100%' }}>
-                      {selectedPath.slice(0, -1).map((fromIndex, i) => {
-                        const toIndex = selectedPath[i + 1]
-                        const from = getTileCenter(fromIndex)
-                        const to = getTileCenter(toIndex)
-                        return (
-                          <line
-                            key={`${fromIndex}-${toIndex}`}
-                            x1={`${from.x / 4}%`}
-                            y1={`${from.y / 4}%`}
-                            x2={`${to.x / 4}%`}
-                            y2={`${to.y / 4}%`}
-                            stroke={lineColor}
-                            strokeWidth="8"
-                            strokeLinecap="round"
-                          />
-                        )
-                      })}
-                    </svg>
-                  )
-                })()}
-
-                {/* Grid */}
-                <div className="grid grid-cols-4 gap-2 sm:gap-3 h-full">
-                  {board.map((letter, index) => {
-                    const isSelected = selectedPath.includes(index)
-
-                    let tileColor = 'game-letter-tile'
-                    if (isSelected && selectedPath.length >= 3) {
-                      const currentWord = selectedPath.map(i => board[i]).join('').toLowerCase()
-                      if (foundWords.has(currentWord)) {
-                        tileColor = 'bg-yellow-500 text-gray-900'
-                      } else if (WORD_HUNT_DICTIONARY.has(currentWord)) {
-                        tileColor = 'bg-green-600 text-white'
-                      } else {
-                        tileColor = 'bg-blue-600 text-white'
-                      }
-                    } else if (isSelected) {
-                      tileColor = 'bg-blue-600 text-white'
-                    }
-
-                    return (
-                      <div
-                        key={index}
-                        data-tile-index={index}
-                        onPointerDown={(e) => handlePointerDown(e, index)}
-                        className={`
-                          relative flex items-center justify-center rounded-xl font-black text-3xl
-                          transition-all duration-150 cursor-pointer select-none
-                          ${isSelected ? 'scale-105 shadow-xl z-10' : 'scale-100 shadow-md'}
-                          ${tileColor}
-                          ${!canSubmit ? 'opacity-50 cursor-not-allowed' : ''}
-                        `}
-                        style={{ touchAction: 'none' }}
-                      >
-                        {letter}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
+            <WordHuntBoard
+              key={`${roundNumber}-${boardSession}`}
+              board={board}
+              foundWords={foundWords}
+              feedback={wordFeedback}
+              canSubmit={canSubmit}
+              onSelectionStart={startSelection}
+              onTileSelect={() => playSound('tile')}
+              onSubmit={submitWord}
+            />
           </div>
         )}
 

@@ -1,3 +1,4 @@
+import { createElement } from 'react'
 import { Routes, Route, useNavigate } from 'react-router-dom'
 import ImposterGame from './games/ImposterGame'
 import OutlierGame from './games/OutlierGame'
@@ -17,7 +18,7 @@ const modes = [
 
 function GameWrapper({ GameComponent }) {
   const navigate = useNavigate()
-  return <GameComponent onBack={() => navigate('/play')} />
+  return createElement(GameComponent, { onBack: () => navigate('/play') })
 }
 
 function App() {
