@@ -1,8 +1,8 @@
 import GameMenu from './GameMenu'
 
 const games = [
-  { to: '/play/imposter', title: 'Imposter', cover: 'imposter', description: 'Find the player who doesn’t know the secret word.' },
-  { to: '/play/wrong-answer', title: 'Wrong Answer', cover: 'outlier', description: 'Spot who got a different question.' },
+  { to: '/play/imposter', title: 'Imposter', cover: 'imposter', description: 'Find the player who doesn’t know the secret word.', detail: '3+ players' },
+  { to: '/play/wrong-answer', title: 'Wrong Answer', cover: 'outlier', description: 'Spot who got a different question.', detail: '3+ players' },
   { to: '/play/clue-crew', title: 'Clue Crew', cover: 'clue', description: 'Hold the phone to your forehead and guess from everyone’s clues.', detail: '2+ players' },
   { to: '/play/wordle', title: 'Wordle', cover: 'wordle', description: 'Guess the five-letter word in six tries.', detail: 'Solo' },
   { to: '/play/word-hunt', title: 'Word Hunt', cover: 'hunt', description: 'Swipe to find as many words as you can in 80 seconds.', detail: 'Solo' },

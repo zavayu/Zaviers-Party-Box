@@ -1,6 +1,6 @@
 import { categoryDefinitions, imposterWordKey } from './imposterCatalog.js'
 import { clueCrewExtraDecks } from './clueCrewExtraDecks.js'
-import { clueCrewImposterAdditions } from './clueCrewImposterAdditions.js'
+import { clueCrewImposterAdditions, clueCrewImposterExclusions } from './clueCrewImposterAdditions.js'
 import { clueCrewPromptExpansions } from './clueCrewPromptExpansions.js'
 
 function uniquePrompts(prompts) {
@@ -87,13 +87,15 @@ const originalDecks = [
 
 const imposterDecks = Object.entries(categoryDefinitions).map(([category, { groups }]) => {
   const existing = originalDecks.find(deck => deck.imposterCategory === category)
+  const excludedWords = new Set((clueCrewImposterExclusions[category] ?? []).map(imposterWordKey))
+  const sharedPrompts = groups.flatMap(([, words]) => words)
   return {
     id: existing?.id ?? category.toLowerCase().replace(/[ _]/g, '-'),
     name: existing?.name ?? category.replaceAll('_', ' '),
     suit: existing?.suit ?? '♦',
     prompts: [
       ...(existing?.prompts ?? []),
-      ...groups.flatMap(([, words]) => words),
+      ...sharedPrompts.filter(word => !excludedWords.has(imposterWordKey(word))),
       ...(clueCrewImposterAdditions[category] ?? []),
     ],
   }

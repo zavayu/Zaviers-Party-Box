@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import TableBackdrop from '../components/TableBackdrop'
 import { clueCrewDeckGroups, clueCrewDecks, shufflePrompts } from '../game-data/clueCrewDecks'
 import './clue-crew-game.css'
@@ -6,6 +6,49 @@ import './clue-crew-game.css'
 const countdownSeconds = 3
 const roundSeconds = 60
 const radians = Math.PI / 180
+const tiltPreferenceKey = 'clue-crew-tilt-off'
+
+function getInitialTilt(canTilt) {
+  if (!canTilt) return 'off'
+  try {
+    if (localStorage.getItem(tiltPreferenceKey) === 'true') return 'off'
+  } catch {
+    // The game also works when browser storage is unavailable.
+  }
+  return typeof window.DeviceOrientationEvent.requestPermission === 'function' ? 'automatic' : 'on'
+}
+
+function useFitPrompt(prompt, headingRef, spaceRef) {
+  useLayoutEffect(() => {
+    if (!prompt) return
+    const heading = headingRef.current
+    const space = spaceRef.current
+
+    const fit = () => {
+      const { clientWidth, clientHeight } = space
+      if (!clientWidth || !clientHeight) return
+
+      let minimum = 1
+      let maximum = Math.min(144, clientHeight)
+      // Find the largest size that fits the rendered phrase in both dimensions.
+      while (minimum <= maximum) {
+        const size = Math.floor((minimum + maximum) / 2)
+        heading.style.fontSize = `${size}px`
+        if (heading.scrollWidth <= clientWidth && heading.scrollHeight <= clientHeight) {
+          minimum = size + 1
+        } else {
+          maximum = size - 1
+        }
+      }
+      heading.style.fontSize = `${Math.max(1, maximum)}px`
+    }
+
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(space)
+    return () => observer.disconnect()
+  }, [prompt, headingRef, spaceRef])
+}
 
 function updateClock(round, now) {
   if (!round || round.phase === 'results') return round
@@ -47,17 +90,29 @@ function useRoundWakeLock(active) {
 }
 
 function ClueCrewSetup({ deckId, onPickDeck, canTilt, tilt, onToggleTilt, onStart, headingRef }) {
-  return (
-    <>
-      <header className="clue-crew-intro">
-        <h1 ref={headingRef} tabIndex={-1}>Clue Crew</h1>
-        <p>One player guesses. Everyone else gives clues.</p>
-      </header>
+  const wantsTilt = tilt === 'on' || tilt === 'automatic' || tilt === 'requesting'
+  const waitingForMotion = tilt === 'requesting'
 
-      <div className="game-panel clue-crew-setup">
+  return (
+    <section className="clue-crew-start">
+      <div className="clue-crew-overview">
+        <header className="clue-crew-intro">
+          <h1 ref={headingRef} tabIndex={-1}>Clue Crew</h1>
+          <p>Hold the phone sideways at your forehead, screen facing friends. You have 60 seconds to guess.</p>
+        </header>
+        <p className="clue-crew-control-help" role="status">
+          {wantsTilt
+            ? 'Tilt down for Got it, up for Pass. Return upright between cards.'
+            : tilt === 'unavailable'
+              ? 'Motion access is unavailable. A friend can tap Got it or Pass.'
+              : 'A friend taps Got it or Pass for each card.'}
+        </p>
+      </div>
+
+      <div className="clue-crew-setup">
         <label className="clue-crew-deck-picker">
           <span>Choose a deck</span>
-          <select value={deckId} onChange={event => onPickDeck(event.target.value)}>
+          <select value={deckId} disabled={waitingForMotion} onChange={event => onPickDeck(event.target.value)}>
             {clueCrewDeckGroups.map(group => (
               <optgroup key={group.name} label={group.name}>
                 {group.decks.map(deck => (
@@ -68,34 +123,25 @@ function ClueCrewSetup({ deckId, onPickDeck, canTilt, tilt, onToggleTilt, onStar
           </select>
         </label>
 
-        <div className="clue-crew-instructions">
-          <p>Hold the phone sideways at your forehead, screen facing out. Your friends give clues for 60 seconds.</p>
-          <p className="clue-crew-control-help" role="status">
-            {tilt === 'on'
-              ? 'Screen down for Got it, up for Pass. Bring it upright between cards. Taps work too.'
-              : tilt === 'unavailable'
-                ? 'Motion access is unavailable. A friend can tap Got it or Pass.'
-                : 'A friend taps Got it or Pass for each card.'}
-          </p>
+        <div className="clue-crew-setup-actions">
+          {canTilt && (
+            <button
+              type="button"
+              className="clue-crew-toggle"
+              role="switch"
+              aria-checked={wantsTilt}
+              disabled={waitingForMotion}
+              onClick={onToggleTilt}
+            >
+              Tilt controls <span aria-hidden="true">{wantsTilt ? 'On' : 'Off'}</span>
+            </button>
+          )}
+          <button type="button" className="imposter-action" disabled={waitingForMotion} onClick={onStart}>
+            {waitingForMotion ? 'Waiting for motion…' : 'Start Round'}
+          </button>
         </div>
       </div>
-
-      <div className="clue-crew-setup-actions">
-        {canTilt && (
-          <button
-            type="button"
-            className="clue-crew-toggle"
-            role="switch"
-            aria-checked={tilt === 'on'}
-            disabled={tilt === 'requesting'}
-            onClick={onToggleTilt}
-          >
-            Tilt controls <span aria-hidden="true">{tilt === 'on' ? 'On' : 'Off'}</span>
-          </button>
-        )}
-        <button type="button" className="imposter-action" onClick={onStart}>Start Round</button>
-      </div>
-    </>
+    </section>
   )
 }
 
@@ -134,15 +180,19 @@ function ClueCrewResults({ round, onReplay, onChooseDeck, headingRef }) {
 }
 
 export default function ClueCrewGame({ onBack }) {
+  const canTilt = window.isSecureContext && typeof window.DeviceOrientationEvent === 'function' && navigator.maxTouchPoints > 0
   const [deckId, setDeckId] = useState(clueCrewDecks[0].id)
-  const [tilt, setTilt] = useState('off')
+  const [tilt, setTilt] = useState(() => getInitialTilt(canTilt))
   const [round, setRound] = useState(null)
   const headingRef = useRef(null)
+  const promptSpaceRef = useRef(null)
   const unseenByDeck = useRef({})
   const deck = clueCrewDecks.find(item => item.id === deckId)
   const phase = round?.phase ?? 'setup'
   const active = phase === 'ready' || phase === 'playing'
-  const canTilt = window.isSecureContext && 'DeviceOrientationEvent' in window && navigator.maxTouchPoints > 0
+  const prompt = phase === 'playing' ? round.prompts[round.played.length] : null
+
+  useFitPrompt(prompt, headingRef, promptSpaceRef)
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true })
@@ -205,11 +255,7 @@ export default function ClueCrewGame({ onBack }) {
     }
   }, [phase, tilt])
 
-  const toggleTilt = async () => {
-    if (tilt === 'on') {
-      setTilt('off')
-      return
-    }
+  const enableTilt = async () => {
     setTilt('requesting')
     try {
       const { DeviceOrientationEvent } = window
@@ -222,13 +268,26 @@ export default function ClueCrewGame({ onBack }) {
     }
   }
 
+  const toggleTilt = () => {
+    const turnOff = tilt === 'on' || tilt === 'automatic'
+    try {
+      localStorage.setItem(tiltPreferenceKey, String(turnOff))
+    } catch {
+      // The preference still applies to the current game.
+    }
+    if (turnOff) setTilt('off')
+    else enableTilt()
+  }
+
   const saveUnseen = () => {
     if (!round) return
     const shown = round.played.length + (['time', 'stopped'].includes(round.ending) ? 1 : 0)
     unseenByDeck.current[round.deck.id] = round.prompts.slice(shown)
   }
 
-  const startRound = () => {
+  const startRound = async () => {
+    if (tilt === 'requesting') return
+    if (tilt === 'automatic') await enableTilt()
     saveUnseen()
     const unseen = unseenByDeck.current[deckId] ?? []
     const unseenSet = new Set(unseen)
@@ -299,7 +358,7 @@ export default function ClueCrewGame({ onBack }) {
           <div className="clue-crew-card clue-crew-card-back">
             <h1 ref={headingRef} tabIndex={-1}>Phone up!</h1>
             <p className="clue-crew-countdown" aria-label={`Starts in ${round.seconds}`}>{round.seconds}</p>
-            <p>Screen facing your friends.</p>
+            <p>{tilt === 'unavailable' ? 'Screen out. Have a friend tap Got it or Pass.' : 'Screen facing your friends.'}</p>
           </div>
         )}
         {phase === 'playing' && (
@@ -314,7 +373,9 @@ export default function ClueCrewGame({ onBack }) {
                 />
               )}
               <span className="clue-crew-suit" aria-hidden="true">{round.deck.suit}</span>
-              <h1 ref={headingRef} tabIndex={-1} aria-live="polite">{round.prompts[round.played.length]}</h1>
+              <div className="clue-crew-prompt-space" ref={promptSpaceRef}>
+                <h1 ref={headingRef} tabIndex={-1} aria-live="polite">{prompt}</h1>
+              </div>
               <span className="clue-crew-suit" aria-hidden="true">{round.deck.suit}</span>
             </div>
             <div className="clue-crew-game-actions">
