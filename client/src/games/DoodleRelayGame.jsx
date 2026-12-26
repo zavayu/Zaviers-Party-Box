@@ -6,6 +6,7 @@ import TableBackdrop from '../components/TableBackdrop'
 import { drawDoodleRelayPrompt } from '../game-data/doodleRelayPrompts'
 import usePlayerProfiles from '../hooks/usePlayerProfiles'
 import DrawingTurn from './doodle-relay/DrawingTurn'
+import { guardDrawingEdges } from './doodle-relay/drawingEdgeGuard'
 import RelayOptions from './doodle-relay/RelayOptions'
 import { createRelayRound, finishRelayTurn, getRelayTurn } from './doodle-relay/relayRound'
 import './doodle-relay/doodle-relay.css'
@@ -151,12 +152,19 @@ export default function DoodleRelayGame({ onBack }) {
   const { profiles, setPlayerName, cyclePlayerIcon, playersForRound } = usePlayerProfiles()
   const [round, setRound] = useState(null)
   const heading = useRef(null)
+  const screen = useRef(null)
   const view = round?.view ?? 'setup'
   const step = round?.step ?? 0
+  const turn = round ? getRelayTurn(round) : null
+  const isDrawingTurn = view === 'turn' && turn?.kind === 'drawing'
 
   useEffect(() => {
     heading.current?.focus()
   }, [view, step])
+
+  useEffect(() => {
+    if (isDrawingTurn) return guardDrawingEdges(screen.current)
+  }, [isDrawingTurn])
 
   function startRound() {
     setRound(createRelayRound(playersForRound(playerCount), mode, length, round?.chains[0].prompt))
@@ -199,10 +207,8 @@ export default function DoodleRelayGame({ onBack }) {
     )
   }
 
-  const turn = getRelayTurn(round)
   const player = round.players[turn?.playerIndex]
   const labels = turnLabels[turn?.kind]
-  const isDrawingTurn = view === 'turn' && turn?.kind === 'drawing'
   const chain = round.chains[turn?.chainIndex]
   const previousEntry = chain?.entries.at(-1)
   const everyoneStarts = round.mode === 'everyone'
@@ -220,6 +226,7 @@ export default function DoodleRelayGame({ onBack }) {
 
   return (
     <main
+      ref={screen}
       className="game-screen game-screen-stack with-table-backdrop doodle-relay-screen"
       data-drawing={isDrawingTurn ? 'true' : undefined}
       data-guessing={view === 'turn' && turn?.kind === 'guess' ? 'true' : undefined}

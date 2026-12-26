@@ -1,10 +1,42 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { drawDoodleRelayPrompt } from '../client/src/game-data/doodleRelayPrompts.js'
+import { guardDrawingEdges } from '../client/src/games/doodle-relay/drawingEdgeGuard.js'
 import { createRelayRound, finishRelayTurn, getRelayTurn } from '../client/src/games/doodle-relay/relayRound.js'
 
 const makePlayers = count => Array.from({ length: count }, (_, index) => ({ name: `Player ${index + 1}` }))
 const submit = (round, value) => finishRelayTurn({ ...round, view: 'turn' }, value)
+
+test('the drawing edge guard cancels edge touches and leaves controls and center touches alone', () => {
+  let listener
+  const screen = {
+    ownerDocument: { documentElement: { clientWidth: 390 } },
+    addEventListener(type, callback, options) {
+      assert.equal(type, 'touchstart')
+      assert.equal(options.passive, false)
+      listener = callback
+    },
+    removeEventListener(type, callback) {
+      assert.equal(type, 'touchstart')
+      assert.equal(callback, listener)
+      listener = null
+    },
+  }
+  const release = guardDrawingEdges(screen)
+  function touchAt(clientX, target = {}, cancelable = true) {
+    let prevented = false
+    listener({ changedTouches: [{ clientX }], cancelable, target, preventDefault() { prevented = true } })
+    return prevented
+  }
+
+  assert.equal(touchAt(3), true)
+  assert.equal(touchAt(388), true)
+  assert.equal(touchAt(195), false)
+  assert.equal(touchAt(3, { closest: selector => selector.includes('button') }), false)
+  assert.equal(touchAt(3, {}, false), false)
+  release()
+  assert.equal(listener, null)
+})
 
 test('Classic keeps one generated chain and alternates once through the table', () => {
   let round = createRelayRound(makePlayers(5), 'classic', 'quick')

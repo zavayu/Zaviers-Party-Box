@@ -410,6 +410,11 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
 }
 
 @media (max-width: 640px), (max-width: 1024px) and (max-height: 520px) {
+  body:has(.doodle-relay-screen[data-drawing='true']) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   .doodle-relay-screen[data-guessing='true'] {
     padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
     padding-inline: 0;
