@@ -118,6 +118,10 @@ const iconBounds = {
 }
 
 export function GameIcon({ kind, className }) {
+  if (kind === 'doodle-relay') {
+    return <span className={`${className} game-doodle-mark`} aria-hidden="true" />
+  }
+
   return (
     <svg className={className} viewBox={iconBounds[kind]} fill="none" fontFamily="Georgia, serif" fontWeight="700" textAnchor="middle" aria-hidden="true">
       {covers[kind]}
@@ -126,6 +130,10 @@ export function GameIcon({ kind, className }) {
 }
 
 export default function GameCover({ kind }) {
+  if (kind === 'doodle-relay') {
+    return <span className="game-cover game-doodle-mark" data-cover={kind} aria-hidden="true" />
+  }
+
   return (
     <span className="game-cover" data-cover={kind} aria-hidden="true">
       <svg viewBox="0 0 240 144" fill="none" fontFamily="Georgia, serif" fontWeight="700" textAnchor="middle">

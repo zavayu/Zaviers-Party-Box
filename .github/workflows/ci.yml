@@ -29,5 +29,5 @@ jobs:
         working-directory: client
       - name: Validate Imposter catalog
         run: node scripts/sync-imposter-catalog.mjs --check
-      - name: Test Word Hunt
-        run: node --test tests/wordHunt.test.mjs
+      - name: Test game rules
+        run: node --test tests/*.test.mjs

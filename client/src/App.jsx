@@ -3,6 +3,7 @@ import { Routes, Route, useNavigate } from 'react-router-dom'
 import ImposterGame from './games/ImposterGame'
 import OutlierGame from './games/OutlierGame'
 import ClueCrewGame from './games/ClueCrewGame'
+import DoodleRelayGame from './games/DoodleRelayGame'
 import WordleGame from './games/WordleGame'
 import WordHuntGame from './games/WordHuntGame'
 import OnlineImposterGame from './games/OnlineImposterGame'
@@ -29,6 +30,7 @@ function App() {
       <Route path="/play/imposter" element={<GameWrapper GameComponent={ImposterGame} />} />
       <Route path="/play/wrong-answer" element={<GameWrapper GameComponent={OutlierGame} />} />
       <Route path="/play/clue-crew" element={<GameWrapper GameComponent={ClueCrewGame} />} />
+      <Route path="/play/doodle-relay" element={<GameWrapper GameComponent={DoodleRelayGame} />} />
       <Route path="/play/wordle" element={<GameWrapper GameComponent={WordleGame} />} />
       <Route path="/play/word-hunt" element={<GameWrapper GameComponent={WordHuntGame} />} />
       <Route path="/online" element={<OnlineGameSelector />} />

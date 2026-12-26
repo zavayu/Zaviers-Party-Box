@@ -209,6 +209,36 @@ body, #root {
   background: #695545;
 }
 
+.game-cover.game-doodle-mark {
+  aspect-ratio: 5 / 3;
+  background: #38584d;
+}
+
+.game-doodle-mark {
+  position: relative;
+}
+
+.game-doodle-mark::before,
+.game-doodle-mark::after {
+  content: '';
+  position: absolute;
+}
+
+.game-doodle-mark::before {
+  inset: 22% 26%;
+  border-radius: 8px;
+  border: 2px solid #ebc77e;
+  background: linear-gradient(transparent 32%, #b0253333 32% 35%, transparent 35% 63%, #b0253333 63% 66%, transparent 66%), var(--card-paper);
+  transform: rotate(-10deg);
+}
+
+.game-doodle-mark::after {
+  inset: 40% 20% 45% 44%;
+  background: linear-gradient(90deg, var(--card-ink) 0 13%, #ebc77e 13% 78%, var(--card-red) 78%);
+  clip-path: polygon(0 50%, 23% 0, 100% 0, 100% 100%, 23% 100%);
+  transform: rotate(-36deg);
+}
+
 .game-cover svg {
   display: block;
   width: 100%;
