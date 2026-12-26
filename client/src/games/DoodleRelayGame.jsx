@@ -72,21 +72,23 @@ function GuessingTurn({ drawing, actionLabel, onSubmit }) {
   }
 
   return (
-    <form className="doodle-relay-turn" onSubmit={submitGuess}>
+    <form className="doodle-relay-turn doodle-relay-guess-turn" onSubmit={submitGuess}>
       <DrawingPreview drawing={drawing} label="Drawing from the previous turn" />
-      <label className="doodle-relay-guess">
-        Your guess
-        <input
-          type="text"
-          value={guess}
-          autoComplete="off"
-          maxLength={100}
-          onChange={event => setGuess(event.target.value)}
-        />
-      </label>
-      <button type="submit" className="imposter-action" disabled={!guess.trim()}>
-        {actionLabel}
-      </button>
+      <div className="doodle-relay-guess-controls">
+        <label className="doodle-relay-guess">
+          Your guess
+          <input
+            type="text"
+            value={guess}
+            autoComplete="off"
+            maxLength={100}
+            onChange={event => setGuess(event.target.value)}
+          />
+        </label>
+        <button type="submit" className="imposter-action" disabled={!guess.trim()}>
+          {actionLabel}
+        </button>
+      </div>
     </form>
   )
 }
@@ -200,6 +202,7 @@ export default function DoodleRelayGame({ onBack }) {
   const turn = getRelayTurn(round)
   const player = round.players[turn?.playerIndex]
   const labels = turnLabels[turn?.kind]
+  const isDrawingTurn = view === 'turn' && turn?.kind === 'drawing'
   const chain = round.chains[turn?.chainIndex]
   const previousEntry = chain?.entries.at(-1)
   const everyoneStarts = round.mode === 'everyone'
@@ -216,7 +219,12 @@ export default function DoodleRelayGame({ onBack }) {
   }
 
   return (
-    <main className="game-screen game-screen-stack with-table-backdrop doodle-relay-screen">
+    <main
+      className="game-screen game-screen-stack with-table-backdrop doodle-relay-screen"
+      data-drawing={isDrawingTurn ? 'true' : undefined}
+      data-guessing={view === 'turn' && turn?.kind === 'guess' ? 'true' : undefined}
+      onContextMenu={isDrawingTurn ? event => event.preventDefault() : undefined}
+    >
       <TableBackdrop />
       <div className="game-toolbar">
         <button type="button" className="page-back" onClick={() => setRound(null)}>← Setup</button>
@@ -248,7 +256,9 @@ export default function DoodleRelayGame({ onBack }) {
       )}
       {view === 'turn' && (
         <section className="game-panel doodle-relay-pane doodle-relay-play">
-          <h1 ref={heading} tabIndex={-1}>{labels.title}</h1>
+          <h1 className={isDrawingTurn ? 'doodle-relay-drawing-title' : undefined} ref={heading} tabIndex={-1}>
+            {labels.title}
+          </h1>
           {turn.kind === 'prompt' && (
             <StarterPromptTurn usedPrompts={round.chains.map(({ prompt }) => prompt)} onSubmit={submitTurn} />
           )}
@@ -256,6 +266,7 @@ export default function DoodleRelayGame({ onBack }) {
             <DrawingTurn
               prompt={'"' + (previousEntry?.value ?? chain.prompt) + '"'}
               endsAt={round.drawingEndsAt}
+              duration={drawingSeconds}
               actionLabel={actionLabel}
               onSubmit={submitTurn}
             />
