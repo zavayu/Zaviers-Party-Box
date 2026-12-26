@@ -57,6 +57,39 @@ test('Classic keeps one generated chain and alternates once through the table', 
   assert.notEqual(drawDoodleRelayPrompt([prompt]), prompt)
 })
 
+test('Doodle Duo swaps two players across four distinct prompts and reveals only at the end', () => {
+  let round = createRelayRound(makePlayers(4), 'duo', 'quick')
+  const prompts = round.chains.map(({ prompt }) => prompt)
+  assert.equal(round.players.length, 2)
+  assert.equal(prompts.length, 4)
+  assert.equal(new Set(prompts).size, 4)
+  assert.ok(prompts.every(Boolean))
+
+  const drawers = []
+  for (const [index, prompt] of prompts.entries()) {
+    const drawer = index % 2
+    assert.equal(round.view, 'handoff')
+    assert.deepEqual(getRelayTurn(round), { kind: 'drawing', playerIndex: drawer, chainIndex: index })
+    drawers.push(drawer)
+    round = submit(round, `Drawing ${index + 1}`)
+    assert.equal(round.view, 'handoff')
+    assert.deepEqual(getRelayTurn(round), { kind: 'guess', playerIndex: 1 - drawer, chainIndex: index })
+    round = submit(round, `Guess ${index + 1}`)
+    assert.deepEqual(round.chains[index], {
+      prompt,
+      entries: [
+        { kind: 'drawing', value: `Drawing ${index + 1}`, playerIndex: drawer },
+        { kind: 'guess', value: `Guess ${index + 1}`, playerIndex: 1 - drawer },
+      ],
+    })
+  }
+  assert.deepEqual(drawers, [0, 1, 0, 1])
+  assert.equal(round.view, 'ready')
+  assert.equal(getRelayTurn(round), null)
+  const replay = createRelayRound(round.players, 'duo', 'quick', prompts)
+  assert.ok(replay.chains.every(({ prompt }) => !prompts.includes(prompt)))
+})
+
 for (const length of ['quick', 'full']) {
   test(`Everyone Starts ${length} rotates each player's prompt and gives every player one turn per pass`, () => {
     for (let count = 4; count <= 10; count++) {

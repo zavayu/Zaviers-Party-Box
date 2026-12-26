@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { quickPasses } from './relayRound'
+import { duoPlayerCount, duoRoundCount, quickPasses } from './relayRound'
 
 function RelayChoices({ label, value, options, onChange }) {
   const name = useId()
@@ -26,6 +26,7 @@ export default function RelayOptions({ mode, length, playerCount, onModeChange, 
       <RelayChoices label="Game mode" value={mode} onChange={onModeChange} options={[
         { id: 'classic', title: 'Classic Relay', description: 'One chain for the table' },
         { id: 'everyone', title: 'Everyone Starts', description: 'One chain per player' },
+        { id: 'duo', title: 'Doodle Duo', description: `${duoPlayerCount} players · ${duoRoundCount} rounds` },
       ]} />
       {mode === 'everyone' && (
         <RelayChoices label="Relay length" value={length} onChange={onLengthChange} options={[

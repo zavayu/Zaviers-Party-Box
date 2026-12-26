@@ -1,24 +1,41 @@
 import { drawDoodleRelayPrompt } from '../../game-data/doodleRelayPrompts.js'
 
 export const quickPasses = 2
+export const duoPlayerCount = 2
+export const duoRoundCount = 4
 
-export function createRelayRound(players, mode, length, previousPrompt) {
-  const everyoneStarts = mode === 'everyone'
+export function createRelayRound(players, mode, length, previousPrompts = []) {
+  const isDuo = mode === 'duo'
+  const excluded = [...previousPrompts]
   return {
     mode,
     view: 'handoff',
-    players,
+    players: isDuo ? players.slice(0, duoPlayerCount) : players,
     step: 0,
     passCount: length === 'full' ? players.length - 1 : quickPasses,
-    chains: everyoneStarts
+    chains: mode === 'everyone'
       ? players.map(() => ({ prompt: null, entries: [] }))
-      : [{ prompt: drawDoodleRelayPrompt([previousPrompt]), entries: [] }],
+      : Array.from({ length: isDuo ? duoRoundCount : 1 }, () => {
+        const prompt = drawDoodleRelayPrompt(excluded)
+        excluded.push(prompt)
+        return { prompt, entries: [] }
+      }),
   }
 }
 
 export function getRelayTurn(round) {
   const { mode, players, step, passCount } = round
   const count = players.length
+  if (mode === 'duo') {
+    const chainIndex = Math.floor(step / 2)
+    if (chainIndex >= round.chains.length) return null
+    return {
+      chainIndex,
+      playerIndex: (chainIndex + step % 2) % duoPlayerCount,
+      kind: step % 2 === 0 ? 'drawing' : 'guess',
+    }
+  }
+
   if (mode === 'classic') {
     if (step >= count) return null
     return { playerIndex: step, chainIndex: 0, kind: step % 2 === 0 ? 'drawing' : 'guess' }
