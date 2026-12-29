@@ -57,42 +57,47 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
   max-width: 36rem;
 }
 
+.doodle-relay-setup {
+  --doodle-setup-gutter: clamp(10px, 3vw, 16px);
+  padding-block-start: var(--doodle-setup-gutter);
+}
+
 .doodle-relay-setup-tabs {
-  position: sticky;
-  z-index: 1;
-  top: env(safe-area-inset-top, 0px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-  padding: 6px 6px 0;
-  border-radius: 11px 11px 0 0;
-  background: var(--deck-blue);
+  gap: 4px;
+  margin-inline: var(--doodle-setup-gutter);
+  padding: 4px;
+  border: 1px solid #dcc597;
+  border-radius: 10px;
+  background: #f3e2bf;
 }
 
 .doodle-relay-setup-tabs button {
-  min-height: 48px;
+  min-height: 44px;
   padding: 6px 10px;
-  border: 1px solid #8593a7;
-  border-bottom: 0;
-  border-radius: 8px 8px 0 0;
-  color: var(--card-paper);
-  font: 700 1.13rem/1.15 Georgia, serif;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #604c31;
+  font: 700 1.05rem/1.15 Georgia, serif;
   cursor: pointer;
 }
 
 .doodle-relay-setup-tabs [aria-selected='true'] {
-  border-color: var(--card-paper);
-  background: var(--card-paper);
+  border-color: #c8b18a;
+  background: #fffaf0;
+  box-shadow: 0 1px #e3cba4;
   color: var(--card-red);
 }
 
-.doodle-relay-setup-tabs button:focus-visible {
-  outline: 2px solid #f2b959;
-  outline-offset: -4px;
+@media (hover: hover) {
+  .doodle-relay-setup-tabs [aria-selected='false']:hover {
+    background: var(--card-paper);
+  }
 }
 
 .doodle-relay-presets {
-  padding: clamp(10px, 3vw, 16px);
+  padding: var(--doodle-setup-gutter);
 }
 
 .doodle-relay-setup .doodle-relay-options {
@@ -169,7 +174,6 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
 .doodle-relay-preset:has(:focus-visible) {
   outline: 2px solid var(--deck-blue);
   outline-offset: 2px;
-  scroll-margin-block: 64px 88px;
 }
 
 @media (hover: hover) {
