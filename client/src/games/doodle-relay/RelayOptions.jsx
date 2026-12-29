@@ -1,39 +1,115 @@
-import { useId } from 'react'
-import { duoPlayerCount, duoRoundCount, quickPasses } from './relayRound'
+import { useId, useRef, useState } from 'react'
+import { relayModes } from './relayModes'
+import { quickPasses } from './relayRound'
 
-function RelayChoices({ label, value, options, onChange }) {
-  const name = useId()
+const setupTabs = [
+  { id: 'presets', title: 'Presets' },
+  { id: 'settings', title: 'Settings' },
+]
+
+export default function RelayOptions({ mode, length, playerCount, onModeChange, onLengthChange, children }) {
+  const idPrefix = useId()
+  const tabList = useRef(null)
+  const [activeTab, setActiveTab] = useState('presets')
+
+  function handleTabKey(event, index) {
+    const targetIndex = {
+      ArrowLeft: 1 - index,
+      ArrowRight: 1 - index,
+      Home: 0,
+      End: setupTabs.length - 1,
+    }[event.key]
+    if (targetIndex === undefined) return
+    event.preventDefault()
+    setActiveTab(setupTabs[targetIndex].id)
+    tabList.current.children[targetIndex].focus()
+  }
 
   return (
-    <fieldset className="doodle-relay-options">
-      <legend>{label}</legend>
-      <div className="doodle-relay-choices">
-        {options.map(({ id, title, description }) => (
-          <label key={id}>
-            <input type="radio" name={name} value={id} checked={value === id} onChange={() => onChange(id)} />
-            <span>{title}</span>
-            <small>{description}</small>
-          </label>
+    <div className="doodle-relay-setup">
+      <div className="doodle-relay-setup-tabs" role="tablist" aria-label="Doodle Relay setup" ref={tabList}>
+        {setupTabs.map(({ id, title }, index) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`${idPrefix}-${id}-tab`}
+            aria-selected={activeTab === id}
+            aria-controls={`${idPrefix}-${id}`}
+            tabIndex={activeTab === id ? 0 : -1}
+            onClick={() => setActiveTab(id)}
+            onKeyDown={event => handleTabKey(event, index)}
+          >
+            {title}
+          </button>
         ))}
       </div>
-    </fieldset>
-  )
-}
 
-export default function RelayOptions({ mode, length, playerCount, onModeChange, onLengthChange }) {
-  return (
-    <div className="doodle-relay-mode-picker">
-      <RelayChoices label="Game mode" value={mode} onChange={onModeChange} options={[
-        { id: 'classic', title: 'Classic Relay', description: 'One chain for the table' },
-        { id: 'everyone', title: 'Everyone Starts', description: 'One chain per player' },
-        { id: 'duo', title: 'Doodle Duo', description: `${duoPlayerCount} players · ${duoRoundCount} rounds` },
-      ]} />
-      {mode === 'everyone' && (
-        <RelayChoices label="Relay length" value={length} onChange={onLengthChange} options={[
-          { id: 'quick', title: 'Quick', description: `${quickPasses} passes` },
-          { id: 'full', title: 'Full Table', description: `${playerCount - 1} passes` },
-        ]} />
-      )}
+      <div
+        className="doodle-relay-presets"
+        role="tabpanel"
+        id={`${idPrefix}-presets`}
+        aria-labelledby={`${idPrefix}-presets-tab`}
+        hidden={activeTab !== 'presets'}
+      >
+        <fieldset className="doodle-relay-options">
+          <legend className="sr-only">Choose a mode</legend>
+          <div className="doodle-relay-preset-list">
+            {Object.entries(relayModes).map(([id, { title, description, minPlayers }]) => (
+              <label key={id} className="doodle-relay-preset">
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name={`${idPrefix}-mode`}
+                  value={id}
+                  checked={mode === id}
+                  aria-labelledby={`${idPrefix}-${id}-title`}
+                  aria-describedby={`${idPrefix}-${id}-description`}
+                  onChange={() => onModeChange(id)}
+                />
+                <span className="doodle-relay-preset-art" aria-hidden="true">
+                  <img src={new URL(`./art/${id}.webp`, import.meta.url).href} width="320" height="200" alt="" />
+                </span>
+                <span className="doodle-relay-preset-copy">
+                  <span className="doodle-relay-preset-title" id={`${idPrefix}-${id}-title`}>{title}</span>
+                  <span className="doodle-relay-preset-description" id={`${idPrefix}-${id}-description`}>
+                    {description}{minPlayers && ` For ${minPlayers}+ players.`}
+                  </span>
+                </span>
+                <span className="doodle-relay-preset-check" aria-hidden="true">✓</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+
+      <div
+        className="doodle-relay-settings"
+        role="tabpanel"
+        id={`${idPrefix}-settings`}
+        aria-labelledby={`${idPrefix}-settings-tab`}
+        hidden={activeTab !== 'settings'}
+      >
+        <h2>{relayModes[mode].title}</h2>
+        {children}
+        {mode === 'everyone' && (
+          <fieldset className="doodle-relay-options doodle-relay-length-setting">
+            <legend>Relay length</legend>
+            <div className="doodle-relay-choices">
+              {[
+                { id: 'quick', title: 'Quick', passes: quickPasses },
+                { id: 'full', title: 'Full Table', passes: playerCount - 1 },
+              ].map(({ id, title, passes }) => (
+                <label key={id}>
+                  <input type="radio" name={`${idPrefix}-length`} value={id} checked={length === id} onChange={() => onLengthChange(id)} />
+                  <span>{title}</span>
+                  <small>{passes} {passes === 1 ? 'pass' : 'passes'}</small>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+      </div>
     </div>
   )
 }

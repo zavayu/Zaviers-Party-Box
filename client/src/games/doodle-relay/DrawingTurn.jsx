@@ -60,7 +60,7 @@ function secondsUntil(endsAt) {
   return Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
 }
 
-export default function DrawingTurn({ prompt, endsAt, duration, actionLabel, onSubmit }) {
+export default function DrawingTurn({ prompt, part, seam, endsAt, duration, actionLabel, onSubmit }) {
   const canvasRef = useRef(null)
   const layout = useRef(null)
   const strokes = useRef([])
@@ -179,19 +179,26 @@ export default function DrawingTurn({ prompt, endsAt, duration, actionLabel, onS
           <span className="sr-only">{seconds} seconds remaining</span>
         </span>
       </div>
-      <div className="doodle-relay-paper doodle-relay-drawing-paper">
-        <canvas
-          ref={canvasRef}
-          className="doodle-relay-canvas"
-          width="900"
-          height="1125"
-          aria-label="Drawing canvas"
-          onPointerDown={startStroke}
-          onPointerMove={extendStroke}
-          onPointerUp={endStroke}
-          onPointerCancel={endStroke}
-          onLostPointerCapture={endStroke}
-        />
+      <div className={part ? 'doodle-relay-segment-stage' : 'doodle-relay-canvas-stage'}>
+        <div className="doodle-relay-paper doodle-relay-drawing-paper">
+          {seam && (
+            <div className="doodle-relay-seam">
+              <img src={seam} alt="Joining edge of the previous drawing" />
+            </div>
+          )}
+          <canvas
+            ref={canvasRef}
+            className="doodle-relay-canvas"
+            width="900"
+            height={part ? 450 : 1125}
+            aria-label="Drawing canvas"
+            onPointerDown={startStroke}
+            onPointerMove={extendStroke}
+            onPointerUp={endStroke}
+            onPointerCancel={endStroke}
+            onLostPointerCapture={endStroke}
+          />
+        </div>
       </div>
       <DrawingTools
         pencil={pencil}

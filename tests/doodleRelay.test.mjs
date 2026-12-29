@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { drawDoodleRelayPrompt } from '../client/src/game-data/doodleRelayPrompts.js'
 import { guardDrawingEdges } from '../client/src/games/doodle-relay/drawingEdgeGuard.js'
-import { createRelayRound, finishRelayTurn, getRelayTurn } from '../client/src/games/doodle-relay/relayRound.js'
+import { createRelayRound, finishRelayTurn, getRelayDrawingSeconds, getRelayTurn } from '../client/src/games/doodle-relay/relayRound.js'
 
 const makePlayers = count => Array.from({ length: count }, (_, index) => ({ name: `Player ${index + 1}` }))
 const submit = (round, value) => finishRelayTurn({ ...round, view: 'turn' }, value)
@@ -126,3 +126,59 @@ for (const length of ['quick', 'full']) {
     }
   })
 }
+
+test('Knock-Off passes one drawing through the table with a shrinking timer', () => {
+  let round = createRelayRound(makePlayers(10), 'knockoff', 'quick')
+  const durations = []
+  for (let index = 0; index < 10; index++) {
+    const kind = index === 0 ? 'drawing' : 'redraw'
+    assert.deepEqual(getRelayTurn(round), { playerIndex: index, chainIndex: 0, kind })
+    durations.push(getRelayDrawingSeconds(round, 45))
+    assert.equal(finishRelayTurn({ ...round, view: 'preview' }, 'Too soon').step, index)
+    round = submit(round, `Drawing ${index}`)
+  }
+  assert.deepEqual(durations, [45, 36, 29, 23, 18, 15, 12, 10, 10, 10])
+  assert.equal(round.view, 'ready')
+  assert.equal(round.chains[0].prompt, null)
+  assert.equal(round.chains[0].entries.length, 10)
+})
+
+test('Icebreaker uses one question and gives every player an answer turn', () => {
+  for (const count of [2, 6, 10]) {
+    let round = createRelayRound(makePlayers(count), 'icebreaker', 'quick')
+    assert.deepEqual(getRelayTurn(round), { playerIndex: 0, chainIndex: 0, kind: 'prompt' })
+    round = submit(round, 'What should a penguin pack for vacation?')
+    for (let step = 1; step <= count; step++) {
+      assert.deepEqual(getRelayTurn(round), { playerIndex: step % count, chainIndex: 0, kind: 'drawing' })
+      round = submit(round, `Answer ${step}`)
+    }
+    assert.equal(round.view, 'ready')
+    assert.equal(round.chains[0].prompt, 'What should a penguin pack for vacation?')
+    assert.equal(round.chains[0].entries.length, count)
+  }
+})
+
+test('Exquisite Corpse assigns three parts and preserves a blank segment on timeout', () => {
+  let round = createRelayRound(makePlayers(3), 'exquisite', 'quick')
+  for (const [index, part] of ['Head', 'Body', 'Feet'].entries()) {
+    assert.deepEqual(getRelayTurn(round), { playerIndex: index, chainIndex: 0, kind: 'drawing', part })
+    round = submit(round, part === 'Body' ? null : part)
+  }
+  assert.equal(round.view, 'ready')
+  assert.deepEqual(round.chains[0].entries.map(entry => entry.value), ['Head', null, 'Feet'])
+})
+
+test('Sandwich keeps its opening prompt and ends with a guess after the redraws', () => {
+  for (const count of [4, 10]) {
+    let round = createRelayRound(makePlayers(count), 'sandwich', 'quick')
+    const kinds = ['prompt', 'drawing', ...Array(count - 3).fill('redraw'), 'guess']
+    for (const [index, kind] of kinds.entries()) {
+      assert.deepEqual(getRelayTurn(round), { playerIndex: index, chainIndex: 0, kind })
+      assert.equal(getRelayDrawingSeconds(round, 45), 45)
+      round = submit(round, kind)
+    }
+    assert.equal(round.view, 'ready')
+    assert.equal(round.chains[0].prompt, 'prompt')
+    assert.deepEqual(round.chains[0].entries.map(entry => entry.kind), kinds.slice(1))
+  }
+})
