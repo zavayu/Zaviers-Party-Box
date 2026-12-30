@@ -337,7 +337,7 @@ test('Word Chain broadcasts live drafts, keeps invalid submissions private and s
   host.send({ type: 'createRoom', gameType: 'word-chain', playerName: 'Host' })
   const { roomState: room, playerId: hostId } = await host.waitFor(message => message.type === 'roomCreated')
   const guest = await openClient(t, url)
-  guest.send({ type: 'joinRoom', expectedGameType: 'word-chain', roomCode: room.code, playerName: 'Guest' })
+  guest.send({ type: 'joinRoom', expectedGameType: 'word-chain', roomCode: room.code, playerName: 'Guest', wordChainDraftEvents: true })
   const { playerId: guestId } = await guest.waitFor(message => message.type === 'roomJoined')
   host.send({ type: 'startGame' })
   const opening = await guest.state(state => state.gamePhase === 'playing')
@@ -348,8 +348,12 @@ test('Word Chain broadcasts live drafts, keeps invalid submissions private and s
   assert.equal(turn.draft, letter)
 
   const draft = `${letter}xyz`
+  await host.state(state => state.gameState.turn === turn.turn)
+  const hostBeforeDraft = host.count()
   host.send({ type: 'wordChainDraft', word: draft, roundNumber: 1, turn: turn.turn })
-  await guest.state(state => state.gameState.draft === draft)
+  const frame = await guest.waitFor(message => message.type === 'wordChainDraftUpdate' && message.draft === draft)
+  assert.deepEqual(frame, { type: 'wordChainDraftUpdate', roomCode: room.code, roundNumber: 1, turn: turn.turn, draft })
+  assert.equal(host.count(), hostBeforeDraft)
   const late = await openClient(t, url)
   late.send({ type: 'joinRoom', expectedGameType: 'word-chain', roomCode: room.code, playerName: 'Late' })
   const spectator = await late.waitFor(message => message.type === 'roomJoined')
@@ -361,7 +365,8 @@ test('Word Chain broadcasts live drafts, keeps invalid submissions private and s
   assert.equal(invalid.success, false)
   host.send({ type: 'wordChainDraft', word: '', roundNumber: 1, turn: turn.turn })
   host.send({ type: 'wordChainDraft', word: letter, roundNumber: 1, turn: turn.turn })
-  await guest.state(state => state.gameState.draft === letter, previous)
+  await guest.waitFor(message => message.type === 'wordChainDraftUpdate' && message.draft === letter, previous)
+  await late.state(state => state.gameState.draft === letter)
   assert.equal(guest.count(), previous + 1)
 
   host.send({ type: 'leaveRoom' })

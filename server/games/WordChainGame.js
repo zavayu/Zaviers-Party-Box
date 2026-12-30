@@ -154,7 +154,7 @@ export class WordChainGame extends BaseGame {
       const draft = message.word.slice(0, wordChainWordLimit).toLowerCase()
       if (!draft.startsWith(this.prefix) || !englishWord.test(draft) || draft === this.draft) return { success: true, broadcast: false }
       this.draft = draft
-      return { success: true }
+      return { success: true, draft }
     }
     if (!isCurrent) return { success: false, error: 'That turn has ended.' }
 

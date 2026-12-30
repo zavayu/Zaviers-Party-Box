@@ -23,6 +23,7 @@ function readProfile() {
 
 export function useOnlineGame(gameType) {
   const { roomCode: codeParam } = useParams()
+  const wordChainDraftEvents = gameType === 'word-chain'
   const urlRoomCode = codeParam?.trim().toUpperCase() ?? ''
   const sessionKey = `partybox-room-session-${gameType}`
   const [room, setRoom] = useState(null)
@@ -80,7 +81,7 @@ export function useOnlineGame(gameType) {
         const saved = sessionRef.current ?? readSession(sessionKey)
         if (saved && (!urlRoomCode || saved.code === urlRoomCode)) {
           setIsRestoring(true)
-          sendMessage({ type: 'reconnectToRoom', roomCode: saved.code, reconnectToken: saved.reconnectToken, expectedGameType: gameType })
+          sendMessage({ type: 'reconnectToRoom', roomCode: saved.code, reconnectToken: saved.reconnectToken, expectedGameType: gameType, wordChainDraftEvents })
         } else {
           setIsRestoring(false)
         }
@@ -89,6 +90,14 @@ export function useOnlineGame(gameType) {
       onMessage('roomJoined', acceptRoom),
       onMessage('reconnected', acceptRoom),
       onMessage('gameStateUpdate', ({ roomState }) => applyRoom(roomState)),
+      onMessage('wordChainDraftUpdate', ({ roomCode, roundNumber, turn, draft }) => {
+        setRoom(current => {
+          if (current?.code !== roomCode || current.gameType !== 'word-chain' || current.gamePhase !== 'playing') return current
+          const { gameState } = current
+          if (gameState.roundNumber !== roundNumber || gameState.turn !== turn || gameState.draft === draft) return current
+          return { ...current, gameState: { ...gameState, draft } }
+        })
+      }),
       onMessage('error', ({ message, code }) => {
         finishEntering()
         if (code === 'sessionExpired') {
@@ -109,7 +118,7 @@ export function useOnlineGame(gameType) {
       removeHandlers.forEach(remove => remove())
       disconnect()
     }
-  }, [connect, disconnect, gameType, onMessage, sendMessage, sessionKey, urlRoomCode])
+  }, [connect, disconnect, gameType, onMessage, sendMessage, sessionKey, urlRoomCode, wordChainDraftEvents])
 
   const connectionStatus = socketStatus === 'connected' && isRestoring ? 'reconnecting' : socketStatus
   const isConnected = connectionStatus === 'connected'
@@ -120,7 +129,7 @@ export function useOnlineGame(gameType) {
   function enterRoom({ mode, code, name, icon }) {
     if (!isConnected || enteringRef.current) return
     setRoomError(null)
-    const player = { playerName: name, playerIcon: icon }
+    const player = { playerName: name, playerIcon: icon, wordChainDraftEvents }
     const message = mode === 'create'
       ? { type: 'createRoom', gameType, ...player }
       : { type: 'joinRoom', roomCode: code, expectedGameType: gameType, ...player }

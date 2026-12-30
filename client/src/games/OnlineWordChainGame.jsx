@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { memo, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { wordChainLives, wordChainWordLimit } from '../../../shared/wordChainRules.mjs'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import OnlineRoundRoom from '../components/online/OnlineRoundRoom'
@@ -15,11 +15,10 @@ function LifeMarkers({ lives }) {
   )
 }
 
-function ChainSeats({ game }) {
-  const { lives, activePlayerId, nextPlayerId, winnerId, feedback, roundNumber } = game.gameState
+const ChainSeats = memo(function ChainSeats({ roundPlayers, viewerId, lives, activePlayerId, nextPlayerId, winnerId, feedback, roundNumber }) {
   return (
     <ul className="chain-seats" role="list" aria-label="Players in turn order">
-      {game.roundPlayers.map(player => {
+      {roundPlayers.map(player => {
         const current = player.id === activePlayerId
         const remaining = lives[player.id]
         let status = ''
@@ -30,7 +29,7 @@ function ChainSeats({ game }) {
         return (
           <li key={player.id} data-current={current} data-out={remaining === 0} aria-current={current ? 'true' : undefined}>
             <ImposterPlayerIcon icon={player.icon} showPlaceholder />
-            <span className="chain-seat-name">{player.name}{player.id === game.playerId && ' (you)'}</span>
+            <span className="chain-seat-name">{player.name}{player.id === viewerId && ' (you)'}</span>
             <LifeMarkers lives={remaining} />
             {feedback?.playerId === player.id && (
               <span key={`${roundNumber}-${feedback.turn}`} className="chain-seat-pulse" data-outcome={feedback.kind} aria-hidden="true" />
@@ -41,7 +40,7 @@ function ChainSeats({ game }) {
       })}
     </ul>
   )
-}
+})
 
 const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
 
@@ -70,25 +69,47 @@ function ChainKeyboard({ disabled, canDelete, onLetter, onDelete, onSubmit }) {
   )
 }
 
+const ChainClock = memo(function ChainClock({ deadline, duration, icon }) {
+  const [now, setNow] = useState(() => Date.now())
+  const remaining = Math.max(0, Math.min(duration, deadline - now))
+  const seconds = Math.ceil(remaining / 1000)
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 80)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="chain-clock" data-urgent={remaining <= 5000} style={{ '--chain-progress': `${100 * remaining / duration}%` }}>
+      <ImposterPlayerIcon icon={icon} showPlaceholder />
+      <span className="chain-seconds" role="timer" aria-label={`${seconds} seconds remaining`}>{seconds}s</span>
+    </div>
+  )
+})
+
 function ChainTurn({ game }) {
   const { gameState: state, onMessage, receivedAt, sendMessage } = game
   const { activePlayerId, duration, options, prefix, roundNumber, timeRemainingMs, turn } = state
   const sharedDraft = state.draft.startsWith(prefix) ? state.draft : prefix
   const [word, setWord] = useState(sharedDraft)
   const [error, setError] = useState(null)
-  const [now, setNow] = useState(() => Date.now())
+  const [expiredDeadline, setExpiredDeadline] = useState(null)
+  const latestWord = useRef(sharedDraft)
+  const draftFrame = useRef(null)
   const request = useRef({ count: 0, id: null })
   const activePlayer = game.roundPlayers.find(player => player.id === activePlayerId)
   const myTurn = activePlayerId === game.playerId
   const choosing = options.length > 0
-  const remaining = Math.max(0, Math.min(duration, receivedAt + timeRemainingMs - now))
-  const disabled = !myTurn || !game.isConnected || remaining === 0
+  const deadline = receivedAt + timeRemainingMs
+  const disabled = !myTurn || !game.isConnected || expiredDeadline === deadline
   const keyboardDisabled = disabled || choosing
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 80)
-    return () => clearInterval(timer)
-  }, [])
+    const timer = setTimeout(() => setExpiredDeadline(deadline), Math.max(0, deadline - Date.now()))
+    return () => clearTimeout(timer)
+  }, [deadline])
+
+  useEffect(() => () => cancelAnimationFrame(draftFrame.current), [])
 
   useEffect(() => onMessage('actionResult', result => {
     if (result.requestId === request.current.id) {
@@ -102,21 +123,41 @@ function ChainTurn({ game }) {
   }, [game.isConnected])
 
   function act(type, payload) {
-    if (disabled || request.current.id) return
+    if (disabled || Date.now() >= deadline || request.current.id) return
     const requestId = `chain-${roundNumber}-${turn}-${++request.current.count}`
     setError(null)
     if (sendMessage({ type, ...payload, roundNumber, turn, requestId })) request.current.id = requestId
   }
 
+  function sendDraft() {
+    draftFrame.current = null
+    sendMessage({ type: 'wordChainDraft', word: latestWord.current, roundNumber, turn })
+  }
+
   function updateDraft(next) {
-    if (keyboardDisabled || next === word || !next.startsWith(prefix) || next.length > wordChainWordLimit) return
+    if (keyboardDisabled || Date.now() >= deadline || next === latestWord.current
+      || !next.startsWith(prefix) || next.length > wordChainWordLimit) return
+    latestWord.current = next
     setWord(next)
     setError(null)
-    sendMessage({ type: 'wordChainDraft', word: next, roundNumber, turn })
+    if (draftFrame.current === null) draftFrame.current = requestAnimationFrame(sendDraft)
+  }
+
+  function addLetter(letter) {
+    updateDraft(latestWord.current + letter.toLowerCase())
+  }
+
+  function deleteLetter() {
+    updateDraft(latestWord.current.slice(0, -1))
   }
 
   function submit() {
-    if (!keyboardDisabled && word) act('submitWordChainWord', { word })
+    if (keyboardDisabled || Date.now() >= deadline || !latestWord.current || request.current.id) return
+    if (draftFrame.current !== null) {
+      cancelAnimationFrame(draftFrame.current)
+      sendDraft()
+    }
+    act('submitWordChainWord', { word: latestWord.current })
   }
 
   const handleKey = useEffectEvent(event => {
@@ -128,9 +169,9 @@ function ChainTurn({ game }) {
       submit()
     } else if (event.key === 'Backspace') {
       event.preventDefault()
-      updateDraft(word.slice(0, -1))
+      deleteLetter()
     } else if (/^[a-z]$/i.test(event.key)) {
-      updateDraft(word + event.key.toLowerCase())
+      addLetter(event.key)
     }
   })
 
@@ -166,10 +207,7 @@ function ChainTurn({ game }) {
             {draft === prefix && <span className="chain-draft-empty" aria-hidden="true">…</span>}
           </div>
         )}
-        <div className="chain-clock" data-urgent={remaining <= 5000} style={{ '--chain-progress': `${100 * remaining / duration}%` }}>
-          <ImposterPlayerIcon icon={activePlayer.icon} showPlaceholder />
-          <span className="chain-seconds" role="timer" aria-label={`${Math.ceil(remaining / 1000)} seconds remaining`}>{Math.ceil(remaining / 1000)}s</span>
-        </div>
+        <ChainClock deadline={deadline} duration={duration} icon={activePlayer.icon} />
       </div>
       <p className="chain-instruction" role="status">
         {choosing ? (myTurn ? 'Pick a starting letter before the clock picks for you.' : 'Choosing a starting letter.')
@@ -181,8 +219,8 @@ function ChainTurn({ game }) {
         <ChainKeyboard
           disabled={keyboardDisabled}
           canDelete={word.length > prefix.length}
-          onLetter={letter => updateDraft(word + letter.toLowerCase())}
-          onDelete={() => updateDraft(word.slice(0, -1))}
+          onLetter={addLetter}
+          onDelete={deleteLetter}
           onSubmit={submit}
         />
       </div>
@@ -203,7 +241,7 @@ function ChainResults({ game }) {
 
 export default function OnlineWordChainGame() {
   const game = useOnlineGame('word-chain')
-  const { feedback, roundNumber } = game.gameState
+  const { lives, activePlayerId, nextPlayerId, winnerId, feedback, roundNumber } = game.gameState
 
   return (
     <OnlineRoundRoom game={game} gameType="word-chain" gameTitle="Word Chain" gameIcon="word-chain" canWatchRound canWatchResults
@@ -214,7 +252,9 @@ export default function OnlineWordChainGame() {
         {game.gamePhase === 'results' ? <ChainResults game={game} /> : (
           <ChainTurn key={`${game.gameState.roundNumber}-${game.gameState.turn}`} game={game} />
         )}
-        <ChainSeats game={game} />
+        <ChainSeats roundPlayers={game.roundPlayers} viewerId={game.playerId}
+          {...{ lives, activePlayerId, nextPlayerId, winnerId, feedback, roundNumber }}
+        />
         {feedback && (
           <span key={`${roundNumber}-${feedback.turn}`} className="chain-board-pulse" data-outcome={feedback.kind} aria-hidden="true" />
         )}

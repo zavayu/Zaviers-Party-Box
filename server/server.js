@@ -31,12 +31,15 @@ function sendMessage(connectionId, message) {
   ws.send(JSON.stringify(message))
 }
 
-function publishRoom(roomCode, excludePlayerId) {
+function publishRoom(roomCode, excludePlayerId, draftUpdate) {
   const room = rooms.get(roomCode)
   if (!room) return
   for (const player of room.connectedPlayers()) {
     if (player.id !== excludePlayerId) {
-      sendMessage(player.connectionId, { type: 'gameStateUpdate', roomState: room.getRoomState(player.id) })
+      const message = draftUpdate && clients.get(player.connectionId)?.wordChainDraftEvents
+        ? draftUpdate
+        : { type: 'gameStateUpdate', roomState: room.getRoomState(player.id) }
+      sendMessage(player.connectionId, message)
     }
   }
 }

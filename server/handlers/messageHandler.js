@@ -65,6 +65,7 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
     const { playerId } = client
     if (['createRoom', 'joinRoom', 'reconnectToRoom'].includes(message.type)) {
       if (client.roomCode) return error('Leave your current room first.')
+      client.wordChainDraftEvents = message.wordChainDraftEvents === true
       if (message.type === 'reconnectToRoom') {
         const room = rooms.get(message.roomCode)
         const match = room?.gameType === message.expectedGameType && room.reconnectPlayer(connectionId, message.reconnectToken)
@@ -165,7 +166,7 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
       }
       default: {
         const canShowAlbum = room.gameType === 'doodle-relay' && message.type === 'showRelayAlbum' && room.isHost(playerId)
-        const { broadcast = true, ...result } = room.roundPlayers.has(playerId) || canShowAlbum
+        const { broadcast = true, draft, ...result } = room.roundPlayers.has(playerId) || canShowAlbum
           ? room.gameInstance.handleGameMessage(playerId, message)
           : { success: false, error: 'You will join the next round.' }
         if (typeof message.requestId === 'string') {
@@ -173,7 +174,15 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
         } else if (!result.success) {
           error(result.error)
         }
-        if (result.success && broadcast) publishRoom(room.code)
+        if (result.success && broadcast) {
+          if (draft !== undefined) {
+            publishRoom(room.code, playerId, {
+              type: 'wordChainDraftUpdate', roomCode: room.code, roundNumber: message.roundNumber, turn: message.turn, draft,
+            })
+          } else {
+            publishRoom(room.code)
+          }
+        }
       }
     }
   }
