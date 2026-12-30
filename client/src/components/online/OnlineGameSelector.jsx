@@ -20,7 +20,7 @@ const games = [
     title: 'Doodle Relay',
     cover: 'doodle-relay',
     description: 'Pass drawings and guesses around an online room.',
-    detail: '2–10 players, depending on preset',
+    detail: '2–10 players',
   },
   {
     to: '/online/wordle',

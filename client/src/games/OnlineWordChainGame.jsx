@@ -1,4 +1,4 @@
-import { memo, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { wordChainLives, wordChainWordLimit } from '../../../shared/wordChainRules.mjs'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import OnlineRoundRoom from '../components/online/OnlineRoundRoom'
@@ -44,22 +44,83 @@ const ChainSeats = memo(function ChainSeats({ roundPlayers, viewerId, lives, act
 
 const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
 
+function press(action) {
+  return event => {
+    if (event.type === 'pointerdown' || event.detail === 0) action()
+  }
+}
+
+const HOLD_DELAY_MS = 400
+const REPEAT_MS = 60
+
 function ChainKeyboard({ disabled, canDelete, onLetter, onDelete, onSubmit }) {
+  const deleteRef = useRef(null)
+  const holds = useRef(new Map())
+
+  const stopHold = useCallback(pointerId => {
+    const hold = holds.current.get(pointerId)
+    if (!hold) return
+    clearTimeout(hold.delay)
+    clearInterval(hold.repeat)
+    holds.current.delete(pointerId)
+  }, [])
+
+  const stopAllHolds = useCallback(() => {
+    for (const pointerId of [...holds.current.keys()]) stopHold(pointerId)
+  }, [stopHold])
+
+  useEffect(() => {
+    deleteRef.current = onDelete
+  })
+
+  useEffect(() => {
+    const release = event => stopHold(event.pointerId)
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    return () => {
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+      stopAllHolds()
+    }
+  }, [stopHold, stopAllHolds])
+
+  useEffect(() => {
+    if (disabled || !canDelete) stopAllHolds()
+  }, [disabled, canDelete, stopAllHolds])
+
+  const startHold = useCallback(pointerId => {
+    const delay = setTimeout(() => {
+      const repeat = setInterval(() => deleteRef.current?.(), REPEAT_MS)
+      holds.current.set(pointerId, { delay: null, repeat })
+    }, HOLD_DELAY_MS)
+    holds.current.set(pointerId, { delay, repeat: null })
+  }, [])
+
+  function deletePress(event) {
+    press(onDelete)(event)
+    if (event.type === 'pointerdown') startHold(event.pointerId)
+  }
+
   return (
     <fieldset className="chain-keyboard" disabled={disabled}>
       <legend className="sr-only">Word Chain keyboard</legend>
       {keyRows.map((row, index) => (
         <div key={row} className="chain-key-row">
           {index === 2 && (
-            <button type="button" className="chain-key-action chain-key-play" onClick={onSubmit}>
+            <button type="button" className="chain-key-action chain-key-play"
+              onPointerDown={press(onSubmit)} onClick={press(onSubmit)}>
               Play
             </button>
           )}
           {[...row].map(letter => (
-            <button type="button" key={letter} onClick={() => onLetter(letter)}>{letter}</button>
+            <button type="button" key={letter}
+              onPointerDown={press(() => onLetter(letter))} onClick={press(() => onLetter(letter))}>
+              {letter}
+            </button>
           ))}
           {index === 2 && (
-            <button type="button" className="chain-key-action" aria-label="Delete letter" onClick={onDelete} disabled={!canDelete}>
+            <button type="button" className="chain-key-action" aria-label="Delete letter"
+              onPointerDown={deletePress} onClick={press(onDelete)} disabled={!canDelete}>
               ⌫
             </button>
           )}
