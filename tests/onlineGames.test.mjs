@@ -267,6 +267,7 @@ test('Word Chain gets harder after a full rotation and shortens only the unplaya
   const startingDuration = state().duration
   assert.equal(submit(first, 'aplzzz').success, false)
   assert.equal(submit(first, 'Apple').success, true)
+  assert.deepEqual(state().feedback, { kind: 'accepted', playerId: first, turn: state().turn - 1 })
   assert.equal(act(first, 'wordChainDraft', { word: 'stale' }, state().turn - 1).broadcast, false)
   assert.equal(state().prefix, 'e')
   assert.equal(state().duration, startingDuration)
@@ -304,6 +305,7 @@ test('Word Chain auto-picks, resets on a timeout, retains used words and ends on
 
   tick()
   assert.equal(state().prefix, 'a')
+  assert.equal(state().feedback, undefined)
   assert.equal(state().lives[first], 3)
   assert.equal(submit(first, 'apple').success, true)
   assert.equal(submit(second, 'era').success, true)
@@ -311,11 +313,13 @@ test('Word Chain auto-picks, resets on a timeout, retains used words and ends on
 
   tick()
   assert.equal(state().lives[first], 2)
+  assert.deepEqual(state().feedback, { kind: 'timeout', playerId: first, turn: state().turn - 1 })
   assert.equal(state().targetLength, 1)
   assert.equal(state().activePlayerId, first)
   assert.equal(state().options.length, 3)
   tick()
   assert.match(submit(first, 'APPLE').error, /already been played/)
+  assert.equal(state().feedback, undefined)
   assert.equal(state().lastWord, 'era')
 
   tick()

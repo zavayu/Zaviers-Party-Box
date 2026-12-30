@@ -37,6 +37,7 @@ export class WordChainGame extends BaseGame {
     this.used = new Set()
     this.lastWord = null
     this.notice = null
+    this.feedback = null
     this.winnerId = null
     this.resetDifficulty()
   }
@@ -111,6 +112,10 @@ export class WordChainGame extends BaseGame {
     return true
   }
 
+  recordFeedback(kind, playerId) {
+    this.feedback = { kind, playerId, turn: this.turn, occurredAt: Date.now() }
+  }
+
   expireTurn() {
     const id = this.activePlayerId
     if (this.options.length) {
@@ -121,6 +126,7 @@ export class WordChainGame extends BaseGame {
     const lives = this.lives.get(id) - 1
     this.lives.set(id, lives)
     this.notice = { kind: 'timeout', playerId: id }
+    this.recordFeedback('timeout', id)
     if (this.finishIfLast()) return
     this.resetDifficulty()
     this.offerLetters(lives > 0 ? id : this.nextPlayer(id))
@@ -170,6 +176,7 @@ export class WordChainGame extends BaseGame {
 
     this.used.add(word)
     this.lastWord = word
+    this.recordFeedback('accepted', id)
     this.notice = null
     this.rotationPending.delete(id)
     this.advanceRotationIfReady()
@@ -191,6 +198,10 @@ export class WordChainGame extends BaseGame {
     const state = {
       roundNumber: this.roundNumber, lives: Object.fromEntries(this.lives),
       lastWord: this.lastWord, notice: this.notice,
+    }
+    if (this.feedback && Date.now() - this.feedback.occurredAt < 1000) {
+      const { kind, playerId, turn } = this.feedback
+      state.feedback = { kind, playerId, turn }
     }
     if (this.room.gamePhase === 'results') return { ...state, winnerId: this.winnerId }
     return {

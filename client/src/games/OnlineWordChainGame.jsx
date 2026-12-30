@@ -16,7 +16,7 @@ function LifeMarkers({ lives }) {
 }
 
 function ChainSeats({ game }) {
-  const { lives, activePlayerId, nextPlayerId, winnerId } = game.gameState
+  const { lives, activePlayerId, nextPlayerId, winnerId, feedback, roundNumber } = game.gameState
   return (
     <ul className="chain-seats" role="list" aria-label="Players in turn order">
       {game.roundPlayers.map(player => {
@@ -32,6 +32,9 @@ function ChainSeats({ game }) {
             <ImposterPlayerIcon icon={player.icon} showPlaceholder />
             <span className="chain-seat-name">{player.name}{player.id === game.playerId && ' (you)'}</span>
             <LifeMarkers lives={remaining} />
+            {feedback?.playerId === player.id && (
+              <span key={`${roundNumber}-${feedback.turn}`} className="chain-seat-pulse" data-outcome={feedback.kind} aria-hidden="true" />
+            )}
             <small>{[status, !player.isConnected && 'Offline'].filter(Boolean).join(' · ')}</small>
           </li>
         )
@@ -72,7 +75,7 @@ function ChainTurn({ game }) {
   const { activePlayerId, duration, options, prefix, roundNumber, timeRemainingMs, turn } = state
   const sharedDraft = state.draft.startsWith(prefix) ? state.draft : prefix
   const [word, setWord] = useState(sharedDraft)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
   const [now, setNow] = useState(() => Date.now())
   const request = useRef({ count: 0, id: null })
   const activePlayer = game.roundPlayers.find(player => player.id === activePlayerId)
@@ -90,7 +93,7 @@ function ChainTurn({ game }) {
   useEffect(() => onMessage('actionResult', result => {
     if (result.requestId === request.current.id) {
       request.current.id = null
-      if (!result.success) setError(result.error)
+      if (!result.success) setError({ id: result.requestId, message: result.error })
     }
   }), [onMessage])
 
@@ -101,14 +104,14 @@ function ChainTurn({ game }) {
   function act(type, payload) {
     if (disabled || request.current.id) return
     const requestId = `chain-${roundNumber}-${turn}-${++request.current.count}`
-    setError('')
+    setError(null)
     if (sendMessage({ type, ...payload, roundNumber, turn, requestId })) request.current.id = requestId
   }
 
   function updateDraft(next) {
     if (keyboardDisabled || next === word || !next.startsWith(prefix) || next.length > wordChainWordLimit) return
     setWord(next)
-    setError('')
+    setError(null)
     sendMessage({ type: 'wordChainDraft', word: next, roundNumber, turn })
   }
 
@@ -158,7 +161,7 @@ function ChainTurn({ game }) {
             ) : <span key={letter}>{letter}</span>)}
           </div>
         ) : (
-          <div className="chain-draft" aria-label={`Current draft: ${draft}`}>
+          <div key={error?.id} className="chain-draft" data-rejected={Boolean(error)} aria-label={`Current draft: ${draft}`}>
             <strong>{prefix}</strong>{draft.slice(prefix.length)}
             {draft === prefix && <span className="chain-draft-empty" aria-hidden="true">…</span>}
           </div>
@@ -172,7 +175,7 @@ function ChainTurn({ game }) {
         {choosing ? (myTurn ? 'Pick a starting letter before the clock picks for you.' : 'Choosing a starting letter.')
           : <>Starts with <b>{prefix.toUpperCase()}</b>{previous?.endsWith(prefix) && <> · Last word <b>{previous.toUpperCase()}</b></>}</>}
       </p>
-      {error && <p className="chain-feedback chain-error" role="alert">{error}</p>}
+      {error && <p className="chain-feedback chain-error" role="alert">{error.message}</p>}
       {notice && <p className="chain-feedback" role="status">{notice}</p>}
       <div className="chain-keyboard-dock">
         <ChainKeyboard
@@ -200,6 +203,7 @@ function ChainResults({ game }) {
 
 export default function OnlineWordChainGame() {
   const game = useOnlineGame('word-chain')
+  const { feedback, roundNumber } = game.gameState
 
   return (
     <OnlineRoundRoom game={game} gameType="word-chain" gameTitle="Word Chain" gameIcon="word-chain" canWatchRound canWatchResults
@@ -211,6 +215,9 @@ export default function OnlineWordChainGame() {
           <ChainTurn key={`${game.gameState.roundNumber}-${game.gameState.turn}`} game={game} />
         )}
         <ChainSeats game={game} />
+        {feedback && (
+          <span key={`${roundNumber}-${feedback.turn}`} className="chain-board-pulse" data-outcome={feedback.kind} aria-hidden="true" />
+        )}
       </div>
     </OnlineRoundRoom>
   )

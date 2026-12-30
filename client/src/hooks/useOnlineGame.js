@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { toAnimalCharacter } from '../../../shared/animalCharacters.mjs'
+import { randomAnimalCharacter, toAnimalCharacter } from '../../../shared/animalCharacters.mjs'
 import { useWebSocket } from './useWebSocket'
 
 const nameKey = 'partybox-player-name'
@@ -17,7 +17,8 @@ function readSession(key) {
 
 function readProfile() {
   const name = localStorage.getItem(nameKey)?.trim().slice(0, 20) ?? ''
-  return { name, icon: toAnimalCharacter(localStorage.getItem(iconKey)) }
+  const savedIcon = localStorage.getItem(iconKey)
+  return { name, icon: savedIcon ? toAnimalCharacter(savedIcon) : randomAnimalCharacter() }
 }
 
 export function useOnlineGame(gameType) {

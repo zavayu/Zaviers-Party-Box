@@ -17,6 +17,14 @@ export function encodeAnimalCharacter(character) {
   return ['animal', ...fields.map(field => character[field])].join(':')
 }
 
+export function randomAnimalCharacter() {
+  const character = Object.fromEntries(fields.map(field => {
+    const options = Object.keys(animalCharacterOptions[field])
+    return [field, options[Math.floor(Math.random() * options.length)]]
+  }))
+  return encodeAnimalCharacter(character)
+}
+
 export function decodeAnimalCharacter(icon) {
   if (typeof icon !== 'string' || icon.length > 64 || !icon.startsWith('animal:')) return null
   const values = icon.split(':').slice(1)
