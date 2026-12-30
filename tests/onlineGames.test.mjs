@@ -282,6 +282,9 @@ test('Word Chain gets harder after a full rotation and shortens only the unplaya
   assert.equal(state().activePlayerId, first)
   assert.equal(submit(first, 'table').success, true)
   assert.equal(state().prefix, 'le')
+  assert.equal(state().draft, 'le')
+  assert.equal(act(second, 'wordChainDraft', { word: 'l' }).broadcast, false)
+  assert.equal(state().draft, 'le')
   assert.equal(state().activePlayerId, second)
 })
 
@@ -338,6 +341,8 @@ test('Word Chain broadcasts live drafts, keeps invalid submissions private and s
   host.send({ type: 'chooseWordChainLetter', letter, roundNumber: 1, turn: opening.gameState.turn })
   const { gameState: turn } = await guest.state(state => state.gameState.prefix === letter)
 
+  assert.equal(turn.draft, letter)
+
   const draft = `${letter}xyz`
   host.send({ type: 'wordChainDraft', word: draft, roundNumber: 1, turn: turn.turn })
   await guest.state(state => state.gameState.draft === draft)
@@ -351,7 +356,8 @@ test('Word Chain broadcasts live drafts, keeps invalid submissions private and s
   const invalid = await host.waitFor(message => message.requestId === 'invalid-word')
   assert.equal(invalid.success, false)
   host.send({ type: 'wordChainDraft', word: '', roundNumber: 1, turn: turn.turn })
-  await guest.state(state => state.gameState.draft === '', previous)
+  host.send({ type: 'wordChainDraft', word: letter, roundNumber: 1, turn: turn.turn })
+  await guest.state(state => state.gameState.draft === letter, previous)
   assert.equal(guest.count(), previous + 1)
 
   host.send({ type: 'leaveRoom' })

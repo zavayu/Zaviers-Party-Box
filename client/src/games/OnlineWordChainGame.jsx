@@ -42,14 +42,14 @@ function ChainSeats({ game }) {
 
 const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
 
-function ChainKeyboard({ disabled, word, onLetter, onDelete, onSubmit }) {
+function ChainKeyboard({ disabled, canDelete, onLetter, onDelete, onSubmit }) {
   return (
     <fieldset className="chain-keyboard" disabled={disabled}>
       <legend className="sr-only">Word Chain keyboard</legend>
       {keyRows.map((row, index) => (
         <div key={row} className="chain-key-row">
           {index === 2 && (
-            <button type="button" className="chain-key-action chain-key-play" onClick={onSubmit} disabled={!word}>
+            <button type="button" className="chain-key-action chain-key-play" onClick={onSubmit}>
               Play
             </button>
           )}
@@ -57,7 +57,7 @@ function ChainKeyboard({ disabled, word, onLetter, onDelete, onSubmit }) {
             <button type="button" key={letter} onClick={() => onLetter(letter)}>{letter}</button>
           ))}
           {index === 2 && (
-            <button type="button" className="chain-key-action" aria-label="Delete letter" onClick={onDelete} disabled={!word}>
+            <button type="button" className="chain-key-action" aria-label="Delete letter" onClick={onDelete} disabled={!canDelete}>
               ⌫
             </button>
           )}
@@ -70,7 +70,8 @@ function ChainKeyboard({ disabled, word, onLetter, onDelete, onSubmit }) {
 function ChainTurn({ game }) {
   const { gameState: state, onMessage, receivedAt, sendMessage } = game
   const { activePlayerId, duration, options, prefix, roundNumber, timeRemainingMs, turn } = state
-  const [word, setWord] = useState(state.draft)
+  const sharedDraft = state.draft.startsWith(prefix) ? state.draft : prefix
+  const [word, setWord] = useState(sharedDraft)
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const request = useRef({ count: 0, id: null })
@@ -105,7 +106,7 @@ function ChainTurn({ game }) {
   }
 
   function updateDraft(next) {
-    if (keyboardDisabled || next === word || next.length > wordChainWordLimit) return
+    if (keyboardDisabled || next === word || !next.startsWith(prefix) || next.length > wordChainWordLimit) return
     setWord(next)
     setError('')
     sendMessage({ type: 'wordChainDraft', word: next, roundNumber, turn })
@@ -136,9 +137,7 @@ function ChainTurn({ game }) {
     return () => window.removeEventListener('keydown', listener)
   }, [])
 
-  const draft = myTurn ? word : state.draft
-  const highlighted = prefix.startsWith(draft) ? draft : draft.startsWith(prefix) ? prefix : ''
-  const waitingForPrefix = prefix.startsWith(draft) && draft.length < prefix.length
+  const draft = myTurn ? word : sharedDraft
   const restarted = state.notice?.kind === 'timeout' || state.notice?.kind === 'fresh'
   const previous = restarted ? null : state.lastWord
   const noticePlayer = game.roundPlayers.find(player => player.id === state.notice?.playerId)
@@ -159,9 +158,9 @@ function ChainTurn({ game }) {
             ) : <span key={letter}>{letter}</span>)}
           </div>
         ) : (
-          <div className="chain-draft" aria-label={draft ? `Current draft: ${draft}` : `Required start: ${prefix}`}>
-            <strong>{highlighted}</strong>{draft.slice(highlighted.length)}
-            {waitingForPrefix && <span className="chain-draft-empty">{prefix.slice(draft.length)}…</span>}
+          <div className="chain-draft" aria-label={`Current draft: ${draft}`}>
+            <strong>{prefix}</strong>{draft.slice(prefix.length)}
+            {draft === prefix && <span className="chain-draft-empty" aria-hidden="true">…</span>}
           </div>
         )}
         <div className="chain-clock" data-urgent={remaining <= 5000} style={{ '--chain-progress': `${100 * remaining / duration}%` }}>
@@ -178,7 +177,7 @@ function ChainTurn({ game }) {
       <div className="chain-keyboard-dock">
         <ChainKeyboard
           disabled={keyboardDisabled}
-          word={word}
+          canDelete={word.length > prefix.length}
           onLetter={letter => updateDraft(word + letter.toLowerCase())}
           onDelete={() => updateDraft(word.slice(0, -1))}
           onSubmit={submit}

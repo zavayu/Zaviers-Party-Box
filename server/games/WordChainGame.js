@@ -89,7 +89,7 @@ export class WordChainGame extends BaseGame {
     this.activePlayerId = playerId
     this.prefix = prefix
     this.options = options
-    this.draft = ''
+    this.draft = prefix
     this.duration = duration
     this.endsAt = Date.now() + duration
     this.timer = setTimeout(() => {
@@ -146,7 +146,7 @@ export class WordChainGame extends BaseGame {
     if (message.type === 'wordChainDraft') {
       if (!isCurrent || !this.prefix || typeof message.word !== 'string') return { success: true, broadcast: false }
       const draft = message.word.slice(0, wordChainWordLimit).toLowerCase()
-      if ((draft && !englishWord.test(draft)) || draft === this.draft) return { success: true, broadcast: false }
+      if (!draft.startsWith(this.prefix) || !englishWord.test(draft) || draft === this.draft) return { success: true, broadcast: false }
       this.draft = draft
       return { success: true }
     }
