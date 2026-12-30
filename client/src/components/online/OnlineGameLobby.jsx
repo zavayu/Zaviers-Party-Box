@@ -7,10 +7,12 @@ import { OnlineRoomStatus } from './CreateJoinRoom'
 
 export default function OnlineGameLobby({
   roomCode, players, isHost, onStartGame, onOpenSettings, gameSettings = {}, minPlayers = 3,
-  gameTitle, gameIcon, gameType, connectionStatus, wsError, onClearError, onRetry,
+  gameTitle, gameIcon, gameType, connectionStatus, wsError, onClearError, onRetry, maxStartPlayers, children,
 }) {
   const [copyState, setCopyState] = useState('')
-  const needed = Math.max(0, minPlayers - players.filter(player => player.isConnected).length)
+  const connected = players.filter(player => player.isConnected).length
+  const needed = Math.max(0, minPlayers - connected)
+  const tooMany = connected > maxStartPlayers
   const shareableUrl = `${window.location.origin}/online/${gameType}/${roomCode}`
 
   const copyLink = async () => {
@@ -50,6 +52,7 @@ export default function OnlineGameLobby({
             {isHost && <button type="button" className="online-button" onClick={onOpenSettings}>Settings</button>}
           </div>
         )}
+        {children}
         <div>
           <h2 className="online-heading">Players ({players.length})</h2>
           <ul className="online-roster" role="list">
@@ -64,11 +67,12 @@ export default function OnlineGameLobby({
           </ul>
         </div>
         {needed > 0 && <p className="online-status">Waiting for {needed} more {needed === 1 ? 'player' : 'players'}.</p>}
-        {!isHost && needed === 0 && <p className="online-status">Waiting for the host to start.</p>}
+        {tooMany && <p className="online-status">This preset supports up to {maxStartPlayers} players. Choose another preset or have a player leave.</p>}
+        {!isHost && needed === 0 && !tooMany && <p className="online-status">Waiting for the host to start.</p>}
       </div>
       {isHost && onStartGame && (
         <ImposterActionBar>
-          <button type="button" className="imposter-action" disabled={needed > 0 || connectionStatus !== 'connected'} onClick={onStartGame}>
+          <button type="button" className="imposter-action" disabled={needed > 0 || tooMany || connectionStatus !== 'connected'} onClick={onStartGame}>
             Start Round
           </button>
         </ImposterActionBar>

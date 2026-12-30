@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { drawDoodleRelayPrompt } from '../client/src/game-data/doodleRelayPrompts.js'
+import { drawDoodleRelayPrompt } from '../shared/doodleRelayPrompts.mjs'
 import { guardDrawingEdges } from '../client/src/games/doodle-relay/drawingEdgeGuard.js'
-import { createRelayRound, finishRelayTurn, getRelayDrawingSeconds, getRelayTurn } from '../client/src/games/doodle-relay/relayRound.js'
+import { createRelayRound, finishRelayTurn, getRelayDrawingSeconds, getRelayTurn } from '../shared/relayRound.mjs'
 
 const makePlayers = count => Array.from({ length: count }, (_, index) => ({ name: `Player ${index + 1}` }))
 const submit = (round, value) => finishRelayTurn({ ...round, view: 'turn' }, value)

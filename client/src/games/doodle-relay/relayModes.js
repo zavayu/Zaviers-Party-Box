@@ -1,4 +1,4 @@
-import { creatureParts, duoPlayerCount, duoRoundCount, sandwichMinPlayers } from './relayRound.js'
+import { creatureParts, duoPlayerCount, duoRoundCount, sandwichMinPlayers } from '../../../../shared/relayRound.mjs'
 
 export const relayModes = {
   classic: {

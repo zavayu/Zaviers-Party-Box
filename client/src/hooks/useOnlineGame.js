@@ -36,7 +36,7 @@ export function useOnlineGame(gameType) {
       const ownPlayer = roomState.players.find(player => player.id === playerId)
       if (ownPlayer) localStorage.setItem(nameKey, ownPlayer.name)
       setPlayerId(playerId)
-      setRoom(roomState)
+      setRoom({ ...roomState, receivedAt: Date.now() })
       setIsRestoring(false)
       setRoomError(null)
     }
@@ -59,7 +59,7 @@ export function useOnlineGame(gameType) {
       onMessage('roomCreated', acceptRoom),
       onMessage('roomJoined', acceptRoom),
       onMessage('reconnected', acceptRoom),
-      onMessage('gameStateUpdate', ({ roomState }) => setRoom(roomState)),
+      onMessage('gameStateUpdate', ({ roomState }) => setRoom({ ...roomState, receivedAt: Date.now() })),
       onMessage('error', ({ message, code }) => {
         if (code === 'sessionExpired') {
           const previousCode = sessionRef.current?.code ?? readSession(sessionKey)?.code
@@ -121,6 +121,7 @@ export function useOnlineGame(gameType) {
     gamePhase: activeRoom?.gamePhase ?? entryPhase,
     setGamePhase,
     roomCode: activeRoom?.code ?? '',
+    receivedAt: activeRoom?.receivedAt,
     players,
     playerId,
     isHost,

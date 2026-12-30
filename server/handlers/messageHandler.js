@@ -1,7 +1,6 @@
 import { randomInt } from 'node:crypto'
-import { GameFactory } from '../games/GameFactory.js'
+import { getGameConfig } from '../games/GameFactory.js'
 import { Room } from '../models/Room.js'
-import { getGameConfig } from '../utils/gameRegistry.js'
 
 const roomCodeChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
@@ -26,18 +25,20 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
       type, playerId: player.id, reconnectToken: player.reconnectToken, roomState: room.getRoomState(player.id),
     })
     sendRole(room, player)
-    publishRoom(room.code)
+    publishRoom(room.code, player.id)
   }
 
   function startRound(room) {
     const config = getGameConfig(room.gameType)
     const connected = room.connectedPlayers()
-    if (connected.length < config.minPlayers) return `Need at least ${config.minPlayers} connected players to start.`
+    const limits = room.gameInstance.getPlayerLimits?.()
+    const { minPlayers = config.minPlayers, maxPlayers = config.maxPlayers } = limits ?? {}
+    if (connected.length < minPlayers) return `Need at least ${minPlayers} connected players to start.`
+    if (connected.length > maxPlayers) return `This preset supports up to ${maxPlayers} connected players.`
     room.startRound(connected)
-    room.gameInstance.initializeGame(room.gameState.selectedCategory)
-    room.gamePhase = config.phases[1]
-
-    if (room.gameType === 'word-hunt') room.gameInstance.startTimer()
+    room.gameInstance.initializeGame()
+    room.gamePhase = config.phase
+    room.gameInstance.onRoundStarted?.()
     publishRoom(room.code)
     for (const player of connected) sendRole(room, player)
   }
@@ -67,9 +68,10 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
       const name = typeof message.playerName === 'string' ? message.playerName.trim() : ''
       if (!name || name.length > 20) return error('Enter a name of 1 to 20 characters.')
       if (message.type === 'createRoom') {
-        if (!GameFactory.isGameTypeSupported(message.gameType)) return error('Unsupported game type.')
+        const config = getGameConfig(message.gameType)
+        if (!config) return error('Unsupported game type.')
         const room = new Room(generateRoomCode(rooms), message.gameType)
-        room.gameInstance = GameFactory.createGame(room.gameType, room, publishRoom)
+        room.gameInstance = new config.Game(room, publishRoom)
         rooms.set(room.code, room)
         return attach(connectionId, room, room.addPlayer(connectionId, name), 'roomCreated')
       }
@@ -125,7 +127,7 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
         return publishRoom(room.code)
       }
       case 'advancePhase': {
-        if (room.gameType !== 'imposter') return error('Word Hunt advances automatically.')
+        if (room.gameType !== 'imposter') return error('This game advances automatically.')
         const { newPhase } = message
         const transition = room.gameInstance.canAdvancePhase(newPhase)
         if (!transition.canAdvance) return error(transition.error || 'Cannot advance to this phase.')
@@ -134,24 +136,24 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
         return publishRoom(room.code)
       }
       case 'updateGameSettings': {
-        if (room.gamePhase !== 'lobby' || room.gameType !== 'imposter') return error('Settings can only be changed in the Imposter lobby.')
+        if (room.gamePhase !== 'lobby' || !room.gameInstance.updateSettings) return error('Settings are unavailable here.')
         const settings = message.settings
         if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return error('Invalid settings.')
-        const { category, imposterCount, wordHints } = settings
-        if (category && !room.gameInstance.getAvailableCategories().some(option => option.name === category)) return error('Invalid category selected.')
-        if (imposterCount != null && (!Number.isInteger(imposterCount) || imposterCount < 1 || imposterCount > Math.max(1, room.connectedPlayers().length - 1))) {
-          return error('Choose fewer imposters than connected players.')
-        }
-        if ('category' in settings) room.gameState.selectedCategory = category || null
-        if (imposterCount != null) room.gameState.imposterCount = imposterCount
-        if (typeof wordHints === 'boolean') room.gameState.wordHints = wordHints
+        const result = room.gameInstance.updateSettings(settings)
+        if (!result.success) return error(result.error)
         return publishRoom(room.code)
       }
       default: {
-        if (!room.roundPlayers.has(playerId)) return error('You will join the next round.')
-        const result = room.gameInstance.handleGameMessage(playerId, message)
-        if (!result.success) return error(result.error)
-        return publishRoom(room.code)
+        const canShowAlbum = room.gameType === 'doodle-relay' && message.type === 'showRelayAlbum' && room.isHost(playerId)
+        const result = room.roundPlayers.has(playerId) || canShowAlbum
+          ? room.gameInstance.handleGameMessage(playerId, message)
+          : { success: false, error: 'You will join the next round.' }
+        if (typeof message.requestId === 'string') {
+          send({ type: 'actionResult', requestId: message.requestId.slice(0, 64), ...result })
+        } else if (!result.success) {
+          error(result.error)
+        }
+        if (result.success) publishRoom(room.code)
       }
     }
   }

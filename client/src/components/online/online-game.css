@@ -206,3 +206,32 @@
   font-size: 0.8125rem;
   font-weight: 650;
 }
+
+.online-round-room {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  width: min(100%, 32rem);
+}
+
+.online-round-room .game-toolbar {
+  margin: 0;
+}
+
+.online-round-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.online-round-status time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.online-round-room .wordle-board,
+.online-round-room .wordle-keyboard {
+  margin-inline: auto;
+}

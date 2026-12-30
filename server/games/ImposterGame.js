@@ -5,16 +5,15 @@ const onlineCategoryIds = { Video_Games: 'VideoGames', Anime: 'Animes' }
 const catalogCategoryIds = new Map(Object.entries(onlineCategoryIds).map(([category, id]) => [id, category]))
 
 export class ImposterGame extends BaseGame {
-  constructor(room, broadcastCallback = null) {
-    super(room, broadcastCallback)
-    this.gameType = 'imposter'
+  constructor(room, publishRoom) {
+    super(room, publishRoom)
     this.drawHistory = new Map()
     this.wordHint = undefined
     this.roundNumber = 0
   }
 
-  initializeGame(selectedCategory = null) {
-    const { imposterCount = 1, wordHints = true } = this.room.gameState
+  initializeGame() {
+    const { selectedCategory = null, imposterCount = 1, wordHints = true } = this.room.gameState
     const catalogCategory = catalogCategoryIds.get(selectedCategory) ?? selectedCategory
     const draw = drawImposterWord(catalogCategory, this.drawHistory)
     const { secretWord, hint } = draw
@@ -38,8 +37,6 @@ export class ImposterGame extends BaseGame {
       roundNumber: ++this.roundNumber,
     }
 
-    console.log(`Imposter game initialized in room ${this.room.code} with category: ${category}`)
-    return true
   }
 
   getPlayerGameState(playerId) {
@@ -128,9 +125,10 @@ export class ImposterGame extends BaseGame {
       timestamp: Date.now()
     }
 
-    this.room.gameState.chatMessages.push(chatMessage)
+    const messages = this.room.gameState.chatMessages
+    if (messages.length >= 250) return { success: false, error: 'This round’s chat is full.' }
+    messages.push(chatMessage)
 
-    console.log(`Chat message from ${player.name} in room ${this.room.code}: "${trimmedMessage}"`)
     return { success: true }
   }
 
@@ -198,6 +196,20 @@ export class ImposterGame extends BaseGame {
 
   resetGame() {
     this.room.gameState = {}
+  }
+
+  updateSettings(settings) {
+    const { category, imposterCount, wordHints } = settings
+    if (category !== undefined && category !== null && category !== '' && !this.getAvailableCategories().some(option => option.name === category)) {
+      return { success: false, error: 'Invalid category selected.' }
+    }
+    if (imposterCount != null && (!Number.isInteger(imposterCount) || imposterCount < 1 || imposterCount > Math.max(1, this.room.connectedPlayers().length - 1))) {
+      return { success: false, error: 'Choose fewer imposters than connected players.' }
+    }
+    if ('category' in settings) this.room.gameState.selectedCategory = category || null
+    if (imposterCount != null) this.room.gameState.imposterCount = imposterCount
+    if (typeof wordHints === 'boolean') this.room.gameState.wordHints = wordHints
+    return { success: true }
   }
 
   getAvailableCategories() {

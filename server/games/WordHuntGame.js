@@ -23,14 +23,14 @@ export class WordHuntGame extends BaseGame {
     }
   }
 
-  startTimer() {
+  onRoundStarted() {
     this.room.gameState.gameStartTime = Date.now()
-    this.timer = setTimeout(() => this.endGame(), this.gameDuration * 1000)
+    this.timer = setTimeout(() => this.endGame(), this.gameDuration * 1000).unref()
   }
 
   getTimeRemaining() {
     const start = this.room.gameState.gameStartTime
-    return start ? Math.max(0, this.gameDuration - Math.floor((Date.now() - start) / 1000)) : this.gameDuration
+    return start ? Math.max(0, Math.ceil((start + this.gameDuration * 1000 - Date.now()) / 1000)) : this.gameDuration
   }
 
   getPublicGameState(viewerId) {
@@ -88,7 +88,7 @@ export class WordHuntGame extends BaseGame {
     if (this.room.gamePhase !== 'playing') return
     this.resetGame()
     this.room.gamePhase = 'results'
-    this.broadcastToRoom()
+    this.publish()
   }
 
   resetGame() {

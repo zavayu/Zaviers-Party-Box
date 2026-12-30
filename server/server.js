@@ -2,6 +2,7 @@ import { WebSocketServer, WebSocket } from 'ws'
 import http from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { createMessageHandler } from './handlers/messageHandler.js'
+import { relayDrawingLimit } from '../shared/onlineRelayRules.mjs'
 
 const PORT = process.env.PORT || 8080
 const reconnectGraceMs = 30_000
@@ -18,18 +19,25 @@ const server = http.createServer((req, res) => {
   res.end('Not Found')
 })
 
-const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 })
+const wss = new WebSocketServer({ server, maxPayload: relayDrawingLimit + 2048 })
 
 function sendMessage(connectionId, message) {
   const ws = clients.get(connectionId)?.ws
-  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
+  if (ws?.readyState !== WebSocket.OPEN) return
+  if (ws.bufferedAmount > 2 * 1024 * 1024) {
+    ws.terminate()
+    return
+  }
+  ws.send(JSON.stringify(message))
 }
 
-function publishRoom(roomCode) {
+function publishRoom(roomCode, excludePlayerId) {
   const room = rooms.get(roomCode)
   if (!room) return
   for (const player of room.connectedPlayers()) {
-    sendMessage(player.connectionId, { type: 'gameStateUpdate', roomState: room.getRoomState(player.id) })
+    if (player.id !== excludePlayerId) {
+      sendMessage(player.connectionId, { type: 'gameStateUpdate', roomState: room.getRoomState(player.id) })
+    }
   }
 }
 
@@ -39,6 +47,7 @@ function removeFromRoom(room, playerId) {
     room.resetForNewGame()
     rooms.delete(room.code)
   } else {
+    room.gameInstance.onPlayerRemoved?.(playerId)
     publishRoom(room.code)
   }
 }
@@ -47,10 +56,15 @@ const handleMessage = createMessageHandler({ rooms, clients, publishRoom, sendMe
 
 wss.on('connection', ws => {
   const connectionId = randomUUID()
-  const client = { ws, roomCode: null, playerId: null }
+  const client = { ws, roomCode: null, playerId: null, alive: true }
   clients.set(connectionId, client)
+  ws.on('pong', () => { client.alive = true })
 
-  ws.on('message', data => {
+  ws.on('message', (data, isBinary) => {
+    if (isBinary) {
+      sendMessage(connectionId, { type: 'error', message: 'Invalid message format.' })
+      return
+    }
     let message
     try {
       message = JSON.parse(data.toString())
@@ -64,7 +78,9 @@ wss.on('connection', ws => {
       console.error('Failed to handle game message:', error)
       sendMessage(connectionId, message?.type === 'submitWord'
         ? { type: 'wordResult', requestId: message.requestId, success: false, error: 'Unable to check this word.' }
-        : { type: 'error', message: 'Unable to process this action.' })
+        : typeof message?.requestId === 'string'
+          ? { type: 'actionResult', requestId: message.requestId.slice(0, 64), success: false, error: 'Unable to process this action.' }
+          : { type: 'error', message: 'Unable to process this action.' })
     }
   })
 
@@ -85,4 +101,16 @@ wss.on('connection', ws => {
   sendMessage(connectionId, { type: 'connected' })
 })
 
-server.listen(PORT, () => console.log(`WebSocket server ready for connections on port ${PORT}`))
+const heartbeat = setInterval(() => {
+  for (const client of clients.values()) {
+    if (!client.alive) {
+      client.ws.terminate()
+    } else if (client.ws.readyState === WebSocket.OPEN) {
+      client.alive = false
+      client.ws.ping()
+    }
+  }
+}, 15_000).unref()
+wss.on('close', () => clearInterval(heartbeat))
+
+server.listen(PORT, () => console.log(`WebSocket server ready for connections on port ${server.address().port}`))

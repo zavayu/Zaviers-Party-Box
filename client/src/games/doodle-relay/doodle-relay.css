@@ -789,3 +789,26 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
     padding-block: 8px;
   }
 }
+
+.online-doodle-turn .doodle-relay-drawing-paper {
+  max-width: min(100%, 19rem, max(11rem, 45dvh));
+  aspect-ratio: 4 / 5;
+}
+
+.online-doodle-turn .doodle-relay-segment-stage .doodle-relay-drawing-paper {
+  max-width: min(100%, 25rem);
+  aspect-ratio: auto;
+}
+
+.online-doodle-turn .doodle-relay-drawing-tools {
+  padding: 0;
+}
+
+.online-doodle-turn .doodle-relay-drawing-header {
+  padding-inline: 0;
+}
+
+.online-doodle-turn .doodle-relay-paper img {
+  max-height: 45dvh;
+  object-fit: contain;
+}

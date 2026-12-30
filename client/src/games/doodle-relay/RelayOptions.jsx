@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { relayModes } from './relayModes'
-import { quickPasses } from './relayRound'
+import { quickPasses } from '../../../../shared/relayRound.mjs'
 
 const setupTabs = [
   { id: 'presets', title: 'Presets' },

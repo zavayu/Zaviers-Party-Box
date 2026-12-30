@@ -9,6 +9,20 @@ const games = [
     detail: '3–10 players',
   },
   {
+    to: '/online/doodle-relay',
+    title: 'Doodle Relay',
+    cover: 'doodle-relay',
+    description: 'Pass drawings and guesses around an online room.',
+    detail: '2–10 players, depending on preset',
+  },
+  {
+    to: '/online/wordle',
+    title: 'Wordle',
+    cover: 'wordle',
+    description: 'Race to solve the same five-letter word.',
+    detail: '2–8 players',
+  },
+  {
     to: '/online/word-hunt',
     title: 'Word Hunt',
     cover: 'hunt',

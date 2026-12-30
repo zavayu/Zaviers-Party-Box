@@ -3,112 +3,24 @@ import GameSetup from '../components/GameSetup'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import { PlayerNameSettings, SetupCounter } from '../components/ImposterSetupDeck'
 import TableBackdrop from '../components/TableBackdrop'
-import { drawDoodleRelayPrompt } from '../game-data/doodleRelayPrompts'
+import { relayDrawingTimes } from '../../../shared/onlineRelayRules.mjs'
+import { CreatureReveal, DrawingPreview, GuessingTurn, StarterPromptTurn } from './doodle-relay/RelayTurns'
 import usePlayerProfiles from '../hooks/usePlayerProfiles'
 import DrawingTurn from './doodle-relay/DrawingTurn'
 import { guardDrawingEdges } from './doodle-relay/drawingEdgeGuard'
 import RelayOptions from './doodle-relay/RelayOptions'
 import { relayModes } from './doodle-relay/relayModes'
-import { createRelayRound, creatureParts, duoRoundCount, finishRelayTurn, getRelayDrawingSeconds, getRelayTurn } from './doodle-relay/relayRound'
+import { createRelayRound, creatureParts, duoRoundCount, finishRelayTurn, getRelayDrawingSeconds, getRelayTurn } from '../../../shared/relayRound.mjs'
 import './doodle-relay/doodle-relay.css'
 
 const minPlayers = 2
 const maxPlayers = 10
-const drawingTimeOptions = [30, 45, 60, 90, 120, 180]
-const icebreakerQuestions = [
-  'What would your dream treehouse look like?',
-  'What would you bring to a picnic on the moon?',
-  'What’s your least useful superpower?',
-  'What would your pet do on a day off?',
-  'What snack would you serve at a monster party?',
-  'What would you add to a very boring museum?',
-]
 const turnLabels = {
   prompt: { title: 'Choose a starting prompt', action: 'Choose prompt' },
   drawing: { title: 'Draw this', action: 'Show prompt', role: 'Draw' },
   redraw: { title: 'Memorize this drawing', action: 'Peek at drawing', role: 'Redraw' },
   guess: { title: 'Guess this drawing', action: 'Show drawing', role: 'Guess' },
 }
-function StarterPromptTurn({ usedPrompts, isQuestion, onSubmit }) {
-  const [prompt, setPrompt] = useState('')
-
-  function randomPrompt() {
-    if (!isQuestion) return drawDoodleRelayPrompt([...usedPrompts, prompt])
-    const choices = icebreakerQuestions.filter(question => question !== prompt)
-    return choices[Math.floor(Math.random() * choices.length)]
-  }
-
-  function submitPrompt(event) {
-    event.preventDefault()
-    if (prompt.trim()) onSubmit(prompt.trim())
-  }
-
-  return (
-    <form className="doodle-relay-turn" onSubmit={submitPrompt}>
-      <label className="doodle-relay-guess">
-        {isQuestion ? 'Your question' : 'Your starting prompt'}
-        <input
-          type="text"
-          value={prompt}
-          autoComplete="off"
-          maxLength={100}
-          onChange={event => setPrompt(event.target.value)}
-        />
-      </label>
-      <div className="doodle-relay-actions doodle-relay-prompt-actions">
-        <button
-          type="button"
-          className="doodle-relay-secondary"
-          onClick={() => setPrompt(randomPrompt())}
-        >
-          {isQuestion ? 'Suggest a question' : 'Generate prompt'}
-        </button>
-        <button type="submit" className="imposter-action" disabled={!prompt.trim()}>Hide &amp; pass phone</button>
-      </div>
-    </form>
-  )
-}
-
-function DrawingPreview({ drawing, label }) {
-  return (
-    <div className="doodle-relay-paper">
-      {drawing ? <img src={drawing} alt={label} /> : (
-        <p className="doodle-relay-empty">No drawing was made.</p>
-      )}
-    </div>
-  )
-}
-
-function GuessingTurn({ drawing, actionLabel, onSubmit }) {
-  const [guess, setGuess] = useState('')
-
-  function submitGuess(event) {
-    event.preventDefault()
-    if (guess.trim()) onSubmit(guess.trim())
-  }
-
-  return (
-    <form className="doodle-relay-turn doodle-relay-guess-turn" onSubmit={submitGuess}>
-      <DrawingPreview drawing={drawing} label="Drawing from the previous turn" />
-      <div className="doodle-relay-guess-controls">
-        <label className="doodle-relay-guess">
-          Your guess
-          <input
-            type="text"
-            value={guess}
-            autoComplete="off"
-            maxLength={100}
-            onChange={event => setGuess(event.target.value)}
-          />
-        </label>
-        <button type="submit" className="imposter-action" disabled={!guess.trim()}>
-          {actionLabel}
-        </button>
-      </div>
-    </form>
-  )
-}
-
 function RelayChain({ chain, players, isDuo = false, mode }) {
   const EntryTitle = isDuo ? 'h3' : 'h2'
   const isIcebreaker = mode === 'icebreaker'
@@ -134,26 +46,6 @@ function RelayChain({ chain, players, isDuo = false, mode }) {
         )
       })}
     </ol>
-  )
-}
-
-function CreatureReveal({ chain, players }) {
-  return (
-    <figure className="doodle-relay-creature">
-      <div className="doodle-relay-paper doodle-relay-creature-art">
-        {chain.entries.map(({ value, playerIndex }, index) => {
-          const part = creatureParts[index]
-          return value
-            ? <img key={part} src={value} alt={`Creature’s ${part.toLowerCase()} by ${players[playerIndex].name}`} />
-            : <div key={part} role="img" aria-label={`No ${part.toLowerCase()} drawing`} />
-        })}
-      </div>
-      <figcaption>
-        {chain.entries.map(({ playerIndex }, index) => (
-          <p key={playerIndex}>{creatureParts[index]} · {players[playerIndex].name}</p>
-        ))}
-      </figcaption>
-    </figure>
   )
 }
 
@@ -195,7 +87,9 @@ function RelayResults({ round, headingRef, onReplay }) {
           <div><dt>Final guess</dt><dd>{chain.entries.at(-1).value}</dd></div>
         </dl>
       )}
-      {isCreature && <CreatureReveal chain={chain} players={round.players} />}
+      {isCreature && <CreatureReveal pieces={chain.entries.map(({ value, playerIndex }, index) => ({
+        part: creatureParts[index], value, name: round.players[playerIndex].name,
+      }))} />}
       {isDuo && round.chains.map((miniRound, index) => (
         <section key={miniRound.prompt}>
           <h2 className="doodle-relay-chain-title">Round {index + 1}</h2>
@@ -278,7 +172,7 @@ export default function DoodleRelayGame({ onBack }) {
             <label className="doodle-relay-time-setting">
               {isKnockoff ? 'Time for first doodle' : 'Drawing time'}
               <select value={drawingSeconds} onChange={event => setDrawingSeconds(Number(event.target.value))}>
-                {drawingTimeOptions.map(seconds => <option key={seconds} value={seconds}>{seconds} seconds</option>)}
+                {relayDrawingTimes.map(seconds => <option key={seconds} value={seconds}>{seconds} seconds</option>)}
               </select>
             </label>
             <div className="imposter-setup-settings game-setup-rows">

@@ -60,7 +60,7 @@ function secondsUntil(endsAt) {
   return Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
 }
 
-export default function DrawingTurn({ prompt, part, seam, endsAt, duration, actionLabel, onSubmit }) {
+export default function DrawingTurn({ prompt, part, seam, endsAt, duration, actionLabel, onSubmit, exportDrawing }) {
   const canvasRef = useRef(null)
   const layout = useRef(null)
   const strokes = useRef([])
@@ -101,7 +101,8 @@ export default function DrawingTurn({ prompt, part, seam, endsAt, duration, acti
   function finishDrawing() {
     if (submitted.current) return
     submitted.current = true
-    onSubmit(strokes.current.length ? canvasRef.current.toDataURL() : null)
+    const canvas = canvasRef.current
+    onSubmit(strokes.current.length ? (exportDrawing ? exportDrawing(canvas) : canvas.toDataURL()) : null)
   }
 
   const finishOnTimeout = useEffectEvent(finishDrawing)

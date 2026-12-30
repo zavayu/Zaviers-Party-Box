@@ -1,29 +1,13 @@
+import { DoodleRelayGame } from './DoodleRelayGame.js'
 import { ImposterGame } from './ImposterGame.js'
 import { WordHuntGame } from './WordHuntGame.js'
-import { GAME_TYPES } from '../utils/gameRegistry.js'
+import { WordleGame } from './WordleGame.js'
 
-export class GameFactory {
-  static createGame(gameType, room, broadcastCallback = null) {
-    switch (gameType) {
-      case GAME_TYPES.SECRET_WORD:
-        return new ImposterGame(room, broadcastCallback)
-      case GAME_TYPES.WORD_HUNT:
-        return new WordHuntGame(room, broadcastCallback)
-      // Future games will be added here
-      // case GAME_TYPES.WRONG_ANSWER:
-      //   return new OutlierGame(room, broadcastCallback)
-      // case GAME_TYPES.WORDLE:
-      //   return new WordleGame(room, broadcastCallback)
-      default:
-        throw new Error(`Unknown game type: ${gameType}`)
-    }
-  }
+const games = new Map([
+  ['imposter', { name: 'Imposter', minPlayers: 3, maxPlayers: 10, phase: 'roleReveal', Game: ImposterGame }],
+  ['word-hunt', { name: 'Word Hunt', minPlayers: 2, maxPlayers: 8, phase: 'playing', Game: WordHuntGame }],
+  ['wordle', { name: 'Wordle', minPlayers: 2, maxPlayers: 8, phase: 'playing', Game: WordleGame }],
+  ['doodle-relay', { name: 'Doodle Relay', minPlayers: 2, maxPlayers: 10, phase: 'playing', Game: DoodleRelayGame }],
+])
 
-  static getSupportedGameTypes() {
-    return [GAME_TYPES.SECRET_WORD, GAME_TYPES.WORD_HUNT]
-  }
-
-  static isGameTypeSupported(gameType) {
-    return this.getSupportedGameTypes().includes(gameType)
-  }
-}
+export const getGameConfig = gameType => games.get(gameType)

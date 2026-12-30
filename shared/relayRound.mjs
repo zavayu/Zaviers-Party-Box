@@ -1,4 +1,4 @@
-import { drawDoodleRelayPrompt } from '../../game-data/doodleRelayPrompts.js'
+import { drawDoodleRelayPrompt } from './doodleRelayPrompts.mjs'
 
 export const quickPasses = 2
 export const duoPlayerCount = 2
