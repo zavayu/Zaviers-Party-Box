@@ -1,42 +1,15 @@
 import WordHuntStats from '../components/WordHuntStats'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useOnlineGame } from '../hooks/useOnlineGame'
-import OnlineGameLobby from '../components/online/OnlineGameLobby'
-import CreateJoinRoom, { OnlineRoomStatus, OnlineWaitingRoom } from '../components/online/CreateJoinRoom'
-import EnterName from '../components/online/EnterName'
-import TableBackdrop from '../components/TableBackdrop'
+import OnlineRoundRoom from '../components/online/OnlineRoundRoom'
+import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import { WORD_HUNT_DICTIONARY } from '../game-data/wordHuntData'
 import { ROUND_SECONDS } from '../../../shared/wordHuntRules.mjs'
 import WordHuntBoard from './word-hunt/WordHuntBoard'
 
 function OnlineWordHuntGame() {
-  const navigate = useNavigate()
-  const {
-    gamePhase,
-    setGamePhase,
-    roomCode,
-    players,
-    playerId,
-    gameState,
-    isInRound,
-    isHost,
-    connectionStatus,
-    wsError,
-    isConnected,
-    createRoomWithoutName,
-    joinRoomWithoutName,
-    enterNameAndJoinRoom,
-    leaveRoom,
-    startGame,
-    sendMessage,
-    onMessage,
-    clearError,
-    urlRoomCode,
-    retryConnection,
-    pendingRoomCode,
-    pendingIsHost
-  } = useOnlineGame('word-hunt')
+  const game = useOnlineGame('word-hunt')
+  const { gamePhase, playerId, gameState, isInRound, isConnected, sendMessage, onMessage, roundPlayers } = game
 
   const board = gameState.board ?? []
   const score = gameState.playerScore?.score ?? 0
@@ -45,7 +18,6 @@ function OnlineWordHuntGame() {
   const roundNumber = gameState.roundNumber
   const isGameActive = Boolean(gameState.isGameActive)
   const serverSeconds = gameState.timeRemaining ?? ROUND_SECONDS
-  const roomStarted = gamePhase === 'playing' || gamePhase === 'results'
   const [clock, setClock] = useState(null)
   const [boardSession, setBoardSession] = useState(0)
   const [feedback, setFeedback] = useState(null)
@@ -159,37 +131,6 @@ function OnlineWordHuntGame() {
 
   useEffect(() => () => clearTimeout(feedbackTimer.current), [])
 
-  // New separated workflow actions
-  const handleCreateRoomWithoutName = () => {
-    createRoomWithoutName()
-  }
-
-  const handleJoinRoomWithoutName = (code) => {
-    joinRoomWithoutName(code)
-  }
-
-  const handleEnterName = (name) => {
-    enterNameAndJoinRoom(name)
-  }
-
-  const handleBackToCreateJoin = () => {
-    setGamePhase('createJoinRoom')
-  }
-
-  const handleStartGame = () => {
-    startGame()
-  }
-
-  const handlePlayAgain = () => {
-    if (!isConnected || !isHost) return
-    sendMessage({ type: 'playAgain' })
-  }
-
-  const handleBackToHome = () => {
-    leaveRoom()
-    navigate('/online')
-  }
-
   const startSelection = () => {
     if (audioContextRef.current?.state === 'suspended') audioContextRef.current.resume()
     feedbackRequestId.current = null
@@ -212,124 +153,57 @@ function OnlineWordHuntGame() {
     }
   }
 
-  const isRoomSetup = ['createJoinRoom', 'enterName', 'lobby'].includes(gamePhase)
   return (
-    <div className={`game-screen imposter-table online-screen${isRoomSetup ? ' game-setup-screen online-setup-screen with-table-backdrop' : ''}`}>
-      {isRoomSetup && <TableBackdrop />}
-      <div className="max-w-md w-full">
-        <div className="flex items-center justify-between mb-4">
-          <button
-            onClick={handleBackToHome}
-            className="page-back"
-          >
-            ← Games
-          </button>
-          {roomStarted && <span className="imposter-brand">Word Hunt</span>}
+    <OnlineRoundRoom game={game} gameType="word-hunt" gameTitle="Word Hunt" gameIcon="hunt" canWatchResults
+      lobbySettings={<p className="online-status">Find as many words as you can on the same board in {ROUND_SECONDS} seconds.</p>}
+    >
+      {gamePhase === 'playing' && isInRound && (
+        <div>
+          <WordHuntStats wordCount={foundWords.size} score={score} secondsRemaining={timeRemaining} />
+          {!isGameActive && <p className="text-center text-gray-300" role="status">Game starting…</p>}
+
+          <WordHuntBoard
+            key={`${roundNumber}-${boardSession}`}
+            board={board}
+            foundWords={foundWords}
+            feedback={wordFeedback}
+            canSubmit={canSubmit}
+            onSelectionStart={startSelection}
+            onTileSelect={() => playSound('tile')}
+            onSubmit={submitWord}
+          />
         </div>
-        {roomStarted && (!isConnected || wsError) && (
-          <div className="game-panel online-panel online-connection">
-            <OnlineRoomStatus connectionStatus={connectionStatus} wsError={wsError} onClearError={clearError} onRetry={retryConnection} />
+      )}
+
+      {gamePhase === 'results' && (
+        <section className="imposter-peek">
+          <h2>Game Over</h2>
+          <div className="imposter-table-board online-panel">
+            <h3>Final Scores</h3>
+            <ol className="online-leaderboard" role="list">
+              {Object.entries(allPlayerScores).sort(([, a], [, b]) => b.score - a.score).map(([scoredPlayerId, data], index) => (
+                <li key={scoredPlayerId} data-current={scoredPlayerId === playerId}>
+                  <div className="online-score">
+                    <span className="online-name online-player-name">
+                      <ImposterPlayerIcon icon={roundPlayers.find(player => player.id === scoredPlayerId)?.icon} showPlaceholder />
+                      <strong>{index + 1}. {data.playerName}</strong>
+                    </span>
+                    <strong>{data.score.toLocaleString()}</strong>
+                  </div>
+                  <p className="online-status">{data.wordCount} {data.wordCount === 1 ? 'word' : 'words'}</p>
+                  {data.foundWords?.length > 0 && (
+                    <ul className="online-word-list" aria-label={`Words found by ${data.playerName}`}>
+                      {[...data.foundWords].sort((a, b) => b.length - a.length).map(word => <li key={word}>{word.toUpperCase()}</li>)}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {!Object.keys(allPlayerScores).length && <p>No scores available.</p>}
           </div>
-        )}
-        {gamePhase === 'playing' && !isInRound && <OnlineWaitingRoom roomCode={roomCode} />}
-
-        {gamePhase === 'createJoinRoom' && (
-          <CreateJoinRoom
-            connectionStatus={connectionStatus}
-            wsError={wsError}
-            onCreateRoom={handleCreateRoomWithoutName}
-            onJoinRoom={handleJoinRoomWithoutName}
-            onClearError={clearError}
-            gameTitle="Word Hunt"
-            gameIcon="hunt"
-            initialRoomCode={urlRoomCode}
-            showCreateRoom={!urlRoomCode}
-            onRetry={retryConnection}
-          />
-        )}
-
-        {gamePhase === 'enterName' && (
-          <EnterName
-            connectionStatus={connectionStatus}
-            wsError={wsError}
-            onEnterName={handleEnterName}
-            onBack={handleBackToCreateJoin}
-            onClearError={clearError}
-            gameTitle="Word Hunt"
-            gameIcon="hunt"
-            roomCode={pendingRoomCode}
-            isCreatingRoom={pendingIsHost}
-            onRetry={retryConnection}
-          />
-        )}
-
-        {gamePhase === 'lobby' && (
-          <OnlineGameLobby
-            roomCode={roomCode}
-            players={players}
-            isHost={isHost}
-            onStartGame={handleStartGame}
-            minPlayers={2}
-            gameTitle="Word Hunt"
-            gameIcon="hunt"
-            connectionStatus={connectionStatus}
-            wsError={wsError}
-            gameType="word-hunt"
-            onClearError={clearError}
-            onRetry={retryConnection}
-          />
-        )}
-
-        {gamePhase === 'playing' && isInRound && (
-          <div>
-            <WordHuntStats wordCount={foundWords.size} score={score} secondsRemaining={timeRemaining} />
-            {!isGameActive && <p className="text-center text-gray-300" role="status">Game starting…</p>}
-
-            <WordHuntBoard
-              key={`${roundNumber}-${boardSession}`}
-              board={board}
-              foundWords={foundWords}
-              feedback={wordFeedback}
-              canSubmit={canSubmit}
-              onSelectionStart={startSelection}
-              onTileSelect={() => playSound('tile')}
-              onSubmit={submitWord}
-            />
-          </div>
-        )}
-
-        {gamePhase === 'results' && (
-          <section className="imposter-peek">
-            <h2>Game Over</h2>
-            <div className="imposter-table-board online-panel">
-              <h3>Final Scores</h3>
-              <ol className="online-leaderboard" role="list">
-                {Object.entries(allPlayerScores).sort(([, a], [, b]) => b.score - a.score).map(([scoredPlayerId, data], index) => (
-                  <li key={scoredPlayerId} data-current={scoredPlayerId === playerId}>
-                    <div className="online-score">
-                      <span className="online-name"><strong>{index + 1}. {data.playerName}</strong></span>
-                      <strong>{data.score.toLocaleString()}</strong>
-                    </div>
-                    <p className="online-status">{data.wordCount} {data.wordCount === 1 ? 'word' : 'words'}</p>
-                    {data.foundWords?.length > 0 && (
-                      <ul className="online-word-list" aria-label={`Words found by ${data.playerName}`}>
-                        {[...data.foundWords].sort((a, b) => b.length - a.length).map(word => <li key={word}>{word.toUpperCase()}</li>)}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ol>
-              {!Object.keys(allPlayerScores).length && <p>No scores available.</p>}
-              {isHost ? (
-                <button type="button" className="imposter-action" onClick={handlePlayAgain} disabled={!isConnected}>Play Again</button>
-              ) : (
-                <p className="online-status">Waiting for the host to start another round.</p>
-              )}
-            </div>
-          </section>
-        )}
-      </div>
-    </div>
+        </section>
+      )}
+    </OnlineRoundRoom>
   )
 }
 

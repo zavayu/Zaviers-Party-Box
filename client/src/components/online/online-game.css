@@ -91,19 +91,12 @@
   letter-spacing: 0.1em;
 }
 
-.online-invite,
 .online-score,
 .online-chat-message > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-}
-
-.online-invite {
-  flex-wrap: wrap;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #dccaa5;
 }
 
 .online-roster,
@@ -234,4 +227,211 @@
 .online-round-room .wordle-board,
 .online-round-room .wordle-keyboard {
   margin-inline: auto;
+}
+
+
+.online-setup-content {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.online-setup-content .game-setup-heading {
+  margin: 0;
+}
+
+.online-setup-content > .game-panel {
+  padding: clamp(14px, 4vw, 22px);
+  box-shadow: 0 3px #ccad7b, 0 9px 18px #0a194c48;
+}
+
+.online-entry-card > :is(.online-field, .online-avatar-field) {
+  min-width: 0;
+}
+
+.online-room-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #dcc597;
+  border-radius: 10px;
+  background: #f3e2bf;
+}
+
+.online-room-option {
+  position: relative;
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #604c31;
+  cursor: pointer;
+  text-align: center;
+  font: 700 1.05rem/1.15 Georgia, serif;
+}
+
+.online-room-option:has(:checked) {
+  border-color: #c8b18a;
+  background: #fffaf0;
+  box-shadow: 0 1px #e3cba4;
+  color: var(--card-red);
+}
+
+.online-room-option:has(:disabled) {
+  cursor: default;
+}
+
+.online-room-option:has(:focus-visible),
+.online-avatar-choice:has(:focus-visible) {
+  outline: 2px solid var(--deck-blue);
+  outline-offset: 2px;
+}
+
+.online-invite-code,
+.online-invite-heading,
+.online-lobby-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.online-invite-code {
+  padding: 10px 12px;
+  border: 1px solid #dcc597;
+  border-radius: 8px;
+  background: #fffbef;
+  font-weight: 700;
+}
+
+.online-code-input {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.online-code-input::placeholder {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.online-avatar-field {
+  min-width: 0;
+}
+
+.online-avatar-field legend {
+  padding: 0 0 6px;
+  font-weight: 700;
+}
+
+.online-avatar-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.online-avatar-choice {
+  position: relative;
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  border: 1px solid #dcc597;
+  border-radius: 8px;
+  background: #fffbef;
+  cursor: pointer;
+}
+
+.online-avatar-choice .imposter-player-icon {
+  font-size: 1.35rem;
+}
+
+.online-avatar-choice:has(:checked) {
+  border-color: var(--card-red);
+  box-shadow: inset 0 0 0 1px var(--card-red);
+  background: #ffedcb;
+}
+
+@media (min-width: 560px) {
+  .online-avatar-options {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+
+.online-invite-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dcc597;
+  border-radius: 10px;
+  background: #ffedcb;
+}
+
+.online-invite-card :is(p, .online-room-code),
+.online-lobby-options p {
+  margin: 0;
+}
+
+.online-invite-card .online-room-code {
+  padding: 6px 8px;
+  border: 1px dashed #b29a70;
+  border-radius: 6px;
+  background: #fffbef;
+}
+
+.online-invite-actions,
+.online-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.online-invite-actions button,
+.online-settings-actions button {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.online-lobby-heading > div {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.online-lobby-heading h2 span {
+  color: #5b4538;
+  font: 600 0.82rem/1.2 system-ui, sans-serif;
+}
+
+.online-lobby-options {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 12px;
+  border-top: 1px solid #dccaa5;
+}
+
+.online-relay-settings {
+  width: min(calc(100% - 2rem), 34rem);
+}
+
+.online-relay-settings .doodle-relay-setup {
+  border: 1px solid #dcc597;
+  border-radius: 10px;
+  background: var(--card-paper);
+}
+
+.online-player-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.online-player-name .imposter-player-icon {
+  flex: none;
+}
+
+.online-waiting-status {
+  color: var(--card-paper);
+  text-align: center;
 }

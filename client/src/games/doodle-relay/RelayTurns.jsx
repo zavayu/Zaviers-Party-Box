@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ImposterPlayerIcon from '../../components/ImposterPlayerIcon'
 import { drawDoodleRelayPrompt } from '../../../../shared/doodleRelayPrompts.mjs'
 
 const icebreakerQuestions = [
@@ -99,7 +100,9 @@ export function CreatureReveal({ pieces }) {
           : <div key={part} role="img" aria-label={`No ${part.toLowerCase()} drawing`} />)}
       </div>
       <figcaption>
-        {pieces.map(({ part, name }) => <p key={part}>{part} · {name}</p>)}
+        {pieces.map(({ part, name, icon }) => (
+          <p key={part} className="online-player-name"><ImposterPlayerIcon icon={icon} />{part} · {name}</p>
+        ))}
       </figcaption>
     </figure>
   )

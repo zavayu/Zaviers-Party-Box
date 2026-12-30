@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { wordleAttempts, wordleLetters } from '../../../shared/wordleRules.mjs'
+import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import OnlineRoundRoom from '../components/online/OnlineRoundRoom'
 import { useOnlineGame } from '../hooks/useOnlineGame'
 import { useRoundAction } from '../hooks/useRoundAction'
@@ -10,13 +11,14 @@ const playerStatus = {
   playing: 'Solving', solved: 'Solved', out: 'Out of guesses', timeout: 'Time up', left: 'Left the round',
 }
 
-function WordleStandings({ players, results }) {
+function WordleStandings({ players, profiles, results }) {
   return (
     <section className="game-panel online-panel">
       <h2 className="online-heading">{results ? 'Standings' : 'Player progress'}</h2>
       <ol className="online-roster" role="list">
         {players.map(({ id, name, status, attempts, elapsedMs }) => (
           <li key={id}>
+            <ImposterPlayerIcon icon={profiles.find(player => player.id === id)?.icon} showPlaceholder />
             <span className="online-name">{name}</span>
             <span>{playerStatus[status]} · {attempts}/{wordleAttempts}{elapsedMs !== undefined && ` · ${(elapsedMs / 1000).toFixed(1)}s`}</span>
           </li>
@@ -99,7 +101,7 @@ function WordleRace({ game }) {
             : <p>{own.status === 'solved' ? 'You solved it.' : 'You’re out of guesses.'} Waiting for the other players.</p>}
       </section>
       <WordleRaceBoard key={`${roundNumber}-${own.guesses.length}`} game={game} seconds={seconds} />
-      <WordleStandings players={players} results={results} />
+      <WordleStandings players={players} profiles={game.roundPlayers} results={results} />
     </>
   )
 }

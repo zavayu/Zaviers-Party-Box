@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { isPlayerAvatar } from '../../../shared/playerAvatars.mjs'
 import { useWebSocket } from './useWebSocket'
 
 const nameKey = 'partybox-player-name'
+const iconKey = 'partybox-player-icon'
 
 function readSession(key) {
   try {
@@ -13,65 +15,87 @@ function readSession(key) {
   }
 }
 
+function readProfile() {
+  const name = localStorage.getItem(nameKey)?.trim().slice(0, 20) ?? ''
+  const icon = localStorage.getItem(iconKey)
+  return { name, icon: isPlayerAvatar(icon) ? icon : null }
+}
+
 export function useOnlineGame(gameType) {
   const { roomCode: codeParam } = useParams()
   const urlRoomCode = codeParam?.trim().toUpperCase() ?? ''
   const sessionKey = `partybox-room-session-${gameType}`
-  const [entryPhase, setGamePhase] = useState('createJoinRoom')
   const [room, setRoom] = useState(null)
   const [playerId, setPlayerId] = useState(null)
-  const [pendingRoomCode, setPendingRoomCode] = useState('')
-  const [pendingIsHost, setPendingIsHost] = useState(false)
+  const [profile, setProfile] = useState(readProfile)
   const [isRestoring, setIsRestoring] = useState(false)
+  const [isEntering, setIsEntering] = useState(false)
   const [roomError, setRoomError] = useState(null)
-  const autoJoinAttempted = useRef(null)
+  const enteringRef = useRef(false)
   const sessionRef = useRef(null)
+  const playerRef = useRef(null)
+  const profileRef = useRef(profile)
   const { connectionStatus: socketStatus, error, connect, disconnect, sendMessage, onMessage } = useWebSocket()
 
   useEffect(() => {
-    const acceptRoom = ({ roomState, reconnectToken, playerId }) => {
+    function finishEntering() {
+      enteringRef.current = false
+      setIsEntering(false)
+    }
+
+    function applyRoom(roomState) {
+      const own = roomState.players.find(player => player.id === playerRef.current)
+      if (own) {
+        const icon = own.icon ?? null
+        const previous = profileRef.current
+        if (previous.name !== own.name || previous.icon !== icon) {
+          const next = { name: own.name, icon }
+          profileRef.current = next
+          localStorage.setItem(nameKey, next.name)
+          if (icon) localStorage.setItem(iconKey, icon)
+          else localStorage.removeItem(iconKey)
+          setProfile(next)
+        }
+      }
+      setRoom({ ...roomState, receivedAt: Date.now() })
+    }
+
+    function acceptRoom({ roomState, reconnectToken, playerId }) {
       const session = { code: roomState.code, reconnectToken }
       sessionRef.current = session
+      playerRef.current = playerId
       localStorage.setItem(sessionKey, JSON.stringify(session))
-      const ownPlayer = roomState.players.find(player => player.id === playerId)
-      if (ownPlayer) localStorage.setItem(nameKey, ownPlayer.name)
       setPlayerId(playerId)
-      setRoom({ ...roomState, receivedAt: Date.now() })
+      applyRoom(roomState)
       setIsRestoring(false)
+      finishEntering()
       setRoomError(null)
     }
 
     const removeHandlers = [
       onMessage('connected', () => {
+        finishEntering()
         const saved = sessionRef.current ?? readSession(sessionKey)
         if (saved && (!urlRoomCode || saved.code === urlRoomCode)) {
           setIsRestoring(true)
           sendMessage({ type: 'reconnectToRoom', roomCode: saved.code, reconnectToken: saved.reconnectToken, expectedGameType: gameType })
-        } else if (urlRoomCode && autoJoinAttempted.current !== urlRoomCode) {
-          autoJoinAttempted.current = urlRoomCode
-          setPendingRoomCode(urlRoomCode)
-          setPendingIsHost(false)
-          setGamePhase('enterName')
-          const name = localStorage.getItem(nameKey)?.trim()
-          if (name) sendMessage({ type: 'joinRoom', roomCode: urlRoomCode, playerName: name, expectedGameType: gameType })
+        } else {
+          setIsRestoring(false)
         }
       }),
       onMessage('roomCreated', acceptRoom),
       onMessage('roomJoined', acceptRoom),
       onMessage('reconnected', acceptRoom),
-      onMessage('gameStateUpdate', ({ roomState }) => setRoom({ ...roomState, receivedAt: Date.now() })),
+      onMessage('gameStateUpdate', ({ roomState }) => applyRoom(roomState)),
       onMessage('error', ({ message, code }) => {
+        finishEntering()
         if (code === 'sessionExpired') {
-          const previousCode = sessionRef.current?.code ?? readSession(sessionKey)?.code
           localStorage.removeItem(sessionKey)
           sessionRef.current = null
+          playerRef.current = null
           setRoom(null)
           setPlayerId(null)
           setIsRestoring(false)
-          setPendingIsHost(false)
-          setPendingRoomCode(urlRoomCode || previousCode || '')
-          setGamePhase(urlRoomCode ? 'enterName' : 'createJoinRoom')
-          autoJoinAttempted.current = urlRoomCode
         }
         setRoomError(message)
       }),
@@ -91,53 +115,45 @@ export function useOnlineGame(gameType) {
   const players = activeRoom?.players ?? []
   const isHost = players.some(player => player.id === playerId && player.isHost)
 
-  const createRoomWithoutName = () => {
+  function enterRoom({ mode, code, name, icon }) {
+    if (!isConnected || enteringRef.current) return
     setRoomError(null)
-    setPendingRoomCode('')
-    setPendingIsHost(true)
-    setGamePhase('enterName')
-  }
-
-  const joinRoomWithoutName = code => {
-    setRoomError(null)
-    setPendingRoomCode(code)
-    setPendingIsHost(false)
-    setGamePhase('enterName')
-  }
-
-  const enterNameAndJoinRoom = playerName => {
-    setRoomError(null)
-    if (pendingIsHost) sendMessage({ type: 'createRoom', gameType, playerName })
-    else if (pendingRoomCode) sendMessage({ type: 'joinRoom', roomCode: pendingRoomCode, playerName, expectedGameType: gameType })
+    const player = { playerName: name, playerIcon: icon }
+    const message = mode === 'create'
+      ? { type: 'createRoom', gameType, ...player }
+      : { type: 'joinRoom', roomCode: code, expectedGameType: gameType, ...player }
+    if (sendMessage(message)) {
+      enteringRef.current = true
+      setIsEntering(true)
+    }
   }
 
   const leaveRoom = () => {
     sendMessage({ type: 'leaveRoom' })
-    localStorage.removeItem(sessionKey)
+    if (sessionRef.current) localStorage.removeItem(sessionKey)
     sessionRef.current = null
+    playerRef.current = null
   }
 
   return {
-    gamePhase: activeRoom?.gamePhase ?? entryPhase,
-    setGamePhase,
+    gamePhase: activeRoom?.gamePhase ?? 'entry',
     roomCode: activeRoom?.code ?? '',
     receivedAt: activeRoom?.receivedAt,
     players,
     playerId,
+    profile,
     isHost,
     isInRound: activeRoom?.roundPlayers.some(player => player.id === playerId) ?? false,
     roundPlayers: activeRoom?.roundPlayers ?? [],
     gameState: activeRoom?.gameState ?? {},
-    pendingRoomCode,
-    pendingIsHost,
     urlRoomCode,
     connectionStatus,
     wsError: roomError ?? error,
     isConnected,
-    createRoomWithoutName,
-    joinRoomWithoutName,
-    enterNameAndJoinRoom,
+    isEntering: isConnected && isEntering,
+    enterRoom,
     leaveRoom,
+    updateProfile: ({ name, icon }) => sendMessage({ type: 'updateProfile', playerName: name, playerIcon: icon }),
     startGame: () => sendMessage({ type: 'startGame' }),
     updateGameSettings: settings => sendMessage({ type: 'updateGameSettings', settings }),
     sendMessage,

@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto'
+import { isPlayerAvatar } from '../../shared/playerAvatars.mjs'
 import { getGameConfig } from '../games/GameFactory.js'
 import { Room } from '../models/Room.js'
 
@@ -10,6 +11,14 @@ function generateRoomCode(rooms) {
     if (!rooms.has(code)) return code
   }
   throw new Error('Unable to generate a room code')
+}
+
+function readProfile(message) {
+  const name = typeof message.playerName === 'string' ? message.playerName.trim() : ''
+  const icon = message.playerIcon ?? null
+  if (!name || name.length > 20) return { error: 'Enter a name of 1 to 20 characters.' }
+  if (icon !== null && !isPlayerAvatar(icon)) return { error: 'Choose an emoji from the avatar picker.' }
+  return { name, icon }
 }
 
 export function createMessageHandler({ rooms, clients, publishRoom, sendMessage, removeFromRoom }) {
@@ -65,15 +74,16 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
         return attach(connectionId, room, match.player, 'reconnected')
       }
 
-      const name = typeof message.playerName === 'string' ? message.playerName.trim() : ''
-      if (!name || name.length > 20) return error('Enter a name of 1 to 20 characters.')
+      const profile = readProfile(message)
+      if (profile.error) return error(profile.error)
+      const { name, icon } = profile
       if (message.type === 'createRoom') {
         const config = getGameConfig(message.gameType)
         if (!config) return error('Unsupported game type.')
         const room = new Room(generateRoomCode(rooms), message.gameType)
         room.gameInstance = new config.Game(room, publishRoom)
         rooms.set(room.code, room)
-        return attach(connectionId, room, room.addPlayer(connectionId, name), 'roomCreated')
+        return attach(connectionId, room, room.addPlayer(connectionId, name, icon), 'roomCreated')
       }
 
       const code = typeof message.roomCode === 'string' ? message.roomCode.trim().toUpperCase() : ''
@@ -82,7 +92,7 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
       const config = getGameConfig(room.gameType)
       if (message.expectedGameType && room.gameType !== message.expectedGameType) return error(`This room is for ${config.name}.`)
       if (room.players.size >= config.maxPlayers) return error('Room is full.')
-      return attach(connectionId, room, room.addPlayer(connectionId, name), 'roomJoined')
+      return attach(connectionId, room, room.addPlayer(connectionId, name, icon), 'roomJoined')
     }
 
     const room = rooms.get(client.roomCode)
@@ -108,6 +118,13 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
     }
 
     switch (message.type) {
+      case 'updateProfile': {
+        if (room.gamePhase !== 'lobby') return error('You can edit your profile in the lobby.')
+        const profile = readProfile(message)
+        if (profile.error) return error(profile.error)
+        Object.assign(room.players.get(playerId), profile)
+        return publishRoom(room.code)
+      }
       case 'startGame': {
         if (room.gamePhase !== 'lobby') return error('A round has already started.')
         const issue = startRound(room)

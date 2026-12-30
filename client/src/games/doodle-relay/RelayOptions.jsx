@@ -7,7 +7,9 @@ const setupTabs = [
   { id: 'settings', title: 'Settings' },
 ]
 
-export default function RelayOptions({ mode, length, playerCount, onModeChange, onLengthChange, children }) {
+export default function RelayOptions({
+  mode, length, playerCount, fullPasses = playerCount - 1, modes = relayModes, onModeChange, onLengthChange, children,
+}) {
   const idPrefix = useId()
   const tabList = useRef(null)
   const [activeTab, setActiveTab] = useState('presets')
@@ -55,7 +57,7 @@ export default function RelayOptions({ mode, length, playerCount, onModeChange, 
         <fieldset className="doodle-relay-options">
           <legend className="sr-only">Choose a mode</legend>
           <div className="doodle-relay-preset-list">
-            {Object.entries(relayModes).map(([id, { title, description, minPlayers }]) => (
+            {Object.entries(modes).map(([id, { title, description, minPlayers }]) => (
               <label key={id} className="doodle-relay-preset">
                 <input
                   className="sr-only"
@@ -90,7 +92,7 @@ export default function RelayOptions({ mode, length, playerCount, onModeChange, 
         aria-labelledby={`${idPrefix}-settings-tab`}
         hidden={activeTab !== 'settings'}
       >
-        <h2>{relayModes[mode].title}</h2>
+        <h2>{modes[mode].title}</h2>
         {children}
         {mode === 'everyone' && (
           <fieldset className="doodle-relay-options doodle-relay-length-setting">
@@ -98,7 +100,7 @@ export default function RelayOptions({ mode, length, playerCount, onModeChange, 
             <div className="doodle-relay-choices">
               {[
                 { id: 'quick', title: 'Quick', passes: quickPasses },
-                { id: 'full', title: 'Full Table', passes: playerCount - 1 },
+                { id: 'full', title: 'Full Table', passes: fullPasses },
               ].map(({ id, title, passes }) => (
                 <label key={id}>
                   <input type="radio" name={`${idPrefix}-length`} value={id} checked={length === id} onChange={() => onLengthChange(id)} />

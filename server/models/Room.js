@@ -12,10 +12,11 @@ export class Room {
     this.gameInstance = null
   }
 
-  addPlayer(connectionId, name) {
+  addPlayer(connectionId, name, icon = null) {
     const player = {
       id: randomUUID(),
       name,
+      icon,
       connectionId,
       reconnectToken: randomBytes(32).toString('base64url'),
     }
@@ -54,15 +55,15 @@ export class Room {
   }
 
   startRound(players) {
-    this.roundPlayers = new Map(players.map(({ id, name }) => [id, { id, name }]))
+    this.roundPlayers = new Map(players.map(({ id, name, icon }) => [id, { id, name, icon }]))
   }
 
   connectedRoundPlayers() {
     return this.connectedPlayers().filter(player => this.roundPlayers.has(player.id))
   }
 
-  getPublicPlayer({ id, name }) {
-    return { id, name, isHost: this.isHost(id), isConnected: Boolean(this.players.get(id)?.connectionId) }
+  getPublicPlayer({ id, name, icon }) {
+    return { id, name, icon, isHost: this.isHost(id), isConnected: Boolean(this.players.get(id)?.connectionId) }
   }
 
   getRoomState(viewerId) {

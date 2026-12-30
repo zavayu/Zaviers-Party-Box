@@ -4,7 +4,7 @@ import { CategoryDeck, SetupCounter } from '../ImposterSetupDeck'
 const catalogIds = { VideoGames: 'Video_Games', Animes: 'Anime' }
 const roomIds = { Video_Games: 'VideoGames', Anime: 'Animes' }
 
-export default function GameSettings({ onClose, currentSettings, onUpdateSettings, playerCount }) {
+export default function GameSettings({ onClose, currentSettings, onUpdateSettings, playerCount, isConnected }) {
   const maxImposters = Math.max(1, playerCount - 1)
   const [category, setCategory] = useState(catalogIds[currentSettings.selectedCategory] ?? currentSettings.selectedCategory ?? '')
   const [count, setCount] = useState(currentSettings.imposterCount ?? 1)
@@ -21,8 +21,7 @@ export default function GameSettings({ onClose, currentSettings, onUpdateSetting
     <dialog ref={dialog} className="game-panel online-settings" onCancel={onClose} aria-labelledby="imposter-settings-title">
       <form className="online-panel" onSubmit={event => {
         event.preventDefault()
-        onUpdateSettings({ category: roomIds[category] ?? category, imposterCount, wordHints })
-        onClose()
+        if (isConnected && onUpdateSettings({ category: roomIds[category] ?? category, imposterCount, wordHints })) onClose()
       }}>
         <h2 className="online-heading" id="imposter-settings-title">Imposter Settings</h2>
         <div className="game-panel imposter-setup-settings">
@@ -33,8 +32,10 @@ export default function GameSettings({ onClose, currentSettings, onUpdateSetting
           </label>
           <CategoryDeck categories={categories} value={category} onChange={setCategory} />
         </div>
-        <button type="submit" className="imposter-action">Save</button>
-        <button type="button" className="online-button" onClick={onClose}>Cancel</button>
+        <div className="online-settings-actions">
+          <button type="button" className="online-button" onClick={onClose}>Cancel</button>
+          <button type="submit" className="imposter-action" disabled={!isConnected}>Save settings</button>
+        </div>
       </form>
     </dialog>
   )

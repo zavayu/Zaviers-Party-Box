@@ -1,6 +1,8 @@
 import { useState } from 'react'
 
-const playerIcons = ['🐯', '🐱', '🦊', '🐸', '🐼', '🐙', '🦉', '🐵']
+import { playerAvatars } from '../../../shared/playerAvatars.mjs'
+
+const playerIcons = playerAvatars.map(({ icon }) => icon)
 
 export default function usePlayerProfiles() {
   const [profiles, setProfiles] = useState([])

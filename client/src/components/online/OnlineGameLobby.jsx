@@ -1,82 +1,52 @@
 import { useState } from 'react'
 import { GameSetupHeading } from '../GameSetup'
-import ImposterActionBar from '../ImposterActionBar'
 import ImposterPlayerIcon from '../ImposterPlayerIcon'
-import { categoryLabel } from '../../game-data/imposterCategoryLabel'
-import { OnlineRoomStatus } from './CreateJoinRoom'
+import OnlineProfileDialog from './OnlineProfileDialog'
+import { OnlineRoomStatus } from './OnlineRoomStatus'
+import RoomInvite from './RoomInvite'
 
-export default function OnlineGameLobby({
-  roomCode, players, isHost, onStartGame, onOpenSettings, gameSettings = {}, minPlayers = 3,
-  gameTitle, gameIcon, gameType, connectionStatus, wsError, onClearError, onRetry, maxStartPlayers, children,
-}) {
-  const [copyState, setCopyState] = useState('')
+export default function OnlineGameLobby({ game, gameTitle, gameIcon, gameType, status, minPlayers, maxStartPlayers, children }) {
+  const [editing, setEditing] = useState(false)
+  const { roomCode, players, playerId, isHost, isConnected } = game
   const connected = players.filter(player => player.isConnected).length
   const needed = Math.max(0, minPlayers - connected)
-  const tooMany = connected > maxStartPlayers
-  const shareableUrl = `${window.location.origin}/online/${gameType}/${roomCode}`
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareableUrl)
-      setCopyState('copied')
-    } catch {
-      setCopyState('manual')
-    }
-  }
+  const tooMany = maxStartPlayers !== undefined && connected > maxStartPlayers
+  let message = ''
+  if (needed > 0) message = `Waiting for ${needed} more ${needed === 1 ? 'player' : 'players'}.`
+  else if (tooMany) message = `This preset supports ${maxStartPlayers} players. The host can choose another preset.`
+  else if (!isHost) message = 'Waiting for the host to start.'
 
   return (
-    <section className="imposter-setup">
+    <section className="online-setup-content">
       <GameSetupHeading icon={gameIcon} title={gameTitle} description="Room lobby" />
-      <div className="game-panel online-panel">
-        <OnlineRoomStatus connectionStatus={connectionStatus} wsError={wsError} onClearError={onClearError} onRetry={onRetry} />
-        {roomCode && (
-          <div className="online-invite">
-            <div>
-              <h2 className="imposter-card-label">Room code</h2>
-              <p className="online-room-code">{roomCode}</p>
-            </div>
-            <button type="button" className="online-button" onClick={copyLink}>
-              {copyState === 'copied' ? 'Copied' : 'Copy Invite Link'}
-            </button>
-            {copyState === 'manual' && (
-              <input className="online-input" readOnly aria-label="Invite link" value={shareableUrl} autoFocus onFocus={event => event.target.select()} />
-            )}
+      <div className="game-panel online-panel online-lobby-card">
+        <OnlineRoomStatus {...status} />
+        <RoomInvite key={roomCode} {...{ gameTitle, gameType, roomCode }} />
+        <section className="online-lobby-roster">
+          <div className="online-lobby-heading">
+            <h2 className="online-heading">Players <span>({connected} connected)</span></h2>
+            <button type="button" className="online-button" onClick={() => setEditing(true)} disabled={!isConnected}>Edit profile</button>
           </div>
-        )}
-        {onOpenSettings && (
-          <div className="online-invite">
-            <div>
-              <h2 className="imposter-card-label">Category</h2>
-              <p>{categoryLabel(gameSettings.selectedCategory) || 'Surprise Me'}</p>
-            </div>
-            {isHost && <button type="button" className="online-button" onClick={onOpenSettings}>Settings</button>}
-          </div>
-        )}
-        {children}
-        <div>
-          <h2 className="online-heading">Players ({players.length})</h2>
           <ul className="online-roster" role="list">
             {players.map(player => (
               <li key={player.id}>
-                <ImposterPlayerIcon showPlaceholder />
-                <span className="online-name">{player.name}</span>
+                <ImposterPlayerIcon icon={player.icon} showPlaceholder />
+                <span className="online-name">{player.name}{player.id === playerId && <small className="online-status"> (you)</small>}</span>
                 {player.isHost && <span className="imposter-card-label">Host</span>}
-                {player.isConnected === false && <span className="online-status">Disconnected</span>}
+                {!player.isConnected && <span className="online-status">Disconnected</span>}
               </li>
             ))}
           </ul>
-        </div>
-        {needed > 0 && <p className="online-status">Waiting for {needed} more {needed === 1 ? 'player' : 'players'}.</p>}
-        {tooMany && <p className="online-status">This preset supports up to {maxStartPlayers} players. Choose another preset or have a player leave.</p>}
-        {!isHost && needed === 0 && !tooMany && <p className="online-status">Waiting for the host to start.</p>}
-      </div>
-      {isHost && onStartGame && (
-        <ImposterActionBar>
-          <button type="button" className="imposter-action" disabled={needed > 0 || tooMany || connectionStatus !== 'connected'} onClick={onStartGame}>
-            Start Round
+        </section>
+        {children && <div className="online-lobby-options">{children}</div>}
+        {message && <p className="online-status" role="status">{message}</p>}
+        {isHost && (
+          <button type="button" className="imposter-action" disabled={needed > 0 || tooMany || !isConnected} onClick={game.startGame}>
+            Start round
           </button>
-        </ImposterActionBar>
-      )}
+        )}
+      </div>
+      {editing && <OnlineProfileDialog profile={game.profile} onSave={game.updateProfile} onClose={() => setEditing(false)} isConnected={isConnected} />}
     </section>
   )
 }

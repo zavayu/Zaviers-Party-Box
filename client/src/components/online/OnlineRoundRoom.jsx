@@ -1,50 +1,35 @@
 import { useNavigate } from 'react-router-dom'
 import TableBackdrop from '../TableBackdrop'
-import CreateJoinRoom, { OnlineRoomStatus, OnlineWaitingRoom } from './CreateJoinRoom'
-import EnterName from './EnterName'
+import OnlineRoomEntry from './OnlineRoomEntry'
+import { OnlineRoomStatus, OnlineWaitingRoom } from './OnlineRoomStatus'
 import OnlineGameLobby from './OnlineGameLobby'
+import './online-game.css'
 
 export default function OnlineRoundRoom({
   game, gameType, gameTitle, gameIcon, minPlayers = 2, maxStartPlayers, lobbySettings,
-  canWatchResults, className = '', children,
+  canWatchResults, showReplay = true, className = '', roundAction, children,
 }) {
   const navigate = useNavigate()
-  const { gamePhase, roomCode, players, isHost, isInRound, isConnected, sendMessage } = game
-  const setup = ['createJoinRoom', 'enterName', 'lobby'].includes(gamePhase)
-  const identity = { gameTitle, gameIcon }
+  const { gamePhase, roomCode, isHost, isInRound, isConnected, sendMessage } = game
+  const setup = gamePhase === 'entry' || gamePhase === 'lobby'
+  const identity = { gameTitle, gameIcon, gameType }
   const status = {
     connectionStatus: game.connectionStatus, wsError: game.wsError,
     onClearError: game.clearError, onRetry: game.retryConnection,
   }
   return (
-    <main className={`game-screen imposter-table online-screen${setup ? ' game-setup-screen online-setup-screen' : ''} with-table-backdrop ${className}`}>
+    <main className={`game-screen imposter-table online-screen with-table-backdrop ${setup ? 'online-setup-screen' : className}`}>
       <TableBackdrop />
       <div className="online-round-room">
         <div className="game-toolbar">
           <button type="button" className="page-back" onClick={() => { game.leaveRoom(); navigate('/online') }}>
-            ← Games
+            {roomCode ? '← Leave room' : '← Online games'}
           </button>
           {!setup && <span className="imposter-brand">{gameTitle}</span>}
         </div>
-        {gamePhase === 'createJoinRoom' && (
-          <CreateJoinRoom {...identity} {...status}
-            initialRoomCode={game.urlRoomCode}
-            onCreateRoom={game.createRoomWithoutName}
-            onJoinRoom={game.joinRoomWithoutName}
-          />
-        )}
-        {gamePhase === 'enterName' && (
-          <EnterName {...identity} {...status}
-            roomCode={game.pendingRoomCode}
-            isCreatingRoom={game.pendingIsHost}
-            onEnterName={game.enterNameAndJoinRoom}
-            onBack={() => { game.clearError(); game.setGamePhase('createJoinRoom') }}
-          />
-        )}
+        {gamePhase === 'entry' && <OnlineRoomEntry key={game.urlRoomCode} {...identity} game={game} status={status} />}
         {gamePhase === 'lobby' && (
-          <OnlineGameLobby {...identity} {...status} {...{ gameType, roomCode, players, isHost, minPlayers, maxStartPlayers }}
-            onStartGame={game.startGame}
-          >
+          <OnlineGameLobby {...identity} {...{ game, status, minPlayers, maxStartPlayers }}>
             {lobbySettings}
           </OnlineGameLobby>
         )}
@@ -54,14 +39,15 @@ export default function OnlineRoundRoom({
               <div className="game-panel online-panel online-connection"><OnlineRoomStatus {...status} /></div>
             )}
             {isInRound || (gamePhase === 'results' && canWatchResults) ? children : <OnlineWaitingRoom roomCode={roomCode} />}
-            {gamePhase === 'results' && (
+            {showReplay && gamePhase === 'results' && (
               isHost
-                ? <button type="button" className="imposter-action" onClick={() => sendMessage({ type: 'playAgain' })} disabled={!isConnected}>Back to Lobby</button>
-                : <p className="online-status">Waiting for the host to start another round.</p>
+                ? <button type="button" className="imposter-action" onClick={() => sendMessage({ type: 'playAgain' })} disabled={!isConnected}>Back to lobby</button>
+                : <p className="online-waiting-status">Waiting for the host to start another round.</p>
             )}
           </>
         )}
       </div>
+      {!setup && roundAction}
     </main>
   )
 }
