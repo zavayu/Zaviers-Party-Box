@@ -111,7 +111,7 @@ export default function OnlineWordleGame() {
   return (
     <OnlineRoundRoom game={game} gameType="wordle" gameTitle="Wordle" gameIcon="wordle"
       className={['playing', 'results'].includes(game.gamePhase) ? 'wordle-screen' : ''}
-      lobbySettings={<p className="online-status">Race to solve the same five-letter word in three minutes.</p>}
+      rules={<li>Race to solve the same five-letter word in three minutes.</li>}
     >
       {game.gameState.own && <WordleRace game={game} />}
     </OnlineRoundRoom>

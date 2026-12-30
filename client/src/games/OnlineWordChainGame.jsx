@@ -307,7 +307,14 @@ export default function OnlineWordChainGame() {
   return (
     <OnlineRoundRoom game={game} gameType="word-chain" gameTitle="Word Chain" gameIcon="word-chain" canWatchRound canWatchResults
       className={game.gamePhase === 'playing' ? 'chain-playing-screen' : ''}
-      lobbySettings={<p className="chain-rules">Start your word with the end of the last one. Every trip around the table adds a letter and cuts the clock. You have three lives. Words can only be played once per round.</p>}
+      rules={
+        <>
+          <li>Start your word with the end of the last one.</li>
+          <li>Every trip around the table adds a letter and cuts the clock.</li>
+          <li>You have three lives.</li>
+          <li>Words can only be played once per round.</li>
+        </>
+      }
     >
       <div className="chain-table">
         {game.gamePhase === 'results' ? <ChainResults game={game} /> : (

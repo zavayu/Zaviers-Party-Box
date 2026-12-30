@@ -155,7 +155,7 @@ function OnlineWordHuntGame() {
 
   return (
     <OnlineRoundRoom game={game} gameType="word-hunt" gameTitle="Word Hunt" gameIcon="hunt" canWatchResults
-      lobbySettings={<p className="online-status">Find as many words as you can on the same board in {ROUND_SECONDS} seconds.</p>}
+      rules={<li>Find as many words as you can on the same board in {ROUND_SECONDS} seconds.</li>}
     >
       {gamePhase === 'playing' && isInRound && (
         <div>

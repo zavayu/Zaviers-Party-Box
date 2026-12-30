@@ -4,7 +4,7 @@ import { isPlayerAvatar } from '../../shared/playerAvatars.mjs'
 import { getGameConfig } from '../games/GameFactory.js'
 import { Room } from '../models/Room.js'
 
-const roomCodeChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+const roomCodeChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 function generateRoomCode(rooms) {
   for (let attempt = 0; attempt < 100; attempt++) {

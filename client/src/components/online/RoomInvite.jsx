@@ -2,18 +2,18 @@ import { useState } from 'react'
 
 export default function RoomInvite({ gameTitle, gameType, roomCode }) {
   const [feedback, setFeedback] = useState('')
-  const [manual, setManual] = useState('')
+  const [manual, setManual] = useState(false)
   const url = new URL(`/online/${gameType}/${roomCode}`, window.location.origin).href
   const share = typeof navigator.share === 'function'
 
-  async function copy(value, kind) {
+  async function copyLink() {
     try {
-      await navigator.clipboard.writeText(value)
-      setManual('')
-      setFeedback(`${kind} copied.`)
+      await navigator.clipboard.writeText(url)
+      setManual(false)
+      setFeedback('Invite link copied.')
     } catch {
-      setManual(kind)
-      setFeedback('Select and copy the text below.')
+      setManual(true)
+      setFeedback('Select and copy the link below.')
     }
   }
 
@@ -21,7 +21,7 @@ export default function RoomInvite({ gameTitle, gameType, roomCode }) {
     try {
       await navigator.share({ title: `Play ${gameTitle}`, text: `Join room ${roomCode} in Zavier’s Party Box.`, url })
     } catch (error) {
-      if (error?.name !== 'AbortError') await copy(url, 'Invite link')
+      if (error?.name !== 'AbortError') await copyLink()
     }
   }
 
@@ -36,14 +36,13 @@ export default function RoomInvite({ gameTitle, gameType, roomCode }) {
       </div>
       <div className="online-invite-actions">
         {share && <button type="button" className="online-button" onClick={shareInvite}>Share invite</button>}
-        <button type="button" className="online-button" onClick={() => copy(url, 'Invite link')}>Copy invite link</button>
-        <button type="button" className="online-button" onClick={() => copy(roomCode, 'Room code')}>Copy code</button>
+        <button type="button" className="online-button" onClick={copyLink}>Copy invite link</button>
       </div>
       <p className={feedback ? 'online-status' : 'sr-only'} role="status">{feedback}</p>
       {manual && (
         <label className="online-field">
-          {manual}
-          <input className="online-input" readOnly value={manual === 'Room code' ? roomCode : url}
+          Invite link
+          <input className="online-input" readOnly value={url}
             autoFocus onFocus={event => event.target.select()}
           />
         </label>

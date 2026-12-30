@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { GameSetupHeading } from '../GameSetup'
 import ImposterPlayerIcon from '../ImposterPlayerIcon'
 import OnlineProfileDialog from './OnlineProfileDialog'
 import { OnlineRoomStatus } from './OnlineRoomStatus'
 import RoomInvite from './RoomInvite'
 
-export default function OnlineGameLobby({ game, gameTitle, gameIcon, gameType, status, minPlayers, maxStartPlayers, children }) {
+export default function OnlineGameLobby({ game, gameTitle, gameIcon, gameType, status, minPlayers, maxStartPlayers, rules, children }) {
   const [editing, setEditing] = useState(false)
+  const rulesDialog = useRef(null)
+  const rulesTitle = useId()
   const { roomCode, players, playerId, isHost, isConnected } = game
   const connected = players.filter(player => player.isConnected).length
   const needed = Math.max(0, minPlayers - connected)
@@ -19,6 +21,11 @@ export default function OnlineGameLobby({ game, gameTitle, gameIcon, gameType, s
   return (
     <section className="online-setup-content">
       <GameSetupHeading icon={gameIcon} title={gameTitle} description="Room lobby" />
+      {rules && (
+        <button type="button" className="imposter-rules-trigger game-setup-rules-trigger" aria-haspopup="dialog" onClick={() => rulesDialog.current.showModal()}>
+          How to play
+        </button>
+      )}
       <div className="game-panel online-panel online-lobby-card">
         <OnlineRoomStatus {...status} />
         <RoomInvite key={roomCode} {...{ gameTitle, gameType, roomCode }} />
@@ -46,6 +53,13 @@ export default function OnlineGameLobby({ game, gameTitle, gameIcon, gameType, s
           </button>
         )}
       </div>
+      {rules && (
+        <dialog ref={rulesDialog} className="imposter-rules-dialog game-setup-rules" aria-labelledby={rulesTitle}>
+          <h2 id={rulesTitle}>How to play</h2>
+          <ol>{rules}</ol>
+          <button type="button" className="imposter-action" onClick={() => rulesDialog.current.close()}>Done</button>
+        </dialog>
+      )}
       {editing && <OnlineProfileDialog profile={game.profile} onSave={game.updateProfile} onClose={() => setEditing(false)} isConnected={isConnected} />}
     </section>
   )

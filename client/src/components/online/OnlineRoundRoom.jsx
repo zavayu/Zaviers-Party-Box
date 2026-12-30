@@ -6,7 +6,7 @@ import OnlineGameLobby from './OnlineGameLobby'
 import './online-game.css'
 
 export default function OnlineRoundRoom({
-  game, gameType, gameTitle, gameIcon, minPlayers = 2, maxStartPlayers, lobbySettings,
+  game, gameType, gameTitle, gameIcon, minPlayers = 2, maxStartPlayers, rules, lobbySettings,
   canWatchRound, canWatchResults, showReplay = true, className = '', roundAction, children,
 }) {
   const navigate = useNavigate()
@@ -29,7 +29,7 @@ export default function OnlineRoundRoom({
         </div>
         {gamePhase === 'entry' && <OnlineRoomEntry key={game.urlRoomCode} {...identity} game={game} status={status} />}
         {gamePhase === 'lobby' && (
-          <OnlineGameLobby {...identity} {...{ game, status, minPlayers, maxStartPlayers }}>
+          <OnlineGameLobby {...identity} {...{ game, status, minPlayers, maxStartPlayers, rules }}>
             {lobbySettings}
           </OnlineGameLobby>
         )}
