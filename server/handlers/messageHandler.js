@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto'
+import { decodeAnimalCharacter } from '../../shared/animalCharacters.mjs'
 import { isPlayerAvatar } from '../../shared/playerAvatars.mjs'
 import { getGameConfig } from '../games/GameFactory.js'
 import { Room } from '../models/Room.js'
@@ -17,7 +18,9 @@ function readProfile(message) {
   const name = typeof message.playerName === 'string' ? message.playerName.trim() : ''
   const icon = message.playerIcon ?? null
   if (!name || name.length > 20) return { error: 'Enter a name of 1 to 20 characters.' }
-  if (icon !== null && !isPlayerAvatar(icon)) return { error: 'Choose an emoji from the avatar picker.' }
+  if (icon !== null && !isPlayerAvatar(icon) && !decodeAnimalCharacter(icon)) {
+    return { error: 'Choose a valid animal character.' }
+  }
   return { name, icon }
 }
 
@@ -162,7 +165,7 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
       }
       default: {
         const canShowAlbum = room.gameType === 'doodle-relay' && message.type === 'showRelayAlbum' && room.isHost(playerId)
-        const result = room.roundPlayers.has(playerId) || canShowAlbum
+        const { broadcast = true, ...result } = room.roundPlayers.has(playerId) || canShowAlbum
           ? room.gameInstance.handleGameMessage(playerId, message)
           : { success: false, error: 'You will join the next round.' }
         if (typeof message.requestId === 'string') {
@@ -170,7 +173,7 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
         } else if (!result.success) {
           error(result.error)
         }
-        if (result.success) publishRoom(room.code)
+        if (result.success && broadcast) publishRoom(room.code)
       }
     }
   }

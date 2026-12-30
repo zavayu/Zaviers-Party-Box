@@ -1,0 +1,24 @@
+.animal-character {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  aspect-ratio: 1;
+  vertical-align: middle;
+  isolation: isolate;
+}
+
+.animal-character img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.imposter-player-icon.has-animal-character {
+  width: var(--animal-icon-size, max(1.45em, 28px));
+  height: var(--animal-icon-size, max(1.45em, 28px));
+}
+
+.online-player-name .has-animal-character {
+  flex: 0 0 auto;
+}

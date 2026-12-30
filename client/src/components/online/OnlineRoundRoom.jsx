@@ -7,7 +7,7 @@ import './online-game.css'
 
 export default function OnlineRoundRoom({
   game, gameType, gameTitle, gameIcon, minPlayers = 2, maxStartPlayers, lobbySettings,
-  canWatchResults, showReplay = true, className = '', roundAction, children,
+  canWatchRound, canWatchResults, showReplay = true, className = '', roundAction, children,
 }) {
   const navigate = useNavigate()
   const { gamePhase, roomCode, isHost, isInRound, isConnected, sendMessage } = game
@@ -38,7 +38,7 @@ export default function OnlineRoundRoom({
             {(!isConnected || game.wsError) && (
               <div className="game-panel online-panel online-connection"><OnlineRoomStatus {...status} /></div>
             )}
-            {isInRound || (gamePhase === 'results' && canWatchResults) ? children : <OnlineWaitingRoom roomCode={roomCode} />}
+            {isInRound || (gamePhase === 'playing' && canWatchRound) || (gamePhase === 'results' && canWatchResults) ? children : <OnlineWaitingRoom roomCode={roomCode} />}
             {showReplay && gamePhase === 'results' && (
               isHost
                 ? <button type="button" className="imposter-action" onClick={() => sendMessage({ type: 'playAgain' })} disabled={!isConnected}>Back to lobby</button>

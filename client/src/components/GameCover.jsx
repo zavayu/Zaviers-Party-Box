@@ -65,6 +65,18 @@ const covers = {
       })}
     </g>
   ),
+  'word-chain': (
+    <>
+      <g transform="rotate(-11 87 57)">
+        <rect x="35" y="29" width="103" height="55" rx="8" fill={paper} />
+        <text x="86" y="65" fill={blue} fontSize="25">APP<tspan fill={red}>LE</tspan></text>
+      </g>
+      <g transform="rotate(8 151 97)">
+        <rect x="89" y="71" width="123" height="55" rx="8" fill={gold} />
+        <text x="151" y="107" fill={blue} fontSize="25"><tspan fill={red}>LE</tspan>MON</text>
+      </g>
+    </>
+  ),
   hunt: (
     <g transform="rotate(7 120 72)">
       <rect x="65" y="16" width="110" height="112" rx="10" fill={blue} stroke={paper} />
@@ -114,6 +126,7 @@ const iconBounds = {
   outlier: '43 17 170 113',
   clue: '39 17 169 110',
   wordle: '23 29 194 91',
+  'word-chain': '29 19 189 117',
   hunt: '54 7 132 130',
 }
 

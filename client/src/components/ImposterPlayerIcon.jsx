@@ -1,5 +1,17 @@
+import { decodeAnimalCharacter } from '../../../shared/animalCharacters.mjs'
+import AnimalCharacter from './AnimalCharacter'
+
 export default function ImposterPlayerIcon({ icon, showPlaceholder = false }) {
   if (!icon && !showPlaceholder) return null
+
+  const character = decodeAnimalCharacter(icon)
+  if (character) {
+    return (
+      <span className="imposter-player-icon has-animal-character" aria-hidden="true">
+        <AnimalCharacter character={character} />
+      </span>
+    )
+  }
 
   return (
     <span className="imposter-player-icon" aria-hidden="true">

@@ -1,0 +1,32 @@
+export const animalCharacterOptions = {
+  animal: { fox: 'Fox', panda: 'Panda', frog: 'Frog' },
+  face: { bright: 'Bright', sleepy: 'Sleepy', cheeky: 'Cheeky' },
+  hair: { none: 'Natural', swoop: 'Swoop', tuft: 'Tuft' },
+  color: { classic: 'Classic', dusk: 'Dusk', mint: 'Mint', berry: 'Berry' },
+  accessory: { none: 'None', glasses: 'Glasses', bow: 'Bow', scarf: 'Scarf' },
+}
+
+const fields = Object.keys(animalCharacterOptions)
+const defaults = { animal: 'fox', face: 'bright', hair: 'none', color: 'classic', accessory: 'none' }
+const legacyAnimals = new Map([
+  ['🐯', 'fox'], ['🐱', 'fox'], ['🦊', 'fox'], ['🐸', 'frog'],
+  ['🐼', 'panda'], ['🐙', 'frog'], ['🦉', 'panda'], ['🐵', 'panda'],
+])
+
+export function encodeAnimalCharacter(character) {
+  return ['animal', ...fields.map(field => character[field])].join(':')
+}
+
+export function decodeAnimalCharacter(icon) {
+  if (typeof icon !== 'string' || icon.length > 64 || !icon.startsWith('animal:')) return null
+  const values = icon.split(':').slice(1)
+  if (values.length !== fields.length || !fields.every((field, index) => Object.hasOwn(animalCharacterOptions[field], values[index]))) {
+    return null
+  }
+  return Object.fromEntries(fields.map((field, index) => [field, values[index]]))
+}
+
+export function toAnimalCharacter(icon) {
+  if (decodeAnimalCharacter(icon)) return icon
+  return encodeAnimalCharacter({ ...defaults, animal: legacyAnimals.get(icon) ?? defaults.animal })
+}

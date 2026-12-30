@@ -5,8 +5,10 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { DoodleRelayGame } from '../server/games/DoodleRelayGame.js'
+import { WordChainGame } from '../server/games/WordChainGame.js'
 import { WordleGame } from '../server/games/WordleGame.js'
 import { Room } from '../server/models/Room.js'
+import { toAnimalCharacter } from '../shared/animalCharacters.mjs'
 import { defaultRelaySettings, onlineRelayModes, planOnlineRelay } from '../shared/onlineRelayRules.mjs'
 import { scoreWordleGuess } from '../shared/wordleRules.mjs'
 
@@ -164,18 +166,20 @@ test('WebSocket rooms accept online settings, hide submissions, restore a sessio
   host.send({ type: 'createRoom', gameType: 'doodle-relay', playerName: 'Host', playerIcon: '🦊' })
   const room = (await host.waitFor(message => message.type === 'roomCreated')).roomState
   const guest = await openClient(t, url)
-  guest.send({ type: 'joinRoom', expectedGameType: 'doodle-relay', roomCode: room.code, playerName: 'Guest', playerIcon: 'unsupported' })
-  await guest.waitFor(message => message.type === 'error' && /avatar picker/.test(message.message))
+  guest.send({ type: 'joinRoom', expectedGameType: 'doodle-relay', roomCode: room.code, playerName: 'Guest', playerIcon: 'animal:panda:bright:tuft:mint:unsupported' })
+  await guest.waitFor(message => message.type === 'error' && /valid animal character/.test(message.message))
   guest.send({ type: 'joinRoom', expectedGameType: 'doodle-relay', roomCode: room.code, playerName: 'Guest', playerIcon: '🐙' })
   const joined = await guest.waitFor(message => message.type === 'roomJoined')
   assert.deepEqual(joined.roomState.players.map(player => player.icon), ['🦊', '🐙'])
-  guest.send({ type: 'updateProfile', playerName: 'New Guest', playerIcon: '🐸' })
-  await host.state(state => state.players.some(player => player.id === joined.playerId && player.name === 'New Guest' && player.icon === '🐸'))
+  assert.equal(toAnimalCharacter(joined.roomState.players[1].icon), 'animal:frog:bright:none:classic:none')
+  const customCharacter = 'animal:frog:sleepy:tuft:mint:glasses'
+  guest.send({ type: 'updateProfile', playerName: 'New Guest', playerIcon: customCharacter })
+  await host.state(state => state.players.some(player => player.id === joined.playerId && player.name === 'New Guest' && player.icon === customCharacter))
   host.send({ type: 'updateGameSettings', settings: { ...defaultRelaySettings, drawingSeconds: 30 } })
   await guest.state(state => state.gameState.settings.drawingSeconds === 30)
   host.send({ type: 'startGame' })
   const started = await guest.state(state => state.gameState.task?.kind === 'prompt')
-  assert.deepEqual(started.roundPlayers.map(player => player.icon), ['🦊', '🐸'])
+  assert.deepEqual(started.roundPlayers.map(player => player.icon), ['🦊', customCharacter])
   guest.send({ type: 'updateProfile', playerName: 'New Guest', playerIcon: null })
   await guest.waitFor(message => message.type === 'error' && /in the lobby/.test(message.message))
   const submit = (client, stage, value) => client.send({ type: 'submitRelayTurn', roundNumber: 1, stage, value })
@@ -192,7 +196,7 @@ test('WebSocket rooms accept online settings, hide submissions, restore a sessio
   reconnected.send({ type: 'reconnectToRoom', expectedGameType: 'doodle-relay', roomCode: room.code, reconnectToken: joined.reconnectToken })
   const resumed = await reconnected.waitFor(message => message.type === 'reconnected')
   assert.equal(resumed.playerId, joined.playerId)
-  assert.equal(resumed.roomState.players.find(player => player.id === joined.playerId).icon, '🐸')
+  assert.equal(resumed.roomState.players.find(player => player.id === joined.playerId).icon, customCharacter)
   assert.equal(resumed.roomState.gameState.task.prompt, 'Blue elephant')
 
   submit(host, 1, { image: drawing, seam: null })
@@ -240,4 +244,118 @@ test('Wordle rooms keep the race private over WebSockets and finish when a remai
   assert.equal(results.gameState.players.find(player => player.name === 'Guest').status, 'left')
   host.send({ type: 'playAgain' })
   await host.state(state => state.gamePhase === 'lobby' && state.players.length === 1)
+})
+
+test('Word Chain gets harder after a full rotation and shortens only the unplayable prompt', t => {
+  const { room, game, ids: [first, second, third] } = makeGame(WordChainGame, 'word-chain', 3)
+  game.shuffleArray = options => options
+  game.initializeGame()
+  room.gamePhase = 'playing'
+  game.onRoundStarted()
+  t.after(() => game.resetGame())
+  const state = () => room.getRoomState(first).gameState
+  const act = (player, type, value, turn = state().turn) => game.handleGameMessage(player, {
+    type, turn, roundNumber: 1, ...value,
+  })
+  const submit = (player, word) => act(player, 'submitWordChainWord', { word })
+  const choose = (player, letter) => act(player, 'chooseWordChainLetter', { letter })
+
+  assert.deepEqual(state().options, ['a', 'b', 'c'])
+  assert.equal(choose(first, 'z').success, false)
+  assert.equal(choose(second, 'a').success, false)
+  assert.equal(choose(first, 'a').success, true)
+  const startingDuration = state().duration
+  assert.equal(submit(first, 'aplzzz').success, false)
+  assert.equal(submit(first, 'Apple').success, true)
+  assert.equal(act(first, 'wordChainDraft', { word: 'stale' }, state().turn - 1).broadcast, false)
+  assert.equal(state().prefix, 'e')
+  assert.equal(state().duration, startingDuration)
+  assert.equal(submit(second, 'entry').success, true)
+  assert.equal(state().prefix, 'y')
+  assert.equal(state().duration, startingDuration)
+
+  // HT has no dictionary matches. The room still advances to the two-letter difficulty.
+  assert.equal(submit(third, 'yacht').success, true)
+  assert.equal(state().targetLength, 2)
+  assert.equal(state().prefix, 't')
+  assert.ok(state().duration < startingDuration)
+  assert.equal(state().activePlayerId, first)
+  assert.equal(submit(first, 'table').success, true)
+  assert.equal(state().prefix, 'le')
+  assert.equal(state().activePlayerId, second)
+})
+
+test('Word Chain auto-picks, resets on a timeout, retains used words and ends on elimination', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const { room, game, ids: [first, second] } = makeGame(WordChainGame, 'word-chain', 2)
+  game.shuffleArray = options => options
+  game.initializeGame()
+  room.gamePhase = 'playing'
+  game.onRoundStarted()
+  t.after(() => game.resetGame())
+  const state = () => room.getRoomState(first).gameState
+  const submit = (player, word) => game.handleGameMessage(player, {
+    type: 'submitWordChainWord', word, turn: state().turn, roundNumber: 1,
+  })
+  const tick = () => t.mock.timers.tick(state().duration)
+
+  tick()
+  assert.equal(state().prefix, 'a')
+  assert.equal(state().lives[first], 3)
+  assert.equal(submit(first, 'apple').success, true)
+  assert.equal(submit(second, 'era').success, true)
+  assert.equal(state().targetLength, 2)
+
+  tick()
+  assert.equal(state().lives[first], 2)
+  assert.equal(state().targetLength, 1)
+  assert.equal(state().activePlayerId, first)
+  assert.equal(state().options.length, 3)
+  tick()
+  assert.match(submit(first, 'APPLE').error, /already been played/)
+  assert.equal(state().lastWord, 'era')
+
+  tick()
+  tick()
+  tick()
+  assert.equal(room.gamePhase, 'results')
+  assert.equal(state().winnerId, second)
+  assert.equal(state().lives[first], 0)
+  assert.equal(game.timer, null)
+})
+
+test('Word Chain broadcasts live drafts, keeps invalid submissions private and supports room spectators', { timeout: 15_000 }, async t => {
+  const url = await startServer(t)
+  const host = await openClient(t, url)
+  host.send({ type: 'createRoom', gameType: 'word-chain', playerName: 'Host' })
+  const { roomState: room, playerId: hostId } = await host.waitFor(message => message.type === 'roomCreated')
+  const guest = await openClient(t, url)
+  guest.send({ type: 'joinRoom', expectedGameType: 'word-chain', roomCode: room.code, playerName: 'Guest' })
+  const { playerId: guestId } = await guest.waitFor(message => message.type === 'roomJoined')
+  host.send({ type: 'startGame' })
+  const opening = await guest.state(state => state.gamePhase === 'playing')
+  const [letter] = opening.gameState.options
+  host.send({ type: 'chooseWordChainLetter', letter, roundNumber: 1, turn: opening.gameState.turn })
+  const { gameState: turn } = await guest.state(state => state.gameState.prefix === letter)
+
+  const draft = `${letter}xyz`
+  host.send({ type: 'wordChainDraft', word: draft, roundNumber: 1, turn: turn.turn })
+  await guest.state(state => state.gameState.draft === draft)
+  const late = await openClient(t, url)
+  late.send({ type: 'joinRoom', expectedGameType: 'word-chain', roomCode: room.code, playerName: 'Late' })
+  const spectator = await late.waitFor(message => message.type === 'roomJoined')
+  assert.equal(spectator.roomState.gameState.draft, draft)
+  assert.equal(spectator.roomState.roundPlayers.some(player => player.id === spectator.playerId), false)
+  const previous = guest.count()
+  host.send({ type: 'submitWordChainWord', word: 'zzzzzzz', roundNumber: 1, turn: turn.turn, requestId: 'invalid-word' })
+  const invalid = await host.waitFor(message => message.requestId === 'invalid-word')
+  assert.equal(invalid.success, false)
+  host.send({ type: 'wordChainDraft', word: '', roundNumber: 1, turn: turn.turn })
+  await guest.state(state => state.gameState.draft === '', previous)
+  assert.equal(guest.count(), previous + 1)
+
+  host.send({ type: 'leaveRoom' })
+  const result = await guest.state(state => state.gamePhase === 'results')
+  assert.equal(result.gameState.winnerId, guestId)
+  assert.equal(result.gameState.lives[hostId], 0)
 })

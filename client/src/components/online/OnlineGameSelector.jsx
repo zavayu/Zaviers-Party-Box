@@ -2,6 +2,13 @@ import GameMenu from '../GameMenu'
 
 const games = [
   {
+    to: '/online/word-chain',
+    title: 'Word Chain',
+    cover: 'word-chain',
+    description: 'Turn the end of the last word into the start of yours before time runs out.',
+    detail: '2–8 players',
+  },
+  {
     to: '/online/imposter',
     title: 'Imposter',
     cover: 'imposter',

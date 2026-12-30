@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { isPlayerAvatar } from '../../../shared/playerAvatars.mjs'
+import { toAnimalCharacter } from '../../../shared/animalCharacters.mjs'
 import { useWebSocket } from './useWebSocket'
 
 const nameKey = 'partybox-player-name'
@@ -17,8 +17,7 @@ function readSession(key) {
 
 function readProfile() {
   const name = localStorage.getItem(nameKey)?.trim().slice(0, 20) ?? ''
-  const icon = localStorage.getItem(iconKey)
-  return { name, icon: isPlayerAvatar(icon) ? icon : null }
+  return { name, icon: toAnimalCharacter(localStorage.getItem(iconKey)) }
 }
 
 export function useOnlineGame(gameType) {
@@ -44,20 +43,22 @@ export function useOnlineGame(gameType) {
     }
 
     function applyRoom(roomState) {
-      const own = roomState.players.find(player => player.id === playerRef.current)
+      const withCharacter = player => ({ ...player, icon: toAnimalCharacter(player.icon) })
+      const players = roomState.players.map(withCharacter)
+      const roundPlayers = roomState.roundPlayers.map(withCharacter)
+      const own = players.find(player => player.id === playerRef.current)
       if (own) {
-        const icon = own.icon ?? null
+        const { icon } = own
         const previous = profileRef.current
         if (previous.name !== own.name || previous.icon !== icon) {
           const next = { name: own.name, icon }
           profileRef.current = next
           localStorage.setItem(nameKey, next.name)
-          if (icon) localStorage.setItem(iconKey, icon)
-          else localStorage.removeItem(iconKey)
           setProfile(next)
         }
+        if (localStorage.getItem(iconKey) !== icon) localStorage.setItem(iconKey, icon)
       }
-      setRoom({ ...roomState, receivedAt: Date.now() })
+      setRoom({ ...roomState, players, roundPlayers, receivedAt: Date.now() })
     }
 
     function acceptRoom({ roomState, reconnectToken, playerId }) {
