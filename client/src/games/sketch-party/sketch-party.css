@@ -1,0 +1,408 @@
+.game-sketch-mark {
+  position: relative;
+  display: block;
+  background: #976338;
+}
+
+.game-cover.game-sketch-mark {
+  aspect-ratio: 5 / 3;
+}
+
+.game-sketch-mark::before {
+  position: absolute;
+  inset: 20% 24% 19%;
+  border: 1px solid #dfc598;
+  border-radius: 5px;
+  background: repeating-linear-gradient(#fff7e4 0 16%, #e8d6b7 17% 18%);
+  box-shadow: 3px 4px #50362370;
+  transform: rotate(-10deg);
+  content: '';
+}
+
+.game-sketch-mark::after {
+  position: absolute;
+  inset: 46% 18% auto 42%;
+  height: 13%;
+  background: linear-gradient(#f3ca79 44%, #b8792c 45% 100%);
+  clip-path: polygon(0 50%, 19% 0, 93% 0, 100% 23%, 100% 77%, 93% 100%, 19% 100%);
+  transform: rotate(-37deg);
+  content: '';
+}
+
+.sketch-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.online-sketch-party .online-round-room {
+  width: min(calc(100% - 16px), 92rem);
+  gap: 8px;
+}
+
+.online-sketch-party .game-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  max-width: none;
+  min-height: 36px;
+}
+
+.online-sketch-party .game-toolbar .page-back {
+  justify-self: start;
+}
+
+.online-sketch-party .game-toolbar .imposter-brand {
+  grid-column: 2;
+  font-size: clamp(1.1rem, 2vw, 1.65rem);
+  text-align: center;
+}
+
+.sketch-table {
+  display: grid;
+  gap: clamp(8px, 1.6vw, 14px);
+  min-width: 0;
+  padding: clamp(10px, 2vw, 20px);
+}
+
+.sketch-table-in-play {
+  padding: clamp(6px, 1vw, 12px);
+}
+
+.sketch-turn-header {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+  padding-block: 5px;
+  border: 1px solid #deca9f;
+  border-radius: 9px;
+  background: #fff8e9;
+  color: var(--deck-blue);
+  font-weight: 750;
+}
+
+.sketch-turn-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline-start: 6px;
+  font-size: .875rem;
+  white-space: nowrap;
+}
+
+.sketch-clock {
+  min-width: 3.1rem;
+  padding: 3px 5px;
+  border: 1px solid #dfc598;
+  border-radius: 8px;
+  background: #fff8e8;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sketch-clock[data-low='true'],
+.sketch-round-prompt h2 strong {
+  color: var(--card-red);
+}
+
+.sketch-scores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 146px), 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sketch-scores li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 7px;
+  border: 1px solid #deca9f;
+  border-radius: 9px;
+  background: #fff8e9;
+  font-size: 0.84rem;
+}
+
+.sketch-scores li[data-solved='true'] {
+  background: #e3eedb;
+  color: #25492d;
+}
+
+.sketch-scores .imposter-player-icon {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+}
+
+.sketch-player-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sketch-scores small {
+  display: block;
+}
+
+.sketch-score {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sketch-score small {
+  color: #275c36;
+  font-weight: 700;
+}
+
+.sketch-prompts {
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  min-height: 160px;
+  aspect-ratio: 4 / 3;
+  padding: 16px;
+  background: #fffcf3;
+  border: 1px solid #deca9f;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.sketch-prompt-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sketch-round-prompt p {
+  letter-spacing: 0.2em;
+  word-spacing: 0.55em;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
+
+.sketch-round-prompt {
+  min-width: 0;
+  padding-inline: 4px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.sketch-play-layout,
+.sketch-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+
+.sketch-canvas-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.sketch-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 11px;
+  outline: 1px solid #cfb58c;
+  outline-offset: -1px;
+  background: #fffdf5;
+}
+
+.sketch-canvas[data-drawing='true'] {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.sketch-spectating {
+  color: #604c31;
+  font-size: .875rem;
+}
+
+.sketch-toolbar.doodle-relay-drawing-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, 44px);
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.sketch-toolbar :is(.doodle-relay-compact-toggles, .doodle-relay-brush-controls, .doodle-relay-tool-palette) {
+  display: contents;
+}
+
+.sketch-toolbar .doodle-relay-tool {
+  width: 100%;
+  min-height: 44px;
+}
+
+.sketch-toolbar .doodle-relay-current-color {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #76654f;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.sketch-toolbar [aria-expanded='true'] {
+  border-color: var(--deck-blue);
+  background: #e2e6ff;
+}
+
+.sketch-toolbar.doodle-relay-drawing-tools :is(.doodle-relay-tool-options, .doodle-relay-palette, .doodle-relay-brush-options) {
+  position: static;
+  display: none;
+  grid-area: 2 / 1 / 3 / -1;
+  gap: 5px;
+  margin: 0;
+  padding: 7px;
+  border: 1px solid #deca9f;
+  border-radius: 8px;
+  background: #fff8e9;
+  box-shadow: none;
+}
+
+.sketch-toolbar.doodle-relay-drawing-tools[data-menu='tools'] .doodle-relay-tool-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+}
+
+.sketch-toolbar.doodle-relay-drawing-tools[data-menu='colors'] .doodle-relay-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+}
+
+.sketch-toolbar.doodle-relay-drawing-tools[data-menu='brush'] .doodle-relay-brush-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sketch-toolbar :is(.doodle-relay-sizes, .doodle-relay-opacity) {
+  grid-column: 1;
+}
+
+.sketch-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #deca9f;
+  border-radius: 11px;
+  background: #f8e9cc;
+}
+
+.sketch-chat-log {
+  flex: 1;
+  min-height: 7rem;
+  max-height: 12rem;
+  padding: 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border: 1px solid #e2ceaa;
+  border-radius: 7px;
+  background: #fffaf0;
+  font-size: .875rem;
+}
+
+.sketch-chat-log ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.sketch-chat-log small {
+  margin-inline-start: 6px;
+  color: #604c31;
+}
+
+.sketch-chat-solved {
+  color: #275c36;
+  font-weight: 750;
+}
+
+.sketch-chat-drawing {
+  color: #284eaf;
+  font-weight: 750;
+}
+
+.sketch-chat-log p {
+  white-space: pre-wrap;
+}
+
+.sketch-chat-empty,
+.sketch-chat-note {
+  color: #604c31;
+  font-size: .8rem;
+}
+
+.sketch-chat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
+}
+
+.sketch-chat-form :is(input, button) {
+  min-width: 0;
+}
+
+.sketch-chat-form .online-error {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 44rem) {
+  .sketch-play-layout {
+    grid-template-columns: clamp(8.5rem, 13vw, 11rem) minmax(0, 1fr);
+    grid-template-areas: 'bar bar' 'scores stage' 'scores messages';
+    align-items: start;
+  }
+
+  .sketch-turn-header {
+    grid-area: bar;
+    grid-template-columns: subgrid;
+  }
+
+  .sketch-round-prompt {
+    grid-column: 2;
+  }
+
+  .sketch-play-layout .sketch-scores {
+    grid-area: scores;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sketch-play-layout .sketch-stage {
+    grid-area: stage;
+  }
+
+  .sketch-play-layout .sketch-chat {
+    grid-area: messages;
+  }
+}
+
+@media (min-width: 54rem) {
+  .sketch-play-layout {
+    grid-template-columns: clamp(8.5rem, 13vw, 11rem) minmax(0, 1fr) clamp(12rem, 18vw, 16rem);
+    grid-template-areas: 'bar bar bar' 'scores stage messages';
+  }
+
+  .sketch-play-layout .sketch-chat {
+    align-self: start;
+    height: clamp(20rem, 58svh, 29rem);
+  }
+
+  .sketch-play-layout .sketch-chat-log {
+    max-height: none;
+  }
+}

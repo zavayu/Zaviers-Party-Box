@@ -131,6 +131,9 @@ const iconBounds = {
 }
 
 export function GameIcon({ kind, className }) {
+  if (kind === 'sketch-party') {
+    return <span className={`${className} game-sketch-mark`} aria-hidden="true" />
+  }
   if (kind === 'doodle-relay') {
     return <span className={`${className} game-doodle-mark`} aria-hidden="true" />
   }
@@ -143,6 +146,9 @@ export function GameIcon({ kind, className }) {
 }
 
 export default function GameCover({ kind }) {
+  if (kind === 'sketch-party') {
+    return <span className="game-cover game-sketch-mark" data-cover={kind} aria-hidden="true" />
+  }
   if (kind === 'doodle-relay') {
     return <span className="game-cover game-doodle-mark" data-cover={kind} aria-hidden="true" />
   }

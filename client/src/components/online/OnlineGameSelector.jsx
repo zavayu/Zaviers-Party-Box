@@ -23,6 +23,13 @@ const games = [
     detail: '2–10 players',
   },
   {
+    to: '/online/sketch-party',
+    title: 'Sketch Party',
+    cover: 'sketch-party',
+    description: 'Draw a secret prompt while your friends race to guess it.',
+    detail: '2–8 players',
+  },
+  {
     to: '/online/wordle',
     title: 'Wordle',
     cover: 'wordle',

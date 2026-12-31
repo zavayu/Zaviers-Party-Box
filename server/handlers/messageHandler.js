@@ -122,6 +122,21 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
     }
 
     switch (message.type) {
+      case 'sketchChat': {
+        if (room.gameType !== 'sketch-party') return error('Chat is unavailable here.')
+        const result = room.gameInstance.postChat(playerId, message)
+        const requestId = typeof message.requestId === 'string' ? message.requestId.slice(0, 64) : undefined
+        if (requestId) send({ type: 'actionResult', requestId, ...result })
+        else if (!result.success) return error(result.error)
+        if (result.correct) {
+          publishRoom(room.code)
+        } else if (result.success) {
+          for (const player of room.connectedPlayers()) {
+            sendMessage(player.connectionId, { type: 'sketchChatUpdate', roomCode: room.code, chat: room.gameInstance.getChat(player.id) })
+          }
+        }
+        return
+      }
       case 'updateProfile': {
         if (room.gamePhase !== 'lobby') return error('You can edit your profile in the lobby.')
         const profile = readProfile(message)
@@ -166,7 +181,7 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
       }
       default: {
         const canShowAlbum = room.gameType === 'doodle-relay' && message.type === 'showRelayAlbum' && room.isHost(playerId)
-        const { broadcast = true, draft, ...result } = room.roundPlayers.has(playerId) || canShowAlbum
+        const { broadcast = true, draft, sketchUpdate, ...result } = room.roundPlayers.has(playerId) || canShowAlbum
           ? room.gameInstance.handleGameMessage(playerId, message)
           : { success: false, error: 'You will join the next round.' }
         if (typeof message.requestId === 'string') {
@@ -174,7 +189,10 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
         } else if (!result.success) {
           error(result.error)
         }
-        if (result.success && broadcast) {
+        if (sketchUpdate) {
+          const event = { type: 'sketchDrawingUpdate', roomCode: room.code, ...sketchUpdate }
+          for (const player of room.connectedPlayers()) sendMessage(player.connectionId, event)
+        } else if (result.success && broadcast) {
           if (draft !== undefined) {
             publishRoom(room.code, playerId, {
               type: 'wordChainDraftUpdate', roomCode: room.code, roundNumber: message.roundNumber, turn: message.turn, draft,

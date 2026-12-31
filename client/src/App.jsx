@@ -8,6 +8,7 @@ import WordleGame from './games/WordleGame'
 import WordHuntGame from './games/WordHuntGame'
 import OnlineImposterGame from './games/OnlineImposterGame'
 import OnlineDoodleRelayGame from './games/OnlineDoodleRelayGame'
+import OnlineSketchPartyGame from './games/OnlineSketchPartyGame'
 import OnlineWordleGame from './games/OnlineWordleGame'
 import OnlineWordChainGame from './games/OnlineWordChainGame'
 import OnlineWordHuntGame from './games/OnlineWordHuntGame'
@@ -42,6 +43,7 @@ function App() {
       <Route path="/online/word-hunt" element={<OnlineWordHuntGame />} />
       <Route path="/online/word-hunt/:roomCode" element={<OnlineWordHuntGame />} />
       <Route path="/online/doodle-relay/:roomCode?" element={<OnlineDoodleRelayGame />} />
+      <Route path="/online/sketch-party/:roomCode?" element={<OnlineSketchPartyGame />} />
       <Route path="/online/word-chain/:roomCode?" element={<OnlineWordChainGame />} />
       <Route path="/online/wordle/:roomCode?" element={<OnlineWordleGame />} />
     </Routes>

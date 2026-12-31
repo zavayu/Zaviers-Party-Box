@@ -30,7 +30,7 @@ function ToolIcon({ path, solid = false, mirrored = false }) {
   )
 }
 
-export default function DrawingTools({ pencil, onPencilChange, canSubmit, canRedo, onUndo, onRedo, onSubmit, actionLabel, locked, menu, onMenuChange, onToolChange }) {
+export default function DrawingTools({ pencil, onPencilChange, canSubmit, canRedo, onUndo, onRedo, onSubmit, actionLabel, locked, menu, onMenuChange, onToolChange, className = '' }) {
   const paletteName = useId()
   const [, selectedTool, selectedPath, selectedSolid] = tools.find(([tool]) => tool === pencil.tool) ?? tools[0]
 
@@ -41,7 +41,7 @@ export default function DrawingTools({ pencil, onPencilChange, canSubmit, canRed
   }
 
   return (
-    <div className="doodle-relay-drawing-tools" data-menu={locked ? undefined : menu}
+    <div className={`doodle-relay-drawing-tools ${className}`} data-menu={locked ? undefined : menu}
       onKeyDown={event => {
         if (event.key === 'Escape') closeMenu(event.currentTarget)
       }}>
@@ -92,7 +92,7 @@ export default function DrawingTools({ pencil, onPencilChange, canSubmit, canRed
             <span className="doodle-relay-opacity-value" aria-hidden="true">{pencil.opacity}%</span>
           </label>
         </div>
-        <button
+        {onSubmit && <button
           type="button"
           className="imposter-action doodle-relay-done"
           aria-label={actionLabel}
@@ -104,7 +104,7 @@ export default function DrawingTools({ pencil, onPencilChange, canSubmit, canRed
             <path d="m5 12 4 4L19 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="doodle-relay-done-label">{actionLabel}</span>
-        </button>
+        </button>}
       </div>
       <div className="doodle-relay-tool-palette">
         <div id={`${paletteName}-tools`} className="doodle-relay-tool-options" role="group" aria-label="Drawing tools">

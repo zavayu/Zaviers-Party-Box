@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { DoodleRelayGame } from '../server/games/DoodleRelayGame.js'
+import { SketchPartyGame } from '../server/games/SketchPartyGame.js'
 import { WordChainGame } from '../server/games/WordChainGame.js'
 import { WordleGame } from '../server/games/WordleGame.js'
 import { Room } from '../server/models/Room.js'
@@ -159,6 +160,159 @@ async function openClient(t, url) {
     state: (filter, since) => waitFor(message => message.roomState && filter(message.roomState), since).then(message => message.roomState),
   }
 }
+
+test('Sketch Party times out, scores only once per guesser and skips a drawer who leaves', t => {
+  const { room, game, ids: [first, second, third] } = makeGame(SketchPartyGame, 'sketch-party', 3)
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  game.initializeGame()
+  game.deck.unshift('paper airplane')
+  room.gamePhase = 'playing'
+  game.onRoundStarted()
+  t.after(() => game.resetGame())
+
+  const choices = game.getPublicGameState(first).options
+  assert.equal(choices.length, 3)
+  assert.equal(game.getPublicGameState(second).options, undefined)
+  t.mock.timers.tick(12_000)
+  const prompt = game.getPublicGameState(first).answer
+  assert.equal(prompt, choices[0])
+  assert.equal(game.getPublicGameState(third).answer, undefined)
+  assert.equal(game.getPublicGameState(first).hint, undefined)
+  assert.equal(game.getPublicGameState(third).hint, '_____ ________')
+  const guess = { guessFor: { match: 1, turn: 0 }, text: prompt }
+  assert.equal(game.postChat(first, guess).success, false)
+  assert.equal(game.postChat(second, guess).correct, true)
+  assert.equal(game.postChat(second, guess).success, false)
+  assert.deepEqual(game.getPublicGameState(third).chat, [
+    { id: 1, author: 'Player 1', kind: 'drawing', held: false },
+    { id: 2, author: 'Player 2', kind: 'solved', held: false },
+  ])
+  assert.deepEqual(game.getPublicGameState(first).scores, { [first]: 50, [second]: 200, [third]: 0 })
+
+  t.mock.timers.tick(19_999)
+  assert.equal(game.getPublicGameState(third).hint, '_____ ________')
+  const revealed = []
+  for (const elapsed of [1, 20_000, 10_000]) {
+    t.mock.timers.tick(elapsed)
+    const hint = game.getPublicGameState(third).hint
+    assert.equal(hint.length, prompt.length)
+    const positions = [...hint].flatMap((letter, index) => letter !== '_' && letter !== ' ' ? [index] : [])
+    assert.equal(positions.length, revealed.length + 1)
+    assert.ok(revealed.every(index => positions.includes(index)))
+    assert.ok(positions.every(index => hint[index] === prompt[index]))
+    assert.equal(hint[5], ' ')
+    revealed.splice(0, revealed.length, ...positions)
+  }
+  t.mock.timers.tick(10_000)
+  assert.equal(game.getPublicGameState(third).stage, 'reveal')
+  assert.equal(game.getPublicGameState(third).hint, undefined)
+  assert.equal(game.getPublicGameState(third).answer, prompt)
+  assert.equal(game.postChat(third, guess).success, false)
+  t.mock.timers.tick(5_000)
+  assert.equal(game.getPublicGameState(first).drawer, second)
+  room.removePlayer(second)
+  game.onPlayerRemoved(second)
+  assert.equal(game.getPublicGameState(first).drawer, third)
+  room.removePlayer(third)
+  game.onPlayerRemoved(third)
+  assert.equal(room.gamePhase, 'results')
+  assert.equal(game.timer, null)
+})
+
+test('Sketch Party streams live drawing, restores both roles and completes a private match', { timeout: 24_000 }, async t => {
+  const url = await startServer(t)
+  let drawer = await openClient(t, url)
+  let guesser = await openClient(t, url)
+  const gameType = 'sketch-party'
+
+  drawer.send({ type: 'createRoom', gameType, playerName: 'Ink' })
+  const host = await drawer.waitFor(message => message.type === 'roomCreated')
+  const roomCode = host.roomState.code
+  guesser.send({ type: 'joinRoom', roomCode, expectedGameType: gameType, playerName: 'Paper' })
+  const guest = await guesser.waitFor(message => message.type === 'roomJoined')
+  assert.equal(guest.roomState.gameState.chat, undefined)
+  guesser.send({ type: 'sketchChat', text: 'Ready to draw!', requestId: 'lobby-chat' })
+  assert.equal((await guesser.waitFor(message => message.requestId === 'lobby-chat')).success, false)
+  drawer.send({ type: 'updateGameSettings', settings: { rounds: 1, drawingSeconds: 30 } })
+  await guesser.state(room => room.gameState.settings.rounds === 1)
+  drawer.send({ type: 'startGame' })
+  const { gameState: choice } = await drawer.state(room => room.gameState.stage === 'choose')
+  const identity = { match: choice.match, turn: choice.turn }
+  assert.equal((await guesser.state(room => room.gameState.stage === 'choose')).gameState.options, undefined)
+  drawer.send({ type: 'sketchChoose', ...identity, index: 0 })
+  await drawer.state(room => room.gameState.stage === 'draw' && room.gameState.answer === choice.options[0])
+  const { gameState: watching } = await guesser.state(room => room.gameState.stage === 'draw')
+  assert.equal(watching.answer, undefined)
+  assert.equal(watching.options, undefined)
+  assert.equal(watching.hint, choice.options[0].replace(/[^ ]/g, '_'))
+  assert.deepEqual(watching.chat, [{ id: 1, author: 'Ink', kind: 'drawing', held: false }])
+
+  drawer.send({ type: 'sketchChat', text: 'Starting the sketch!', requestId: 'drawer-chat' })
+  assert.equal((await drawer.waitFor(message => message.requestId === 'drawer-chat')).success, false)
+
+  const start = { kind: 'start', tool: 'pencil', color: '#231b22', size: 4, opacity: 100, point: { x: 20, y: 20 } }
+  guesser.send({ type: 'sketchDraw', ...identity, operation: start, requestId: 'guest-draw' })
+  assert.equal((await guesser.waitFor(message => message.requestId === 'guest-draw')).success, false)
+  drawer.send({ type: 'sketchDraw', ...identity, operation: { ...start, point: { x: -1, y: 20 } }, requestId: 'invalid-point' })
+  assert.equal((await drawer.waitFor(message => message.requestId === 'invalid-point')).success, false)
+  drawer.send({ type: 'sketchDraw', ...identity, operation: start })
+  drawer.send({ type: 'sketchDraw', ...identity, operation: { kind: 'extend', points: [{ x: 40, y: 80 }] } })
+  const live = await guesser.waitFor(message => message.type === 'sketchDrawingUpdate' && message.revision === 2)
+  assert.deepEqual(live.operation.points, [{ x: 40, y: 80 }])
+
+  guesser.socket.close()
+  guesser = await openClient(t, url)
+  guesser.send({ type: 'reconnectToRoom', roomCode, expectedGameType: gameType, reconnectToken: guest.reconnectToken })
+  const rejoined = await guesser.waitFor(message => message.type === 'reconnected')
+  assert.equal(rejoined.playerId, guest.playerId)
+  assert.equal(rejoined.roomState.gameState.answer, undefined)
+  assert.equal(rejoined.roomState.gameState.hint, watching.hint)
+  assert.deepEqual(rejoined.roomState.gameState.drawing.draft.points, [start.point, { x: 40, y: 80 }])
+  assert.deepEqual(rejoined.roomState.gameState.chat, watching.chat)
+
+  drawer.socket.close()
+  drawer = await openClient(t, url)
+  drawer.send({ type: 'reconnectToRoom', roomCode, expectedGameType: gameType, reconnectToken: host.reconnectToken })
+  const restored = await drawer.waitFor(message => message.type === 'reconnected')
+  assert.equal(restored.roomState.gameState.answer, choice.options[0])
+  assert.equal(restored.roomState.gameState.drawing.revision, 2)
+  for (const kind of ['finish', 'undo', 'redo']) drawer.send({ type: 'sketchDraw', ...identity, operation: { kind } })
+  assert.equal((await guesser.waitFor(message => message.type === 'sketchDrawingUpdate' && message.revision === 5)).operation.kind, 'redo')
+
+  const guessMessage = { type: 'sketchChat', guessFor: identity }
+  guesser.send({ ...guessMessage, requestId: 'wrong', text: 'wrong guess' })
+  assert.equal((await guesser.waitFor(message => message.requestId === 'wrong')).success, true)
+  for (const player of [drawer, guesser]) {
+    const update = await player.waitFor(message => message.type === 'sketchChatUpdate' && message.chat.at(-1)?.text === 'wrong guess')
+    assert.equal(update.chat.at(-1).author, 'Paper')
+  }
+  await sleep(260)
+  guesser.send({ ...guessMessage, requestId: 'correct', text: `  ${choice.options[0].toUpperCase()}  ` })
+  assert.equal((await guesser.waitFor(message => message.requestId === 'correct')).correct, true)
+  const { gameState: reveal } = await guesser.state(room => room.gameState.stage === 'reveal')
+  assert.equal(reveal.answer, choice.options[0])
+  assert.deepEqual(reveal.chat.map(message => message.text), [undefined, 'wrong guess', undefined])
+  assert.deepEqual(reveal.chat.at(-1), { id: 3, author: 'Paper', kind: 'solved', held: false })
+  assert.deepEqual(reveal.drawing.strokes[0].points, [start.point, { x: 40, y: 80 }])
+  assert.equal(reveal.scores[host.playerId], 50)
+  assert.ok(reveal.scores[guest.playerId] >= 100 && reveal.scores[guest.playerId] <= 200)
+
+  await sleep(4300)
+  const { gameState: second } = await guesser.state(room => room.gameState.stage === 'choose' && room.gameState.turn === 1)
+  assert.equal(second.drawer, guest.playerId)
+  guesser.send({ type: 'sketchChoose', match: second.match, turn: second.turn, index: 0 })
+  const next = await drawer.state(room => room.gameState.turn === 1 && room.gameState.stage === 'draw')
+  assert.deepEqual(next.gameState.chat.at(-1), { id: 4, author: 'Paper', kind: 'drawing', held: false })
+  drawer.send({ type: 'sketchChat', guessFor: { match: second.match, turn: second.turn }, text: second.options[0] })
+  await drawer.state(room => room.gameState.turn === 1 && room.gameState.stage === 'reveal')
+  await sleep(4300)
+  const { gameState: result } = await drawer.state(room => room.gamePhase === 'results')
+  assert.ok(result.scores[guest.playerId] > reveal.scores[guest.playerId])
+  assert.ok(result.scores[host.playerId] > reveal.scores[host.playerId])
+  const afterResults = guesser.count()
+  drawer.send({ type: 'playAgain' })
+  await guesser.state(room => room.gamePhase === 'lobby' && room.gameState.settings.rounds === 1, afterResults)
+})
 
 test('WebSocket rooms accept online settings, hide submissions, restore a session and reveal both albums', { timeout: 15_000 }, async t => {
   const url = await startServer(t)

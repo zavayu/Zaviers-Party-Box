@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { randomAnimalCharacter, toAnimalCharacter } from '../../../shared/animalCharacters.mjs'
+import { applySketchOperation } from '../../../shared/sketchPartyRules.mjs'
 import { useWebSocket } from './useWebSocket'
 
 const nameKey = 'partybox-player-name'
@@ -90,6 +91,20 @@ export function useOnlineGame(gameType) {
       onMessage('roomJoined', acceptRoom),
       onMessage('reconnected', acceptRoom),
       onMessage('gameStateUpdate', ({ roomState }) => applyRoom(roomState)),
+      onMessage('sketchChatUpdate', ({ roomCode, chat }) => {
+        setRoom(current => current?.code === roomCode && current.gameType === 'sketch-party'
+          ? { ...current, gameState: { ...current.gameState, chat } }
+          : current)
+      }),
+      onMessage('sketchDrawingUpdate', ({ roomCode, match, turn, revision, operation }) => {
+        setRoom(current => {
+          if (current?.code !== roomCode || current.gameType !== 'sketch-party' || current.gamePhase !== 'playing') return current
+          const state = current.gameState
+          if (state.stage !== 'draw' || state.match !== match || state.turn !== turn || state.drawing.revision + 1 !== revision) return current
+          const drawing = applySketchOperation(state.drawing, operation)
+          return drawing ? { ...current, gameState: { ...state, drawing } } : current
+        })
+      }),
       onMessage('wordChainDraftUpdate', ({ roomCode, roundNumber, turn, draft }) => {
         setRoom(current => {
           if (current?.code !== roomCode || current.gameType !== 'word-chain' || current.gamePhase !== 'playing') return current
