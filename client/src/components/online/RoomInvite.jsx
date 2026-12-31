@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export default function RoomInvite({ gameTitle, gameType, roomCode }) {
+export default function RoomInvite({ gameTitle, gameType, roomCode, compact }) {
   const [feedback, setFeedback] = useState('')
   const [manual, setManual] = useState(false)
   const url = new URL(`/online/${gameType}/${roomCode}`, window.location.origin).href
@@ -29,8 +29,12 @@ export default function RoomInvite({ gameTitle, gameType, roomCode }) {
     <section className="online-invite-card">
       <div className="online-invite-heading">
         <div>
-          <h2 className="online-heading">Invite players</h2>
-          <p className="online-status">Send the link or share this room code.</p>
+          {compact ? <h3>Invite players</h3> : (
+            <>
+              <h2 className="online-heading">Invite players</h2>
+              <p className="online-status">Send the link or share this room code.</p>
+            </>
+          )}
         </div>
         <code className="online-room-code" aria-label={`Room code ${roomCode}`}>{roomCode}</code>
       </div>

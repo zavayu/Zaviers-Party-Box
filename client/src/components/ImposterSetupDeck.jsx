@@ -65,7 +65,7 @@ export function SetupCounter({ label, value, min, max = Infinity, onChange }) {
   )
 }
 
-export function PlayerNameSettings({ count, profiles, onNameChange, onIconChange }) {
+export function PlayerNameSettings({ count, profiles, onNameChange, onIconChange, startOpen }) {
   const activeProfiles = profiles.slice(0, count)
   const namedCount = activeProfiles.filter(profile => profile?.name?.trim()).length
   const iconCount = activeProfiles.filter(profile => profile?.icon).length
@@ -75,7 +75,7 @@ export function PlayerNameSettings({ count, profiles, onNameChange, onIconChange
   ].filter(Boolean).join(', ')
 
   return (
-    <details className="imposter-setup-drawer">
+    <details className="imposter-setup-drawer" open={startOpen}>
       <summary>
         <span>Player names</span>
         <span className="imposter-setup-summary">{summary || 'Optional'}</span>

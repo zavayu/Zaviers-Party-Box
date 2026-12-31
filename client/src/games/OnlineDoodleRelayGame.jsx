@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { defaultRelaySettings, onlineRelayModes, relayDrawingTimes } from '../../../shared/onlineRelayRules.mjs'
 import { getRelayDrawingSeconds } from '../../../shared/relayRound.mjs'
+import GameAudioControls from '../components/GameAudioControls'
+import { useRelayAudio } from './doodle-relay/useRelayAudio'
 import OnlineRoundRoom from '../components/online/OnlineRoundRoom'
-import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import { useOnlineGame } from '../hooks/useOnlineGame'
 import { useRoundAction } from '../hooks/useRoundAction'
 import { formatCountdown, useRoundCountdown } from '../hooks/useRoundCountdown'
 import DrawingTurn from './doodle-relay/DrawingTurn'
 import { encodeRelayDrawing } from './doodle-relay/encodeRelayDrawing'
-import { CreatureReveal, DrawingPreview, GuessingTurn, StarterPromptTurn } from './doodle-relay/RelayTurns'
+import { DrawingPreview, GuessingTurn, RelayAlbumEntry, RelayAlbumLayout, StarterPromptTurn } from './doodle-relay/RelayTurns'
 import RelayOptions from './doodle-relay/RelayOptions'
 import { relayModes } from './doodle-relay/relayModes'
 import './doodle-relay/doodle-relay.css'
@@ -27,94 +28,65 @@ const onlinePresets = Object.fromEntries(Object.entries(relayModes).map(([id, pr
   },
 ]))
 
-function RelaySettingsDialog({ game, settings, onClose }) {
-  const [draft, setDraft] = useState(settings)
-  const dialog = useRef(null)
+function RelayLobbySettings({ game, settings, play }) {
+  const { mode, length, drawingSeconds } = settings
   const playerCount = game.players.filter(player => player.isConnected).length
+  const readOnly = !game.isHost || !game.isConnected
 
-  useEffect(() => {
-    dialog.current.showModal()
-  }, [])
-
-  function submit(event) {
-    event.preventDefault()
-    if (game.isConnected && game.updateGameSettings(draft)) onClose()
+  function update(change) {
+    if (!readOnly && game.updateGameSettings({ ...settings, ...change })) play('tool')
   }
 
   return (
-    <dialog ref={dialog} className="game-panel online-settings online-relay-settings"
-      aria-labelledby="online-relay-settings-title" onCancel={onClose}>
-      <form className="online-panel" onSubmit={submit}>
-        <h2 className="online-heading" id="online-relay-settings-title">Doodle Relay settings</h2>
-        <RelayOptions mode={draft.mode} length={draft.length} modes={onlinePresets} playerCount={playerCount}
-          fullPasses={Math.max(2, playerCount - 1)}
-          onModeChange={mode => setDraft({ ...draft, mode })}
-          onLengthChange={length => setDraft({ ...draft, length })}
-        >
-          <label className="doodle-relay-time-setting">
-            {draft.mode === 'knockoff' ? 'Time for first doodle' : 'Drawing time'}
-            <select value={draft.drawingSeconds} onChange={event => setDraft({ ...draft, drawingSeconds: Number(event.target.value) })}>
-              {relayDrawingTimes.map(time => <option key={time} value={time}>{time} seconds</option>)}
-            </select>
-          </label>
-        </RelayOptions>
-        <div className="online-settings-actions">
-          <button type="button" className="online-button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="imposter-action" disabled={!game.isConnected}>Save settings</button>
-        </div>
-      </form>
-    </dialog>
+    <RelayOptions mode={mode} length={length} modes={onlinePresets} playerCount={playerCount}
+      fullPasses={Math.max(2, playerCount - 1)} readOnly={readOnly}
+      onModeChange={mode => update({ mode })} onLengthChange={length => update({ length })}>
+      <label className="doodle-relay-time-setting">
+        {mode === 'knockoff' ? 'Time for first doodle' : 'Drawing time'}
+        <select value={drawingSeconds} disabled={readOnly} onChange={event => update({ drawingSeconds: Number(event.target.value) })}>
+          {relayDrawingTimes.map(time => <option key={time} value={time}>{time} seconds</option>)}
+        </select>
+      </label>
+    </RelayOptions>
   )
 }
 
-function RelayLobbySettings({ game, settings }) {
-  const [open, setOpen] = useState(false)
-  const { mode, length, drawingSeconds } = settings
-  return (
-    <>
-      <div className="online-lobby-heading">
-        <div>
-          <h2 className="online-heading">{onlinePresets[mode].title}</h2>
-          <p className="online-status">
-            {drawingSeconds}s {mode === 'knockoff' ? 'for the first doodle' : 'per drawing'}
-            {mode === 'everyone' && (length === 'full' ? ' · Full Table' : ' · Quick')}
-          </p>
-        </div>
-        {game.isHost && (
-          <button type="button" className="online-button" disabled={!game.isConnected} onClick={() => setOpen(true)}>Game settings</button>
-        )}
-      </div>
-      <p className="online-status">{onlinePresets[mode].description}</p>
-      {open && game.isHost && <RelaySettingsDialog game={game} settings={settings} onClose={() => setOpen(false)} />}
-    </>
-  )
-}
-
-function OnlineRelayTask({ game, task, seconds }) {
+function OnlineRelayTask({ game, task: currentTask, seconds, activePlayer, play }) {
   const { roundNumber, stage, timeRemainingMs, settings } = game.gameState
   const action = useRoundAction(game)
   const [saved, setSaved] = useState(null)
+  const task = currentTask ?? saved?.task
   const [hidden, setHidden] = useState(false)
   const [deadlines] = useState(() => ({
     draw: game.receivedAt + timeRemainingMs - 1000,
-    peek: game.receivedAt + task.peekRemainingMs,
+    peek: game.receivedAt + (task?.peekRemainingMs ?? 0),
   }))
   const peekSeconds = useRoundCountdown(deadlines.peek)
-  const canSubmit = game.isConnected && !action.pending && seconds > 0
+  const canSubmit = Boolean(currentTask) && game.isConnected && !action.pending && seconds > 0
   const isQuestion = settings.mode === 'icebreaker'
 
   function send(value) {
-    return action.send({ type: 'submitRelayTurn', value, roundNumber, stage })
+    const sent = action.send({ type: 'submitRelayTurn', value, roundNumber, stage })
+    if (sent) play('submit')
+    return sent
+  }
+
+  function submitText(value) {
+    if (send(value)) setSaved({ task, value })
   }
 
   function saveDrawing(value) {
-    setSaved({ value })
+    setSaved({ task, value })
     send(value)
   }
 
+  if (!task) return <p className="online-waiting-status" role="status">{activePlayer ? `Waiting for ${activePlayer.name}…` : 'Waiting for the other players…'}</p>
+
+  const drawingTask = task.kind === 'drawing' || task.kind === 'redraw'
+  const waiting = !currentTask && Boolean(saved)
+  const remaining = game.gameState.taskCount - game.gameState.completedCount
   const peek = task.kind === 'redraw' && !hidden && peekSeconds > 0
   const title = {
-    prompt: isQuestion ? 'Ask the room a question' : 'Write a prompt',
     guess: 'Guess this drawing',
     redraw: peek ? 'Memorize the last drawing' : 'Redraw from memory',
     drawing: task.part ? `Draw the ${task.part.toLowerCase()}` : isQuestion ? 'Draw your answer' : 'Draw this',
@@ -126,13 +98,14 @@ function OnlineRelayTask({ game, task, seconds }) {
 
   return (
     <section className="game-panel doodle-relay-pane doodle-relay-play online-doodle-turn">
-      <h2>{title}</h2>
+      {title && <h2>{title}</h2>}
       {action.error && <p className="online-error" role="alert">{action.error}</p>}
+      {waiting && <p className="doodle-relay-submission" role="status">Submitted · Waiting for {remaining} {remaining === 1 ? 'player' : 'players'}…</p>}
       {task.kind === 'prompt' && (
-        <StarterPromptTurn isQuestion={isQuestion} disabled={!canSubmit} actionLabel="Submit" onSubmit={send} />
+        <StarterPromptTurn isQuestion={isQuestion} disabled={!canSubmit} actionLabel="Submit" onSubmit={submitText} />
       )}
       {task.kind === 'guess' && (
-        <GuessingTurn drawing={task.drawing} disabled={!canSubmit} actionLabel="Submit guess" onSubmit={send} />
+        <GuessingTurn drawing={task.drawing} disabled={!canSubmit} actionLabel="Submit guess" onSubmit={submitText} />
       )}
       {peek && (
         <div className="doodle-relay-turn">
@@ -142,96 +115,99 @@ function OnlineRelayTask({ game, task, seconds }) {
           </button>
         </div>
       )}
-      {!peek && !saved && ['drawing', 'redraw'].includes(task.kind) && (
+      {!peek && drawingTask && (
         <DrawingTurn
+          online
+          onToolChange={() => play('tool')}
+          locked={Boolean(saved)}
           prompt={prompt} part={task.part} seam={task.part ? task.drawing : undefined}
           endsAt={deadlines.draw} duration={drawingDuration}
           actionLabel="Submit drawing" onSubmit={saveDrawing}
           exportDrawing={canvas => encodeRelayDrawing(canvas, Boolean(task.part && task.part !== 'Feet'))}
         />
       )}
-      {saved && (action.pending
+      {drawingTask && saved && currentTask && (action.pending
         ? <p role="status">Saving drawing…</p>
         : <button type="button" className="imposter-action" disabled={!canSubmit} onClick={() => send(saved.value)}>Send drawing again</button>)}
     </section>
   )
 }
 
-function RelayRound({ game }) {
+function RelayRound({ game, play }) {
   const state = game.gameState
   const seconds = useRoundCountdown(game.receivedAt + state.timeRemainingMs)
   const active = game.roundPlayers.find(player => player.id === state.activePlayerId)
   return (
     <>
       <section className="game-panel online-panel">
-        <div className="online-round-status">
+        <div className="online-round-status doodle-relay-round-status">
+          <span className="doodle-relay-turn-count">
+            <span aria-hidden="true">{state.stage + 1}/{state.stageCount}</span>
+            <span className="sr-only">Turn {state.stage + 1} of {state.stageCount}</span>
+          </span>
           <h1 className="online-heading">{relayModes[state.settings.mode].title}</h1>
           <time role="timer" aria-label="Time remaining">{formatCountdown(seconds)}</time>
         </div>
-        <p>Turn {state.stage + 1} of {state.stageCount} · {state.completedCount}/{state.taskCount} submitted</p>
-        {!state.task && <p role="status">{active ? `Waiting for ${active.name}…` : 'Waiting for the other players…'}</p>}
       </section>
-      {state.task && <OnlineRelayTask key={`${state.roundNumber}-${state.stage}`} game={game} task={state.task} seconds={seconds} />}
+      <OnlineRelayTask key={`${state.roundNumber}-${state.stage}`} game={game} task={state.task} seconds={seconds} activePlayer={active} play={play} />
     </>
   )
 }
 
-function RelayAlbum({ game }) {
+function RelayAlbum({ game, play }) {
   const { album, roundNumber, settings } = game.gameState
   const playerFor = id => game.roundPlayers.find(player => player.id === id) ?? { name: 'Player' }
   const isCreature = settings.mode === 'exquisite'
   const isSandwich = settings.mode === 'sandwich'
-  const entries = isSandwich ? album.entries.slice(0, -1) : album.entries
+  const owner = game.roundPlayers.find(player => player.id === album.ownerId)
   const move = index => game.sendMessage({ type: 'showRelayAlbum', index, roundNumber })
+  const actions = album.count > 1 && game.isHost && (
+    <div className="doodle-relay-actions doodle-relay-result-actions">
+      <button type="button" className="doodle-relay-secondary" disabled={!game.isConnected || album.index === 0} onClick={() => move(album.index - 1)}>Previous album</button>
+      <button type="button" className="doodle-relay-secondary" disabled={!game.isConnected || album.index + 1 === album.count} onClick={() => move(album.index + 1)}>Next album</button>
+    </div>
+  )
+  const messages = [
+    ...(album.prompt ? [<RelayAlbumEntry key="prompt" credit={settings.mode === 'icebreaker' ? 'The question' : 'Starting prompt'} text={album.prompt} />] : []),
+    ...album.entries.map(({ kind, value, playerId }, index) => (
+      <RelayAlbumEntry key={index} player={playerFor(playerId)}
+        credit={kind === 'guess' ? (isSandwich ? 'Final guess' : 'Guess') : kind === 'redraw' ? 'Redraw' : 'Drawing'}
+        isDrawing={kind !== 'guess'} drawing={value} text={value ?? 'No guess submitted'} />
+    )),
+  ]
+  const pieces = isCreature ? album.entries.map(entry => {
+    const { name, icon } = playerFor(entry.playerId)
+    return { ...entry, name, icon }
+  }) : undefined
+  const exit = game.isHost && (
+    <button type="button" className="doodle-relay-secondary doodle-relay-album-exit"
+      disabled={!game.isConnected} onClick={() => game.sendMessage({ type: 'playAgain' })}>← Back to lobby</button>
+  )
   return (
-    <section className="game-panel doodle-relay-pane online-panel">
-      <h1 className="online-heading">{isCreature ? 'Meet your creatures' : 'The reveal'}</h1>
-      {album.count > 1 && <p role="status">{playerFor(album.ownerId).name}’s album · {album.index + 1} of {album.count}</p>}
-      {isCreature ? (
-        <CreatureReveal pieces={entries.map(entry => ({ ...entry, name: playerFor(entry.playerId).name, icon: playerFor(entry.playerId).icon }))} />
-      ) : (
-        <>
-          {isSandwich && (
-            <dl className="doodle-relay-sandwich-reveal">
-              <div><dt>Starting prompt</dt><dd>{album.prompt}</dd></div>
-              <div><dt>Final guess</dt><dd>{album.entries.at(-1)?.value ?? 'No guess submitted'}</dd></div>
-            </dl>
-          )}
-          <ol className="doodle-relay-chain" role="list">
-            {album.prompt && !isSandwich && <li><h2>Starting prompt</h2><p>{album.prompt}</p></li>}
-            {entries.map(({ kind, value, playerId }, index) => (
-              <li key={index}>
-                <h2 className="online-player-name">
-                  <ImposterPlayerIcon icon={playerFor(playerId).icon} showPlaceholder />
-                  {playerFor(playerId).name} {kind === 'guess' ? 'guessed' : kind === 'redraw' ? 'redrew' : 'drew'}
-                </h2>
-                {kind === 'guess' ? <p>{value ?? 'No guess submitted'}</p> : <DrawingPreview drawing={value} label={`Drawing by ${playerFor(playerId).name}`} />}
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-      {album.count > 1 && game.isHost && (
-        <div className="doodle-relay-actions doodle-relay-result-actions">
-          <button type="button" className="doodle-relay-secondary" disabled={!game.isConnected || album.index === 0} onClick={() => move(album.index - 1)}>Previous album</button>
-          <button type="button" className="doodle-relay-secondary" disabled={!game.isConnected || album.index + 1 === album.count} onClick={() => move(album.index + 1)}>Next album</button>
-        </div>
-      )}
-    </section>
+    <RelayAlbumLayout players={game.roundPlayers} owner={owner} albumKey={album.index} exit={exit} onReveal={() => play('reveal')}
+      actions={game.isHost ? actions : <p className="online-waiting-status">Waiting for the host to start another round.</p>}
+      messages={messages} pieces={pieces}
+      title={album.count > 1 && owner ? `${owner.name}’s album` : isCreature ? 'Meet your creatures' : 'The reveal'}>
+      {album.count > 1 && <p className="doodle-relay-chain-title" role="status">Album {album.index + 1} of {album.count}</p>}
+    </RelayAlbumLayout>
   )
 }
 
 export default function OnlineDoodleRelayGame() {
   const game = useOnlineGame('doodle-relay')
+  const audio = useRelayAudio(game.gamePhase === 'playing')
   const settings = game.gameState.settings ?? defaultRelaySettings
   const limits = onlineRelayModes[settings.mode]
   return (
-    <OnlineRoundRoom game={game} gameType="doodle-relay" gameTitle="Doodle Relay" gameIcon="doodle-relay" canWatchResults
+    <OnlineRoundRoom game={game} gameType="doodle-relay" gameTitle="Doodle Relay" gameIcon="doodle-relay" canWatchResults showReplay={false}
+      className="online-doodle-relay"
+      inviteInRoster
+      toolbarControls={<GameAudioControls preferences={audio.preferences} toggle={audio.toggle} />}
       minPlayers={limits.minPlayers} maxStartPlayers={limits.maxPlayers}
-      lobbySettings={<RelayLobbySettings game={game} settings={settings} />}
+      lobbySettings={<RelayLobbySettings game={game} settings={settings} play={audio.play} />}
     >
-      {game.gamePhase === 'playing' && <RelayRound game={game} />}
-      {game.gamePhase === 'results' && game.gameState.album && <RelayAlbum game={game} />}
+      {game.gamePhase === 'playing' && <RelayRound game={game} play={audio.play} />}
+      {game.gamePhase === 'results' && game.gameState.album && <RelayAlbum game={game} play={audio.play} />}
     </OnlineRoundRoom>
   )
 }

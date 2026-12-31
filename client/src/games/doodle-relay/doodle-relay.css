@@ -39,12 +39,13 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
 }
 
 .game-setup-layout:has(.doodle-relay-setup) {
-  width: min(100%, 38rem);
+  width: 100%;
   min-height: 0;
   align-content: start;
   overflow-y: auto;
   padding-block: var(--game-setup-top, max(12px, env(safe-area-inset-top))) 12px;
-  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  padding-inline: max(16px, env(safe-area-inset-left), (100% - 36rem) / 2)
+    max(16px, env(safe-area-inset-right), (100% - 36rem) / 2);
 }
 
 .game-setup-screen:has(.doodle-relay-setup) > .imposter-action-bar {
@@ -128,12 +129,6 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
   width: 100%;
   height: auto;
   border-radius: 6px;
-}
-
-.doodle-relay-preset-copy {
-  display: grid;
-  gap: 4px;
-  padding-inline-end: 12px;
 }
 
 .doodle-relay-preset-title {
@@ -354,6 +349,8 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
   aspect-ratio: 4 / 5;
 }
 
+.doodle-relay-drawing-board,
+.doodle-relay-local-stage,
 .doodle-relay-canvas-stage {
   display: contents;
 }
@@ -418,7 +415,6 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
   gap: 0.65rem;
 }
 
-.doodle-relay-prompt-actions,
 .doodle-relay-result-actions {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -442,11 +438,41 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
 }
 
 .doodle-relay-drawing-tools {
-  position: relative;
   display: grid;
-  grid-template-columns: 44px 44px minmax(0, 1fr) 48px;
-  align-items: center;
   gap: 6px;
+}
+
+.doodle-relay-brush-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.doodle-relay-opacity {
+  display: flex;
+  grid-column: 1 / 3;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.doodle-relay-opacity input {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--deck-blue);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.doodle-relay-opacity-value {
+  min-width: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 .doodle-relay-tool {
@@ -455,13 +481,6 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
   width: 44px;
   min-height: 44px;
   padding: 0;
-}
-
-.doodle-relay-size-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
 }
 
 .doodle-relay-size-dot {
@@ -473,25 +492,17 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
 }
 
 .doodle-relay-sizes {
-  position: absolute;
-  z-index: 1;
-  bottom: 100%;
-  inset-inline: 8px;
-  width: max-content;
-  margin-inline: auto;
-  padding: 6px;
-  border: 1px solid #ad9571;
-  border-radius: 12px;
-  background: var(--card-paper);
-}
-
-.doodle-relay-sizes:not([hidden]) {
+  grid-column: 1 / 3;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
 }
 
-.doodle-relay-sizes [aria-pressed='true'] {
+.doodle-relay-sizes .doodle-relay-tool {
+  width: 100%;
+}
+
+.doodle-relay-drawing-tools [aria-pressed='true'] {
   border-color: var(--deck-blue);
   background: #e2e6ff;
   color: var(--deck-blue);
@@ -534,7 +545,9 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
 
 .doodle-relay-done.imposter-action {
   display: grid;
+  grid-area: 1 / 3 / 3;
   place-items: center;
+  min-width: 48px;
   min-height: 48px;
   padding: 0;
 }
@@ -616,20 +629,6 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
   object-fit: contain;
 }
 
-.doodle-relay-answer-gallery {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 10px;
-}
-
-.doodle-relay-answer-gallery .doodle-relay-chain-prompt {
-  grid-column: 1 / -1;
-}
-
-.doodle-relay-answer-gallery li {
-  grid-template-rows: auto 1fr;
-}
-
 .doodle-relay-creature {
   margin: 0 0 1.25rem;
 }
@@ -652,32 +651,6 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
 .doodle-relay-creature figcaption p {
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.doodle-relay-sandwich-reveal {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-block: 0 1.25rem;
-}
-
-.doodle-relay-sandwich-reveal div {
-  padding: 10px;
-  border: 1px solid #dcc597;
-  border-radius: 8px;
-  background: #fffaf0;
-  overflow-wrap: anywhere;
-}
-
-.doodle-relay-sandwich-reveal dt {
-  color: #604c31;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.doodle-relay-sandwich-reveal dd {
-  margin: 0.35rem 0 0;
-  font: 700 1.15rem/1.25 Georgia, serif;
 }
 
 @media (max-width: 640px), (max-width: 1024px) and (max-height: 520px) {
@@ -760,10 +733,6 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
     aspect-ratio: auto;
   }
 
-  .doodle-relay-drawing-tools {
-    padding-block: 8px calc(8px + clamp(16px, 5dvh, 44px));
-  }
-
   .doodle-relay-screen[data-guessing='true'] .doodle-relay-play h1 {
     margin: 0;
     padding-block: 4px;
@@ -790,14 +759,54 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
   }
 }
 
-.online-doodle-turn .doodle-relay-drawing-paper {
-  max-width: min(100%, 19rem, max(11rem, 45dvh));
-  aspect-ratio: 4 / 5;
+@media (orientation: landscape) and (min-width: 641px) and (min-height: 521px) {
+  .doodle-relay-screen[data-drawing='true'] > :is(.doodle-relay-play, .game-toolbar) {
+    max-width: 58rem;
+  }
+
+  .doodle-relay-canvas-stage .doodle-relay-drawing-paper {
+    max-width: max(22rem, calc((100dvh - 15rem) * 16 / 9));
+    aspect-ratio: 16 / 9;
+  }
 }
 
-.online-doodle-turn .doodle-relay-segment-stage .doodle-relay-drawing-paper {
-  max-width: min(100%, 25rem);
+.online-doodle-relay:has(.doodle-relay-drawing-turn) .online-round-room {
+  width: min(100%, 54rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.doodle-relay-wide-stage {
+  min-width: 0;
+}
+
+.doodle-relay-canvas-viewport {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+
+.doodle-relay-canvas-viewport .doodle-relay-drawing-paper {
+  width: max(100%, 36rem);
+  max-width: none;
+  margin: 0;
   aspect-ratio: auto;
+}
+
+.doodle-relay-canvas-viewport .doodle-relay-canvas {
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.doodle-relay-canvas-viewport [data-segment='true'] .doodle-relay-canvas {
+  aspect-ratio: 2;
+}
+
+.doodle-relay-canvas-scroll {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  accent-color: var(--deck-blue);
 }
 
 .online-doodle-turn .doodle-relay-drawing-tools {
@@ -811,4 +820,845 @@ html:has(.doodle-relay-screen[data-drawing='true']) {
 .online-doodle-turn .doodle-relay-paper img {
   max-height: 45dvh;
   object-fit: contain;
+}
+
+.doodle-relay-done-label {
+  display: none;
+}
+
+@media (min-width: 800px) and (min-height: 521px), (min-width: 1025px) {
+  .doodle-relay-screen[data-drawing='true'],
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) {
+    --doodle-desk-width: min(100%, 84rem);
+    padding-block: 16px 24px;
+  }
+
+  .doodle-relay-screen[data-drawing='true'] > .doodle-relay-play,
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) .online-round-room {
+    width: var(--doodle-desk-width);
+    max-width: none;
+  }
+
+  .doodle-relay-screen[data-drawing='true'] > .game-toolbar,
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) .game-toolbar {
+    max-width: 84rem;
+  }
+
+  .doodle-relay-play.game-panel:has(.doodle-relay-drawing-turn) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .doodle-relay-play:has(.doodle-relay-drawing-turn) > :is(.doodle-relay-drawing-title, h2) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) .online-round-room {
+    gap: 8px;
+    --doodle-desk-chrome: 15rem;
+  }
+
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) .online-round-room > .online-panel:has(.online-round-status) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 6px;
+  }
+
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) .online-round-status {
+    flex: 1;
+  }
+
+  .doodle-relay-drawing-turn {
+    grid-template-columns: 6.5rem minmax(0, min(68rem, max(36rem, calc((100dvh - var(--doodle-desk-chrome, 13.5rem)) * 16 / 9)))) 6.5rem;
+    grid-template-rows: auto auto;
+    justify-content: center;
+    column-gap: clamp(10px, 1.6vw, 22px);
+    row-gap: 16px;
+    align-items: start;
+  }
+
+  .doodle-relay-drawing-board {
+    display: grid;
+    grid-area: 1 / 2;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    padding: 0 0 10px;
+    border-radius: 14px 14px 15px 15px;
+    outline: 1px solid #9d774c;
+    background: #c59c6c;
+    box-shadow: 0 5px #6e5038, 0 15px 26px #17132066;
+  }
+
+  .doodle-relay-drawing-board .doodle-relay-drawing-header {
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 14px 14px 0 0;
+    border-bottom: 3px solid #a98254;
+    background: #f5e5c3;
+  }
+
+  .doodle-relay-canvas-stage .doodle-relay-drawing-paper,
+  .doodle-relay-segment-stage .doodle-relay-drawing-paper {
+    max-width: none;
+  }
+
+  .doodle-relay-canvas-stage .doodle-relay-drawing-paper {
+    aspect-ratio: 16 / 9;
+  }
+
+  .doodle-relay-drawing-paper {
+    border-width: 0;
+    border-radius: 0 0 8px 8px;
+    background: #fffdf7;
+    box-shadow: 0 4px #f0e5d0, 0 7px #ad845d;
+  }
+
+  .doodle-relay-canvas-viewport {
+    padding-bottom: 7px;
+    margin-bottom: -7px;
+  }
+
+  .doodle-relay-drawing-tools {
+    display: contents;
+  }
+
+  .doodle-relay-palette {
+    grid-area: 1 / 1;
+    align-self: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding: 9px;
+    border: 1px solid #dcc597;
+    border-radius: 13px;
+    background: var(--card-paper);
+    box-shadow: 0 4px #a98254, 0 8px 15px #17132044;
+  }
+
+  .doodle-relay-swatch {
+    height: 32px;
+  }
+
+  .doodle-relay-brush-controls {
+    grid-area: 2 / 2;
+    grid-template-columns: minmax(10rem, 1fr) minmax(9rem, 1fr) auto;
+    gap: clamp(6px, 1vw, 14px);
+    padding: 8px;
+    border: 1px solid #dcc597;
+    border-radius: 8px;
+    background: var(--card-paper);
+    box-shadow: 0 3px #a98254;
+  }
+
+  .doodle-relay-sizes,
+  .doodle-relay-opacity {
+    grid-column: auto;
+  }
+
+  .doodle-relay-done.imposter-action {
+    display: flex;
+    grid-area: auto;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .doodle-relay-done-label {
+    display: inline;
+  }
+}
+
+.doodle-relay-screen > :is(.doodle-relay-album, .doodle-relay-play:has(.doodle-relay-starter)),
+.online-doodle-relay:has(:is(.doodle-relay-album, .doodle-relay-starter)) .online-round-room {
+  width: min(100%, 67rem);
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.doodle-relay-play.game-panel:has(.doodle-relay-starter) {
+  display: grid;
+  align-content: center;
+  gap: 0.9rem;
+  min-height: min(58dvh, 32rem);
+  padding: clamp(16px, 4vw, 40px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 35%, #fff3d8, transparent 66%), #ebd0a0;
+  box-shadow: 0 5px #9c714a, 0 16px 30px #17132066;
+}
+
+.doodle-relay-starter > :is(h1, h2) {
+  margin: 0;
+}
+
+.doodle-relay-starter {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  width: min(100%, 46rem);
+  margin-inline: auto;
+}
+
+.doodle-relay-starter-art {
+  width: min(55%, 13rem);
+  border: 2px solid #fff1d3;
+  border-radius: 18px;
+  box-shadow: 0 4px #ad865c;
+}
+
+.doodle-relay-starter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.doodle-relay-starter-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  min-width: 0;
+  border: 1px solid #ad9571;
+  border-radius: 10px;
+  background: #fffaf0;
+}
+
+.doodle-relay-starter-field input {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.65rem 0.85rem;
+  border: 0;
+  border-radius: 9px 0 0 9px;
+  background: transparent;
+  color: var(--card-ink);
+  font-size: 1rem;
+}
+
+.doodle-relay-prompt-suggestion {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-inline-start: 1px solid #dcc597;
+  border-radius: 0 9px 9px 0;
+  background: #f3e4c6;
+  color: var(--deck-blue);
+  cursor: pointer;
+}
+
+.doodle-relay-prompt-suggestion:hover:not(:disabled) {
+  background: #ead2a5;
+}
+
+.doodle-relay-prompt-suggestion:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.doodle-relay-submission {
+  margin: 0 0 0.65rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  background: #e4efdb;
+  color: #263f2b;
+  text-align: center;
+  font-weight: 700;
+}
+
+.online-round-status.doodle-relay-round-status {
+  display: grid;
+  grid-template-columns: minmax(3ch, 1fr) minmax(0, auto) minmax(3ch, 1fr);
+  align-items: center;
+}
+
+.doodle-relay-round-status h1 {
+  text-align: center;
+}
+
+.doodle-relay-round-status time {
+  justify-self: end;
+}
+
+.doodle-relay-turn-count {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.doodle-relay-album.game-panel {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr);
+  gap: clamp(10px, 2vw, 22px);
+  align-items: start;
+  background: #dbe5ee;
+  box-shadow: 0 5px #7b97ac, 0 16px 30px #17132066;
+}
+
+.doodle-relay-album :is(.doodle-relay-album-main, .doodle-relay-album-players) {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.doodle-relay-album :is(.doodle-relay-album-header > h1, .doodle-relay-album-players > h2) {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.doodle-relay-album-players ul,
+.doodle-relay-album-feed {
+  padding: clamp(8px, 2vw, 18px);
+  border: 1px solid #9db3c5;
+  border-radius: 12px;
+  background: #b9cede;
+}
+
+.doodle-relay-album-players ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  list-style: none;
+}
+
+.doodle-relay-album-players li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 8px;
+  background: #edf4f7;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.doodle-relay-album-players [aria-current='true'] {
+  background: #e0f0cd;
+  outline: 1px solid #769660;
+}
+
+.doodle-relay-album :is(.doodle-relay-album-entry, .doodle-relay-album-players) .imposter-player-icon {
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.doodle-relay-album-feed {
+  max-height: min(62dvh, 48rem);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.doodle-relay-album-feed .doodle-relay-chain {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.doodle-relay-album-feed .doodle-relay-album-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(100%, 34rem);
+  padding: 0;
+  border: 0;
+}
+
+.doodle-relay-album-entry:nth-child(odd) {
+  flex-direction: row-reverse;
+  justify-self: end;
+}
+
+.doodle-relay-album-entry > div {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.doodle-relay-album-entry:nth-child(odd) :is(h2, h3) {
+  text-align: end;
+}
+
+.doodle-relay-album-entry > div > p {
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  background: #fffaf0;
+  font: 600 1.05rem/1.35 system-ui, sans-serif;
+}
+
+@media (max-width: 640px) {
+  .doodle-relay-album.game-panel,
+  .doodle-relay-starter-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doodle-relay-album-players ul {
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  }
+
+  .doodle-relay-album-feed {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.doodle-relay-album-header {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.doodle-relay-album-header > h1 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.doodle-relay-album-header .doodle-relay-secondary {
+  min-height: 36px;
+  padding: 5px 9px;
+  font-size: 0.8rem;
+}
+
+.doodle-relay-album-exit {
+  grid-area: 1 / 1;
+  justify-self: start;
+}
+
+.doodle-relay-album-skip {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+
+.doodle-relay-album-feed {
+  min-height: min(40dvh, 24rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .doodle-relay-album-feed[data-animate='true'] :is(.doodle-relay-album-entry, .doodle-relay-creature-art > *, .doodle-relay-creature figcaption > *) {
+    animation: doodle-relay-message-in 330ms ease-out both;
+  }
+
+  .doodle-relay-album-entry:nth-child(odd) {
+    --doodle-message-offset: 14px;
+  }
+
+  @keyframes doodle-relay-message-in {
+    from {
+      opacity: 0;
+      transform: translate(var(--doodle-message-offset, -14px), 7px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(0);
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .doodle-relay-album-header {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .doodle-relay-album-header > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .doodle-relay-album-exit {
+    grid-area: 2 / 1;
+  }
+
+  .doodle-relay-album-skip {
+    grid-area: 2 / 2;
+  }
+}
+
+.doodle-relay-tool-palette {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.doodle-relay-tool-palette .doodle-relay-tool {
+  width: 100%;
+  min-height: 34px;
+}
+
+.doodle-relay-tool-palette svg {
+  width: min(22px, 85%);
+  height: 22px;
+}
+
+@media (min-width: 800px) and (min-height: 521px), (min-width: 1025px) {
+  .doodle-relay-tool-palette {
+    grid-area: 1 / 3;
+    align-self: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid #dcc597;
+    border-radius: 13px;
+    background: var(--card-paper);
+    box-shadow: 0 4px #a98254, 0 8px 15px #17132044;
+  }
+
+  .doodle-relay-tool-palette .doodle-relay-tool {
+    min-height: 38px;
+  }
+}
+
+.doodle-relay-compact-toggles {
+  display: none;
+}
+
+.doodle-relay-brush-options,
+.doodle-relay-tool-options {
+  display: contents;
+}
+
+@media (max-width: 799px), (max-width: 1024px) and (max-height: 520px) {
+  .doodle-relay-drawing-tools {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(3, 44px);
+    gap: 4px;
+    align-items: center;
+    padding-block: 6px;
+    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+    border-block-start: 1px solid #dcc597;
+    background: var(--card-paper);
+  }
+
+  .doodle-relay-compact-toggles,
+  .doodle-relay-brush-controls,
+  .doodle-relay-tool-palette {
+    display: contents;
+  }
+
+  .doodle-relay-drawing-tools .doodle-relay-tool {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .doodle-relay-compact-toggles button {
+    display: grid;
+    place-items: center;
+  }
+
+  .doodle-relay-compact-toggles [aria-expanded='true'] {
+    border-color: var(--deck-blue);
+    background: #e2e6ff;
+  }
+
+  .doodle-relay-current-color {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid #76654f;
+    border-radius: 50%;
+    background: var(--swatch);
+  }
+
+  .doodle-relay-done.imposter-action {
+    grid-area: 1 / 6;
+    width: 44px;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .doodle-relay-drawing-tools :is(.doodle-relay-tool-options, .doodle-relay-palette, .doodle-relay-brush-options) {
+    position: absolute;
+    inset-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+    inset-block-end: calc(100% + 6px);
+    display: none;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid #ad9571;
+    border-radius: 12px;
+    background: var(--card-paper);
+    box-shadow: 0 5px 18px #241a2d55;
+  }
+
+  .doodle-relay-drawing-tools[data-menu='tools'] .doodle-relay-tool-options,
+  .doodle-relay-drawing-tools[data-menu='colors'] .doodle-relay-palette,
+  .doodle-relay-drawing-tools[data-menu='brush'] .doodle-relay-brush-options {
+    display: grid;
+  }
+
+  .doodle-relay-tool-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .doodle-relay-drawing-tools .doodle-relay-color {
+    min-height: 36px;
+  }
+
+  .doodle-relay-brush-options {
+    gap: 6px;
+  }
+
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) {
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) .online-round-room {
+    gap: 4px;
+  }
+
+  .online-doodle-relay:has(.doodle-relay-drawing-turn) :is(.game-toolbar, .online-round-room > .online-panel) {
+    max-width: none;
+    padding: 4px 8px;
+  }
+
+  .online-doodle-turn:has(.doodle-relay-drawing-turn) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .online-doodle-turn:has(.doodle-relay-drawing-turn) > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .online-doodle-turn .doodle-relay-drawing-turn {
+    gap: 0;
+  }
+
+  .online-doodle-turn .doodle-relay-drawing-header,
+  .online-doodle-turn .doodle-relay-drawing-tools {
+    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+  }
+
+  .online-doodle-turn .doodle-relay-drawing-tools {
+    padding-block: 6px;
+  }
+
+  .doodle-relay-canvas-viewport .doodle-relay-drawing-paper {
+    width: max(100%, calc(clamp(16rem, 100dvh - 17rem, 34rem) * 16 / 9));
+  }
+}
+.doodle-relay-setup-columns {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+
+.doodle-relay-setup-columns > section,
+.doodle-relay-setup-columns > div {
+  min-width: 0;
+}
+
+.doodle-relay-setup-players {
+  display: grid;
+  gap: 10px;
+}
+
+.doodle-relay-setup-players h2 {
+  margin: 0;
+}
+
+.game-setup-layout:has(.doodle-relay-setup-columns) .game-setup-tools {
+  justify-self: end;
+}
+
+.online-screen:has(.online-lobby-options .doodle-relay-setup) .online-round-room {
+  width: min(100%, 74rem);
+}
+
+.online-lobby-options:has(.doodle-relay-setup) {
+  min-width: 0;
+  padding: 0;
+  border-top: 0;
+}
+
+.doodle-relay-preset-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.doodle-relay-preset {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 7px;
+  text-align: center;
+  perspective: 720px;
+}
+
+.doodle-relay-preset-faces {
+  display: grid;
+  min-width: 0;
+  transform-style: preserve-3d;
+  transition: transform 270ms ease;
+}
+
+.doodle-relay-preset-front,
+.doodle-relay-preset-back {
+  display: grid;
+  grid-area: 1 / 1;
+  align-content: center;
+  gap: 7px;
+  min-width: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.doodle-relay-preset-back {
+  transform: rotateY(180deg);
+  padding-inline: 3px;
+  overflow-wrap: anywhere;
+}
+
+.doodle-relay-preset:has(:focus-visible) .doodle-relay-preset-faces {
+  transform: rotateY(180deg);
+}
+
+@media (hover: hover) {
+  .doodle-relay-preset:hover .doodle-relay-preset-faces {
+    transform: rotateY(180deg);
+  }
+}
+
+@media (hover: none) {
+  .doodle-relay-preset:has(:checked) .doodle-relay-preset-faces {
+    transform: rotateY(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doodle-relay-preset-faces {
+    transition: none;
+  }
+}
+
+.doodle-relay-preset:has(:disabled) {
+  cursor: default;
+}
+
+.doodle-relay-setup > [role='tabpanel'] {
+  box-sizing: border-box;
+  block-size: clamp(16rem, 52dvh, 25rem);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.online-lobby-card:has(.doodle-relay-setup) .online-invite-card {
+  margin-block-start: 12px;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid #c8b18a;
+  border-radius: 0;
+  background: transparent;
+}
+
+.online-lobby-card:has(.doodle-relay-setup) .online-invite-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+@media (min-width: 800px) {
+  .doodle-relay-setup > [role='tabpanel'] {
+    block-size: clamp(17rem, 100dvh - 27rem, 34rem);
+  }
+
+  .game-setup-layout:has(.doodle-relay-setup-columns) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas:
+      'nav title audio'
+      'rules title audio'
+      'content content content';
+    gap: 10px 18px;
+    padding-inline: max(20px, env(safe-area-inset-left), (100% - 74rem) / 2)
+      max(20px, env(safe-area-inset-right), (100% - 74rem) / 2);
+  }
+
+  .game-setup-layout:has(.doodle-relay-setup-columns) .game-setup-nav { grid-area: nav; }
+  .game-setup-layout:has(.doodle-relay-setup-columns) .game-setup-heading { grid-area: title; }
+  .game-setup-layout:has(.doodle-relay-setup-columns) .game-setup-tools { grid-area: audio; }
+  .game-setup-layout:has(.doodle-relay-setup-columns) .game-setup-rules-trigger {
+    grid-area: rules;
+    justify-self: start;
+    align-self: start;
+    margin: 0;
+  }
+  .game-setup-layout:has(.doodle-relay-setup-columns) .game-setup-content { grid-area: content; }
+
+  .doodle-relay-setup-columns {
+    grid-template-columns: minmax(13rem, 1fr) minmax(0, 2.4fr);
+    gap: 14px;
+  }
+
+  .doodle-relay-setup-columns .doodle-relay-pane {
+    padding: 12px;
+  }
+
+  .game-setup-screen:has(.doodle-relay-setup-columns) .imposter-action-inner {
+    display: flex;
+    justify-content: end;
+    max-width: 74rem;
+  }
+
+  .game-setup-screen:has(.doodle-relay-setup-columns) .imposter-action-inner .imposter-action {
+    width: min(100%, 16rem);
+  }
+
+  .doodle-relay-preset-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .doodle-relay-preset-art img {
+    height: clamp(64px, 11dvh, 102px);
+    object-fit: cover;
+  }
+
+  .online-screen:has(.online-lobby-options .doodle-relay-setup) .game-toolbar {
+    max-width: 100%;
+  }
+
+  .online-lobby-card:has(.doodle-relay-setup) {
+    grid-template-columns: minmax(13rem, 1fr) minmax(0, 2.4fr);
+    grid-auto-flow: dense;
+    align-items: start;
+    gap: 12px;
+  }
+
+  .online-lobby-card:has(.doodle-relay-setup) > :is(.online-status, .online-error, .online-button) {
+    grid-column: 1 / -1;
+  }
+
+  .online-lobby-card:has(.doodle-relay-setup) .online-lobby-roster {
+    grid-column: 1;
+    grid-row: auto;
+    padding: 10px;
+    border: 1px solid #dcc597;
+    border-radius: 10px;
+    background: #f3e2bf;
+  }
+
+  .online-lobby-card:has(.doodle-relay-setup) .online-roster {
+    max-height: 16rem;
+    overflow-y: auto;
+  }
+
+  .online-lobby-card:has(.doodle-relay-setup) .online-lobby-options {
+    grid-column: 2;
+  }
+
+  .online-lobby-card:has(.doodle-relay-setup) > .imposter-action {
+    grid-column: 2;
+    justify-self: end;
+    width: min(100%, 16rem);
+  }
 }

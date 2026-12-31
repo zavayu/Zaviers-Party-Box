@@ -14,7 +14,7 @@ export function GameSetupHeading({ icon, title, description, headingRef }) {
   )
 }
 
-export default function GameSetup({ icon, title, description, headingRef, onBack, rules, children, action }) {
+export default function GameSetup({ icon, title, description, headingRef, onBack, rules, children, action, toolbarControls }) {
   const dialog = useRef(null)
   const rulesTitle = useId()
 
@@ -26,6 +26,7 @@ export default function GameSetup({ icon, title, description, headingRef, onBack
           {onBack && <button type="button" className="page-back" onClick={onBack}>← Games</button>}
         </div>
         <GameSetupHeading icon={icon} title={title} description={description} headingRef={headingRef} />
+        {toolbarControls && <div className="game-setup-tools">{toolbarControls}</div>}
         {rules && (
           <button type="button" className="imposter-rules-trigger game-setup-rules-trigger" aria-haspopup="dialog" onClick={() => dialog.current.showModal()}>
             How to play

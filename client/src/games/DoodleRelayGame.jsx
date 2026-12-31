@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import GameAudioControls from '../components/GameAudioControls'
+import { useRelayAudio } from './doodle-relay/useRelayAudio'
 import GameSetup from '../components/GameSetup'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import { PlayerNameSettings, SetupCounter } from '../components/ImposterSetupDeck'
 import TableBackdrop from '../components/TableBackdrop'
 import { relayDrawingTimes } from '../../../shared/onlineRelayRules.mjs'
-import { CreatureReveal, DrawingPreview, GuessingTurn, StarterPromptTurn } from './doodle-relay/RelayTurns'
+import { DrawingPreview, GuessingTurn, RelayAlbumEntry, RelayAlbumLayout, StarterPromptTurn } from './doodle-relay/RelayTurns'
 import usePlayerProfiles from '../hooks/usePlayerProfiles'
 import DrawingTurn from './doodle-relay/DrawingTurn'
 import { guardDrawingEdges } from './doodle-relay/drawingEdgeGuard'
@@ -21,41 +23,26 @@ const turnLabels = {
   redraw: { title: 'Memorize this drawing', action: 'Peek at drawing', role: 'Redraw' },
   guess: { title: 'Guess this drawing', action: 'Show drawing', role: 'Guess' },
 }
-function RelayChain({ chain, players, isDuo = false, mode }) {
-  const EntryTitle = isDuo ? 'h3' : 'h2'
-  const isIcebreaker = mode === 'icebreaker'
-  const isSandwich = mode === 'sandwich'
-  return (
-    <ol className={`doodle-relay-chain${isIcebreaker ? ' doodle-relay-answer-gallery' : ''}`} role="list">
-      {chain.prompt && !isSandwich && (
-        <li className="doodle-relay-chain-prompt">
-          <EntryTitle>{isIcebreaker ? 'The question' : 'Starting prompt'}</EntryTitle>
-          <p>{chain.prompt}</p>
-        </li>
-      )}
-      {(isSandwich ? chain.entries.slice(0, -1) : chain.entries).map(({ kind, value, playerIndex }) => {
-        const player = players[playerIndex]
-        const credit = kind === 'guess' ? 'guessed' : kind === 'redraw' ? 'redrew' : 'drew'
-        return (
-          <li key={playerIndex}>
-            <EntryTitle>{player.name} {credit}</EntryTitle>
-            {kind === 'guess' ? <p>{value}</p> : (
-              <DrawingPreview drawing={value} label={`Drawing by ${player.name}`} />
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
+function albumMessages(chain, players, { mode, roundIndex } = {}) {
+  const promptCredit = roundIndex !== undefined ? `Round ${roundIndex + 1} · Starting prompt`
+    : mode === 'icebreaker' ? 'The question' : 'Starting prompt'
+  const key = roundIndex ?? 'album'
+  return [
+    ...(chain.prompt ? [<RelayAlbumEntry key={`${key}-prompt`} credit={promptCredit} text={chain.prompt} />] : []),
+    ...chain.entries.map(({ kind, value, playerIndex }, index) => (
+      <RelayAlbumEntry key={`${key}-${index}`} player={players[playerIndex]}
+        credit={kind === 'guess' ? (mode === 'sandwich' ? 'Final guess' : 'Guess') : kind === 'redraw' ? 'Redraw' : 'Drawing'}
+        isDrawing={kind !== 'guess'} drawing={value} text={value ?? 'No guess submitted'} />
+    )),
+  ]
 }
 
-function RelayResults({ round, headingRef, onReplay }) {
+function RelayResults({ round, headingRef, onReplay, play }) {
   const [chainIndex, setChainIndex] = useState(0)
   const isDuo = round.mode === 'duo'
   const chain = round.chains[chainIndex]
   const everyoneStarts = round.mode === 'everyone'
   const isCreature = round.mode === 'exquisite'
-  const isSandwich = round.mode === 'sandwich'
   const resultTitle = {
     duo: 'All four rounds',
     everyone: 'Everyone’s chains',
@@ -66,48 +53,30 @@ function RelayResults({ round, headingRef, onReplay }) {
   }[round.mode] ?? 'The full chain'
   const hasNext = everyoneStarts && chainIndex + 1 < round.chains.length
 
-  function showChain(index) {
-    setChainIndex(index)
-    headingRef.current?.focus()
-  }
-
+  const actions = (
+    <div className="doodle-relay-actions doodle-relay-result-actions">
+      {chainIndex > 0 && (
+        <button type="button" className="doodle-relay-secondary" onClick={() => setChainIndex(chainIndex - 1)}>
+          Previous chain
+        </button>
+      )}
+      {hasNext ? (
+        <button type="button" className="imposter-action" onClick={() => setChainIndex(chainIndex + 1)}>Next chain</button>
+      ) : <button type="button" className="imposter-action" onClick={onReplay}>Play again</button>}
+    </div>
+  )
+  const owner = everyoneStarts ? round.players[chainIndex] : undefined
+  const messages = isDuo
+    ? round.chains.flatMap((miniRound, roundIndex) => albumMessages(miniRound, round.players, { roundIndex }))
+    : albumMessages(chain, round.players, { mode: round.mode })
+  const pieces = isCreature ? chain.entries.map(({ value, playerIndex }, index) => ({
+    part: creatureParts[index], value, name: round.players[playerIndex].name, icon: round.players[playerIndex].icon,
+  })) : undefined
   return (
-    <section className="game-panel doodle-relay-pane">
-      <h1 ref={headingRef} tabIndex={-1}>
-        {resultTitle}
-      </h1>
-      {everyoneStarts && (
-        <p className="doodle-relay-chain-title" role="status">
-          {round.players[chainIndex].name}’s chain · {chainIndex + 1} of {round.chains.length}
-        </p>
-      )}
-      {isSandwich && (
-        <dl className="doodle-relay-sandwich-reveal">
-          <div><dt>Starting prompt</dt><dd>{chain.prompt}</dd></div>
-          <div><dt>Final guess</dt><dd>{chain.entries.at(-1).value}</dd></div>
-        </dl>
-      )}
-      {isCreature && <CreatureReveal pieces={chain.entries.map(({ value, playerIndex }, index) => ({
-        part: creatureParts[index], value, name: round.players[playerIndex].name,
-      }))} />}
-      {isDuo && round.chains.map((miniRound, index) => (
-        <section key={miniRound.prompt}>
-          <h2 className="doodle-relay-chain-title">Round {index + 1}</h2>
-          <RelayChain chain={miniRound} players={round.players} isDuo />
-        </section>
-      ))}
-      {!isCreature && !isDuo && <RelayChain chain={chain} players={round.players} mode={round.mode} />}
-      <div className="doodle-relay-actions doodle-relay-result-actions">
-        {chainIndex > 0 && (
-          <button type="button" className="doodle-relay-secondary" onClick={() => showChain(chainIndex - 1)}>
-            Previous chain
-          </button>
-        )}
-        {hasNext ? (
-          <button type="button" className="imposter-action" onClick={() => showChain(chainIndex + 1)}>Next chain</button>
-        ) : <button type="button" className="imposter-action" onClick={onReplay}>Play again</button>}
-      </div>
-    </section>
+    <RelayAlbumLayout players={round.players} owner={owner} title={owner ? `${owner.name}’s album` : resultTitle}
+      headingRef={headingRef} actions={actions} albumKey={chainIndex} onReveal={() => play('reveal')} messages={messages} pieces={pieces}>
+      {everyoneStarts && <p className="doodle-relay-chain-title" role="status">Album {chainIndex + 1} of {round.chains.length}</p>}
+    </RelayAlbumLayout>
   )
 }
 
@@ -122,6 +91,8 @@ export default function DoodleRelayGame({ onBack }) {
   const heading = useRef(null)
   const screen = useRef(null)
   const view = round?.view ?? 'setup'
+  const audio = useRelayAudio(Boolean(round) && view !== 'results')
+  const audioControls = <GameAudioControls preferences={audio.preferences} toggle={audio.toggle} />
   const step = round?.step ?? 0
   const turn = round ? getRelayTurn(round) : null
   const isDrawingTurn = view === 'turn' && (turn?.kind === 'drawing' || turn?.kind === 'redraw')
@@ -155,6 +126,7 @@ export default function DoodleRelayGame({ onBack }) {
         title="Doodle Relay"
         description="Draw, pass the phone, and see what comes back."
         headingRef={heading}
+        toolbarControls={audioControls}
         onBack={onBack}
         rules={<>
           <li>{selectedMode.description}</li>
@@ -167,21 +139,24 @@ export default function DoodleRelayGame({ onBack }) {
         </>}
         action={<button type="button" className="imposter-action" onClick={startRound}>Start relay</button>}
       >
-        <div className="game-panel doodle-relay-pane imposter-setup-settings">
-          <RelayOptions mode={mode} length={length} playerCount={activePlayerCount} onModeChange={setMode} onLengthChange={setLength}>
-            <label className="doodle-relay-time-setting">
-              {isKnockoff ? 'Time for first doodle' : 'Drawing time'}
-              <select value={drawingSeconds} onChange={event => setDrawingSeconds(Number(event.target.value))}>
-                {relayDrawingTimes.map(seconds => <option key={seconds} value={seconds}>{seconds} seconds</option>)}
-              </select>
-            </label>
-            <div className="imposter-setup-settings game-setup-rows">
-              {selectedMode.fixedPlayers ? (
-                <div className="imposter-setup-counter"><span>Players</span><span>{activePlayerCount}</span></div>
-              ) : <SetupCounter label="Players" min={minimum} max={maxPlayers} value={activePlayerCount} onChange={setPlayerCount} />}
-              <PlayerNameSettings count={activePlayerCount} profiles={profiles} onNameChange={setPlayerName} onIconChange={cyclePlayerIcon} />
-            </div>
-          </RelayOptions>
+        <div className="doodle-relay-setup-columns">
+          <section className="game-panel doodle-relay-pane doodle-relay-setup-players">
+            <h2>Players</h2>
+            {selectedMode.fixedPlayers ? (
+              <p>{activePlayerCount} players</p>
+            ) : <SetupCounter label="Players" min={minimum} max={maxPlayers} value={activePlayerCount} onChange={setPlayerCount} />}
+            <PlayerNameSettings startOpen count={activePlayerCount} profiles={profiles} onNameChange={setPlayerName} onIconChange={cyclePlayerIcon} />
+          </section>
+          <div className="game-panel doodle-relay-pane imposter-setup-settings">
+            <RelayOptions mode={mode} length={length} playerCount={activePlayerCount} onModeChange={next => { setMode(next); audio.play('tool') }} onLengthChange={setLength}>
+              <label className="doodle-relay-time-setting">
+                {isKnockoff ? 'Time for first doodle' : 'Drawing time'}
+                <select value={drawingSeconds} onChange={event => setDrawingSeconds(Number(event.target.value))}>
+                  {relayDrawingTimes.map(seconds => <option key={seconds} value={seconds}>{seconds} seconds</option>)}
+                </select>
+              </label>
+            </RelayOptions>
+          </div>
         </div>
       </GameSetup>
     )
@@ -235,6 +210,7 @@ export default function DoodleRelayGame({ onBack }) {
   }
 
   function submitTurn(value) {
+    audio.play('submit')
     setRound(current => current === round ? finishRelayTurn(current, value) : current)
   }
 
@@ -247,9 +223,10 @@ export default function DoodleRelayGame({ onBack }) {
       onContextMenu={isDrawingTurn ? event => event.preventDefault() : undefined}
     >
       <TableBackdrop />
-      <div className="game-toolbar">
+      <div className="game-toolbar game-toolbar-with-controls">
         <button type="button" className="page-back" onClick={() => setRound(null)}>← Setup</button>
         <span className="imposter-brand">Doodle Relay</span>
+        {audioControls}
       </div>
       {view === 'handoff' && (
         <section className="imposter-peek doodle-relay-handoff" aria-labelledby="doodle-relay-handoff-title">
@@ -290,14 +267,17 @@ export default function DoodleRelayGame({ onBack }) {
       )}
       {view === 'turn' && (
         <section className="game-panel doodle-relay-pane doodle-relay-play">
-          <h1 className={isDrawingTurn ? 'doodle-relay-drawing-title' : undefined} ref={heading} tabIndex={-1}>
-            {turn.kind === 'redraw' ? 'Redraw from memory' : labels.title}
-          </h1>
+          {turn.kind !== 'prompt' && (
+            <h1 className={isDrawingTurn ? 'doodle-relay-drawing-title' : undefined} ref={heading} tabIndex={-1}>
+              {turn.kind === 'redraw' ? 'Redraw from memory' : labels.title}
+            </h1>
+          )}
           {turn.kind === 'prompt' && (
-            <StarterPromptTurn isQuestion={isIcebreaker} usedPrompts={round.chains.map(({ prompt }) => prompt)} onSubmit={submitTurn} />
+            <StarterPromptTurn isQuestion={isIcebreaker} usedPrompts={round.chains.map(({ prompt }) => prompt)} onSubmit={submitTurn} headingRef={heading} />
           )}
           {isDrawingTurn && (
             <DrawingTurn
+              onToolChange={() => audio.play('tool')}
               prompt={drawingPrompt}
               part={turn.part}
               seam={turn.part ? previousEntry?.value : undefined}
@@ -326,7 +306,7 @@ export default function DoodleRelayGame({ onBack }) {
           </button>
         </section>
       )}
-      {view === 'results' && <RelayResults round={round} headingRef={heading} onReplay={startRound} />}
+      {view === 'results' && <RelayResults round={round} headingRef={heading} onReplay={startRound} play={audio.play} />}
     </main>
   )
 }

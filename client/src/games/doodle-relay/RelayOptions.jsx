@@ -4,11 +4,11 @@ import { quickPasses } from '../../../../shared/relayRound.mjs'
 
 const setupTabs = [
   { id: 'presets', title: 'Presets' },
-  { id: 'settings', title: 'Settings' },
+  { id: 'settings', title: 'Custom settings' },
 ]
 
 export default function RelayOptions({
-  mode, length, playerCount, fullPasses = playerCount - 1, modes = relayModes, onModeChange, onLengthChange, children,
+  mode, length, playerCount, fullPasses = playerCount - 1, modes = relayModes, onModeChange, onLengthChange, children, readOnly,
 }) {
   const idPrefix = useId()
   const tabList = useRef(null)
@@ -65,17 +65,23 @@ export default function RelayOptions({
                   name={`${idPrefix}-mode`}
                   value={id}
                   checked={mode === id}
+                  disabled={readOnly}
                   aria-labelledby={`${idPrefix}-${id}-title`}
                   aria-describedby={`${idPrefix}-${id}-description`}
                   onChange={() => onModeChange(id)}
                 />
-                <span className="doodle-relay-preset-art" aria-hidden="true">
-                  <img src={new URL(`./art/${id}.webp`, import.meta.url).href} width="320" height="200" alt="" />
-                </span>
-                <span className="doodle-relay-preset-copy">
-                  <span className="doodle-relay-preset-title" id={`${idPrefix}-${id}-title`}>{title}</span>
-                  <span className="doodle-relay-preset-description" id={`${idPrefix}-${id}-description`}>
-                    {description}{minPlayers && ` For ${minPlayers}+ players.`}
+                <span className="doodle-relay-preset-faces">
+                  <span className="doodle-relay-preset-front">
+                    <span className="doodle-relay-preset-art" aria-hidden="true">
+                      <img src={new URL(`./art/${id}.webp`, import.meta.url).href} width="320" height="200" alt="" />
+                    </span>
+                    <span className="doodle-relay-preset-title" id={`${idPrefix}-${id}-title`}>{title}</span>
+                  </span>
+                  <span className="doodle-relay-preset-back">
+                    <span className="doodle-relay-preset-title" aria-hidden="true">{title}</span>
+                    <span className="doodle-relay-preset-description" id={`${idPrefix}-${id}-description`}>
+                      {description}{minPlayers && ` For ${minPlayers}+ players.`}
+                    </span>
                   </span>
                 </span>
                 <span className="doodle-relay-preset-check" aria-hidden="true">✓</span>
@@ -103,7 +109,7 @@ export default function RelayOptions({
                 { id: 'full', title: 'Full Table', passes: fullPasses },
               ].map(({ id, title, passes }) => (
                 <label key={id}>
-                  <input type="radio" name={`${idPrefix}-length`} value={id} checked={length === id} onChange={() => onLengthChange(id)} />
+                  <input type="radio" name={`${idPrefix}-length`} value={id} checked={length === id} disabled={readOnly} onChange={() => onLengthChange(id)} />
                   <span>{title}</span>
                   <small>{passes} {passes === 1 ? 'pass' : 'passes'}</small>
                 </label>
