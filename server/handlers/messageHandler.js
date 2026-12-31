@@ -40,15 +40,17 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
     publishRoom(room.code, player.id)
   }
 
-  function startRound(room) {
+  function startRound(room, message) {
     const config = getGameConfig(room.gameType)
     const connected = room.connectedPlayers()
     const limits = room.gameInstance.getPlayerLimits?.()
     const { minPlayers = config.minPlayers, maxPlayers = config.maxPlayers } = limits ?? {}
     if (connected.length < minPlayers) return `Need at least ${minPlayers} connected players to start.`
     if (connected.length > maxPlayers) return `This preset supports up to ${maxPlayers} connected players.`
+    const prepared = room.gameInstance.prepareRound?.(message)
+    if (prepared?.error) return prepared.error
     room.startRound(connected)
-    room.gameInstance.initializeGame()
+    room.gameInstance.initializeGame(prepared)
     room.gamePhase = config.phase
     room.gameInstance.onRoundStarted?.()
     publishRoom(room.code)
@@ -146,7 +148,7 @@ export function createMessageHandler({ rooms, clients, publishRoom, sendMessage,
       }
       case 'startGame': {
         if (room.gamePhase !== 'lobby') return error('A round has already started.')
-        const issue = startRound(room)
+        const issue = startRound(room, message)
         if (issue) error(issue)
         return
       }

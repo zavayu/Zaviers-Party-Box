@@ -2,6 +2,7 @@ export const sketchSize = { width: 800, height: 600 }
 export const sketchRounds = [1, 2, 3]
 export const sketchTimes = [30, 45, 60, 90]
 export const defaultSketchSettings = { rounds: 2, drawingSeconds: 60 }
+export const sketchWordBankMaxLength = 8_000
 export const sketchPointBatchLimit = 48
 const maxStrokes = 240
 const maxPoints = 16_000
@@ -83,5 +84,26 @@ export function applySketchOperation(board, operation) {
 }
 
 export function normalizeSketchGuess(text) {
-  return text.toLowerCase().replace(/[-_]+/g, ' ').trim().replace(/\s+/g, ' ')
+  return text.normalize('NFC').toLowerCase().replace(/[-_]+/g, ' ').replace(/’/g, "'").trim().replace(/\s+/g, ' ')
+}
+
+export function readSketchWordBank(bank = { text: '', customOnly: false }) {
+  if (!bank || typeof bank.text !== 'string' || typeof bank.customOnly !== 'boolean') {
+    return { error: 'Enter a comma-separated word bank.' }
+  }
+  if (bank.text.length > sketchWordBankMaxLength) return { error: 'The word bank is too long.' }
+
+  const words = new Map()
+  for (const entry of bank.text.split(',')) {
+    const word = entry.normalize('NFC').trim().replace(/\s+/g, ' ')
+    if (!word) continue
+    if ([...word].length > 48 || !/[\p{L}\p{N}]/u.test(word)) {
+      return { error: 'Each prompt needs a letter or number and can be at most 48 characters.' }
+    }
+    const key = normalizeSketchGuess(word)
+    if (!words.has(key)) words.set(key, word)
+  }
+  if (words.size > 200) return { error: 'Use at most 200 different custom prompts.' }
+  if (bank.customOnly && !words.size) return { error: 'Add at least one custom prompt to use custom words only.' }
+  return { words: [...words.values()], customOnly: bank.customOnly }
 }

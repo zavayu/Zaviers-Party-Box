@@ -5,7 +5,7 @@ import OnlineProfileDialog from './OnlineProfileDialog'
 import { OnlineRoomStatus } from './OnlineRoomStatus'
 import RoomInvite from './RoomInvite'
 
-export default function OnlineGameLobby({ game, gameTitle, gameIcon, gameType, status, minPlayers, maxStartPlayers, rules, children, inviteInRoster }) {
+export default function OnlineGameLobby({ game, gameTitle, gameIcon, gameType, status, minPlayers, maxStartPlayers, startDisabled, rules, children, inviteInRoster }) {
   const [editing, setEditing] = useState(false)
   const rulesDialog = useRef(null)
   const rulesTitle = useId()
@@ -50,7 +50,7 @@ export default function OnlineGameLobby({ game, gameTitle, gameIcon, gameType, s
         {children && <div className="online-lobby-options">{children}</div>}
         {message && <p className="online-status" role="status">{message}</p>}
         {isHost && (
-          <button type="button" className="imposter-action" disabled={needed > 0 || tooMany || !isConnected} onClick={game.startGame}>
+          <button type="button" className="imposter-action" disabled={needed > 0 || tooMany || !isConnected || startDisabled} onClick={game.startGame}>
             Start round
           </button>
         )}

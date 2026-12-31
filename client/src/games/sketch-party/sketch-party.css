@@ -1,32 +1,34 @@
 .game-sketch-mark {
   position: relative;
   display: block;
-  background: #976338;
 }
 
 .game-cover.game-sketch-mark {
   aspect-ratio: 5 / 3;
+  background: #604271;
 }
 
 .game-sketch-mark::before {
   position: absolute;
-  inset: 20% 24% 19%;
-  border: 1px solid #dfc598;
-  border-radius: 5px;
-  background: repeating-linear-gradient(#fff7e4 0 16%, #e8d6b7 17% 18%);
-  box-shadow: 3px 4px #50362370;
-  transform: rotate(-10deg);
+  top: 48%;
+  left: 50%;
+  width: min(68%, 8rem);
+  aspect-ratio: 4 / 3;
+  border-radius: 52% 48% 45% 55% / 55% 48% 52% 45%;
+  background:
+    radial-gradient(ellipse 9% 12% at 25% 45%, #28764c 92%, transparent),
+    radial-gradient(ellipse 10% 12% at 39% 24%, #284eaf 92%, transparent),
+    radial-gradient(ellipse 10% 12% at 63% 25%, #b02533 92%, transparent),
+    radial-gradient(ellipse 9% 12% at 80% 43%, #d58c24 92%, transparent),
+    radial-gradient(ellipse 13% 14% at 69% 69%, transparent 93%, #fff0cc 100%);
+  filter: drop-shadow(2px 3px #25163485);
+  transform: translate(-50%, -50%) rotate(-16deg);
   content: '';
 }
 
-.game-sketch-mark::after {
-  position: absolute;
-  inset: 46% 18% auto 42%;
-  height: 13%;
-  background: linear-gradient(#f3ca79 44%, #b8792c 45% 100%);
-  clip-path: polygon(0 50%, 19% 0, 93% 0, 100% 23%, 100% 77%, 93% 100%, 19% 100%);
-  transform: rotate(-37deg);
-  content: '';
+.game-setup-icon.game-sketch-mark::before {
+  width: auto;
+  height: 81%;
 }
 
 .sketch-settings {
@@ -35,9 +37,31 @@
   gap: 10px;
 }
 
+.sketch-word-bank {
+  display: grid;
+  gap: 7px;
+}
+
+.sketch-word-bank textarea {
+  min-width: 0;
+  resize: vertical;
+}
+
 .online-sketch-party .online-round-room {
   width: min(calc(100% - 16px), 92rem);
   gap: 8px;
+}
+
+.online-sketch-party:has(.sketch-table-in-play) {
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.online-sketch-party .online-round-room:has(.sketch-table-in-play) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .online-sketch-party .game-toolbar {
@@ -45,6 +69,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   max-width: none;
   min-height: 36px;
+  flex-shrink: 0;
 }
 
 .online-sketch-party .game-toolbar .page-back {
@@ -65,10 +90,13 @@
 }
 
 .sketch-table-in-play {
+  flex: 1;
+  min-height: 0;
   padding: clamp(6px, 1vw, 12px);
 }
 
 .sketch-turn-header {
+  grid-area: bar;
   display: grid;
   align-items: center;
   gap: 4px;
@@ -159,12 +187,14 @@
 }
 
 .sketch-prompts {
+  grid-area: stage;
   display: grid;
-  place-content: center;
+  justify-items: center;
+  align-content: safe center;
   gap: 14px;
-  min-height: 160px;
-  aspect-ratio: 4 / 3;
-  padding: 16px;
+  min-height: 0;
+  padding: 8px;
+  overflow: auto;
   background: #fffcf3;
   border: 1px solid #deca9f;
   border-radius: 10px;
@@ -176,6 +206,11 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+}
+
+.sketch-prompt-options button {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sketch-round-prompt p {
@@ -191,25 +226,49 @@
   text-align: center;
 }
 
-.sketch-play-layout,
-.sketch-stage {
+.sketch-play-layout {
+  --sketch-gap: 6px;
+  --sketch-side-width: 0px;
+  --sketch-sheet-height: calc((100cqw - var(--sketch-side-width)) * 3 / 4);
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 8px;
+  grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'bar' 'scores' 'stage' 'tools' 'messages';
+  align-items: start;
+  gap: var(--sketch-gap);
+  min-height: 0;
 }
 
-.sketch-canvas-area {
+.sketch-play-layout .sketch-scores {
+  grid-area: scores;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(8.5rem, 1fr);
+  grid-template-columns: none;
+  overflow-x: auto;
+}
+
+.sketch-sheet,
+.sketch-prompts,
+.sketch-chat {
+  height: min(100%, var(--sketch-sheet-height));
+}
+
+.sketch-sheet {
+  grid-area: stage;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
   min-width: 0;
+  min-height: 0;
 }
 
 .sketch-canvas {
   display: block;
-  width: 100%;
-  height: auto;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  min-height: 0;
   border-radius: 11px;
   outline: 1px solid #cfb58c;
   outline-offset: -1px;
@@ -222,17 +281,23 @@
 }
 
 .sketch-spectating {
+  grid-area: tools;
   color: #604c31;
   font-size: .875rem;
 }
 
 .sketch-toolbar.doodle-relay-drawing-tools {
+  grid-area: tools;
+  position: relative;
+  z-index: 1;
+  justify-self: center;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, 44px);
   gap: 5px;
   padding: 0;
   border: 0;
   background: transparent;
+  width: min(100%, 32rem);
 }
 
 .sketch-toolbar :is(.doodle-relay-compact-toggles, .doodle-relay-brush-controls, .doodle-relay-tool-palette) {
@@ -258,16 +323,18 @@
 }
 
 .sketch-toolbar.doodle-relay-drawing-tools :is(.doodle-relay-tool-options, .doodle-relay-palette, .doodle-relay-brush-options) {
-  position: static;
+  position: absolute;
+  inset: auto 0 calc(100% + 6px);
   display: none;
-  grid-area: 2 / 1 / 3 / -1;
   gap: 5px;
   margin: 0;
   padding: 7px;
   border: 1px solid #deca9f;
   border-radius: 8px;
   background: #fff8e9;
-  box-shadow: none;
+  box-shadow: 0 5px 14px #32233d36;
+  max-height: min(25dvh, 128px);
+  overflow: auto;
 }
 
 .sketch-toolbar.doodle-relay-drawing-tools[data-menu='tools'] .doodle-relay-tool-options {
@@ -290,11 +357,14 @@
 }
 
 .sketch-chat {
+  grid-area: messages;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
   min-width: 0;
-  padding: 12px;
+  min-height: 0;
+  padding: clamp(5px, 1vw, 12px);
+  overflow: auto;
   border: 1px solid #deca9f;
   border-radius: 11px;
   background: #f8e9cc;
@@ -302,8 +372,7 @@
 
 .sketch-chat-log {
   flex: 1;
-  min-height: 7rem;
-  max-height: 12rem;
+  min-height: 0;
   padding: 8px 10px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -349,6 +418,7 @@
 
 .sketch-chat-form {
   display: grid;
+  flex-shrink: 0;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 5px;
 }
@@ -361,15 +431,164 @@
   grid-column: 1 / -1;
 }
 
+.game-panel.sketch-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 51rem);
+  margin: clamp(12px, 7vh, 64px) auto 24px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e2c58d;
+  border-radius: 18px;
+  box-shadow: 0 14px 38px #121e3873;
+}
+
+.sketch-results-winner {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(20px, 4vw, 40px);
+  background: radial-gradient(ellipse at 36% 9%, #784f86, #462f57 76%);
+  color: #fff2d7;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sketch-results-winner h1 {
+  color: #eed6a9;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sketch-results-winner h2 {
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  font-weight: 750;
+  line-height: 1.08;
+}
+
+.sketch-results-avatars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-block: 3px;
+}
+
+.sketch-results-avatars .imposter-player-icon {
+  --animal-icon-size: 64px;
+  width: 64px;
+  height: 64px;
+  border: 2px solid #f3ce88;
+  border-radius: 50%;
+  background: #fff0ce;
+  color: #462f57;
+}
+
+.sketch-winning-score {
+  color: #eed6a9;
+  font-variant-numeric: tabular-nums;
+}
+
+.sketch-winning-score strong {
+  color: #fff8e9;
+  font-size: 1.5rem;
+}
+
+.sketch-results-standings {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(14px, 3vw, 26px);
+}
+
+.sketch-results-standings h2 {
+  color: var(--deck-blue);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.imposter-table .sketch-results-ranks {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sketch-results-ranks li {
+  display: grid;
+  grid-template-columns: 1.75rem 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid #dfcba6;
+  border-radius: 9px;
+  background: #fffaf0;
+  overflow-wrap: anywhere;
+}
+
+.sketch-results-ranks li[data-leading='true'] {
+  border-color: #d6ae5e;
+  background: #fbe9bc;
+}
+
+.sketch-results-rank {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ecdfc5;
+  color: #604839;
+  font-weight: 750;
+}
+
+.sketch-results-ranks li[data-leading='true'] .sketch-results-rank {
+  background: #755226;
+  color: #fff6dc;
+}
+
+.sketch-results-ranks .imposter-player-icon {
+  --animal-icon-size: 34px;
+  width: 34px;
+  height: 34px;
+}
+
+.sketch-results-score {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sketch-results-standings .imposter-action {
+  justify-self: start;
+  min-height: 42px;
+  padding: 7px 18px;
+  font-size: 1rem;
+}
+
+.sketch-results-waiting {
+  color: #604839;
+  font-size: .875rem;
+}
+
+@media (min-width: 42rem) {
+  .game-panel.sketch-results {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  }
+}
+
 @media (min-width: 44rem) {
   .sketch-play-layout {
-    grid-template-columns: clamp(8.5rem, 13vw, 11rem) minmax(0, 1fr);
-    grid-template-areas: 'bar bar' 'scores stage' 'scores messages';
-    align-items: start;
+    --sketch-roster-width: clamp(8.5rem, 13vw, 11rem);
+    --sketch-side-width: calc(var(--sketch-roster-width) + var(--sketch-gap));
+    grid-template-columns: var(--sketch-roster-width) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'bar bar' 'scores stage' 'scores tools' 'scores messages';
   }
 
   .sketch-turn-header {
-    grid-area: bar;
     grid-template-columns: subgrid;
   }
 
@@ -378,31 +597,21 @@
   }
 
   .sketch-play-layout .sketch-scores {
-    grid-area: scores;
+    grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sketch-play-layout .sketch-stage {
-    grid-area: stage;
-  }
-
-  .sketch-play-layout .sketch-chat {
-    grid-area: messages;
+    align-self: stretch;
+    align-content: start;
+    min-height: 0;
+    overflow: auto;
   }
 }
 
 @media (min-width: 54rem) {
   .sketch-play-layout {
-    grid-template-columns: clamp(8.5rem, 13vw, 11rem) minmax(0, 1fr) clamp(12rem, 18vw, 16rem);
-    grid-template-areas: 'bar bar bar' 'scores stage messages';
-  }
-
-  .sketch-play-layout .sketch-chat {
-    align-self: start;
-    height: clamp(20rem, 58svh, 29rem);
-  }
-
-  .sketch-play-layout .sketch-chat-log {
-    max-height: none;
+    --sketch-chat-width: clamp(12rem, 18vw, 16rem);
+    --sketch-side-width: calc(var(--sketch-roster-width) + var(--sketch-chat-width) + 2 * var(--sketch-gap));
+    grid-template-columns: var(--sketch-roster-width) minmax(0, 1fr) var(--sketch-chat-width);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'bar bar bar' 'scores stage messages' 'scores tools .';
   }
 }

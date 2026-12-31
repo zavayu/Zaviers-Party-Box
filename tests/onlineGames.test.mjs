@@ -219,6 +219,30 @@ test('Sketch Party times out, scores only once per guesser and skips a drawer wh
   assert.equal(game.timer, null)
 })
 
+test('Sketch Party mixes in custom choices and cycles through short custom-only banks', t => {
+  const { room, game, ids: [host, guest] } = makeGame(SketchPartyGame, 'sketch-party', 2)
+  t.after(() => game.resetGame())
+  game.shuffleArray = items => [...items]
+  const prepared = game.prepareRound({ wordBank: { text: ' moon base, Moon-base, éclair, ,', customOnly: false } })
+  assert.deepEqual(prepared.words, ['moon base', 'éclair'])
+  game.initializeGame(prepared)
+  room.gamePhase = 'playing'
+  game.onRoundStarted()
+  assert.deepEqual(game.getPublicGameState(host).options, ['moon base', 'airplane', 'alarm clock'])
+  assert.equal(game.getPublicGameState(guest).options, undefined)
+  assert.equal(game.handleGameMessage(host, { type: 'sketchChoose', match: 1, turn: 0, index: 0 }).success, true)
+  game.advanceTurn()
+  assert.equal(game.getPublicGameState(guest).options[0], 'éclair')
+
+  game.initializeGame({ ...prepared, customOnly: true })
+  game.onRoundStarted()
+  for (const [turn, drawer, expected] of [[0, host, ['moon base', 'éclair']], [1, guest, ['éclair']], [2, host, ['moon base', 'éclair']]]) {
+    assert.deepEqual(game.getPublicGameState(drawer).options, expected)
+    assert.equal(game.handleGameMessage(drawer, { type: 'sketchChoose', match: 2, turn, index: 0 }).success, true)
+    game.advanceTurn()
+  }
+})
+
 test('Sketch Party streams live drawing, restores both roles and completes a private match', { timeout: 24_000 }, async t => {
   const url = await startServer(t)
   let drawer = await openClient(t, url)
@@ -235,10 +259,18 @@ test('Sketch Party streams live drawing, restores both roles and completes a pri
   assert.equal((await guesser.waitFor(message => message.requestId === 'lobby-chat')).success, false)
   drawer.send({ type: 'updateGameSettings', settings: { rounds: 1, drawingSeconds: 30 } })
   await guesser.state(room => room.gameState.settings.rounds === 1)
-  drawer.send({ type: 'startGame' })
+  const options = { text: 'tidal library, café robot', customOnly: true }
+  guesser.send({ type: 'startGame', wordBank: options })
+  await guesser.waitFor(message => message.type === 'error' && /Only the host/.test(message.message))
+  drawer.send({ type: 'startGame', wordBank: { text: ' , ', customOnly: true } })
+  await drawer.waitFor(message => message.type === 'error' && /at least one custom prompt/.test(message.message))
+  drawer.send({ type: 'startGame', wordBank: options })
   const { gameState: choice } = await drawer.state(room => room.gameState.stage === 'choose')
+  assert.deepEqual([...choice.options].sort(), ['café robot', 'tidal library'])
   const identity = { match: choice.match, turn: choice.turn }
-  assert.equal((await guesser.state(room => room.gameState.stage === 'choose')).gameState.options, undefined)
+  const waiting = await guesser.state(room => room.gameState.stage === 'choose')
+  assert.equal(waiting.gameState.options, undefined)
+  assert.equal(JSON.stringify(waiting).includes('café robot'), false)
   drawer.send({ type: 'sketchChoose', ...identity, index: 0 })
   await drawer.state(room => room.gameState.stage === 'draw' && room.gameState.answer === choice.options[0])
   const { gameState: watching } = await guesser.state(room => room.gameState.stage === 'draw')
@@ -300,6 +332,7 @@ test('Sketch Party streams live drawing, restores both roles and completes a pri
   await sleep(4300)
   const { gameState: second } = await guesser.state(room => room.gameState.stage === 'choose' && room.gameState.turn === 1)
   assert.equal(second.drawer, guest.playerId)
+  assert.deepEqual(second.options, [choice.options[1]])
   guesser.send({ type: 'sketchChoose', match: second.match, turn: second.turn, index: 0 })
   const next = await drawer.state(room => room.gameState.turn === 1 && room.gameState.stage === 'draw')
   assert.deepEqual(next.gameState.chat.at(-1), { id: 4, author: 'Paper', kind: 'drawing', held: false })

@@ -1,4 +1,5 @@
-import { defaultSketchSettings, sketchRounds, sketchTimes } from '../../../shared/sketchPartyRules.mjs'
+import { useMemo, useState } from 'react'
+import { defaultSketchSettings, readSketchWordBank, sketchRounds, sketchTimes, sketchWordBankMaxLength } from '../../../shared/sketchPartyRules.mjs'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import OnlineRoundRoom from '../components/online/OnlineRoundRoom'
 import { useOnlineGame } from '../hooks/useOnlineGame'
@@ -14,6 +15,20 @@ const rules = [
   <li key="guess">Guess in the message field. A few letters appear as time runs down. Correct guesses earn 100–200 points depending on speed.</li>,
   <li key="score">The drawer earns 50 points for each player who gets it. Everyone draws once per round.</li>,
 ]
+
+const wordBankStorageKey = 'partybox-sketch-party-word-bank'
+
+function loadWordBank() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(wordBankStorageKey))
+    if (typeof saved?.text === 'string') {
+      return { text: saved.text.slice(0, sketchWordBankMaxLength), customOnly: saved.customOnly === true }
+    }
+  } catch {
+    // A blocked or unavailable browser store still allows editing for this visit.
+  }
+  return { text: '', customOnly: false }
+}
 
 function SketchSettings({ game }) {
   const { rounds, drawingSeconds } = game.gameState.settings ?? defaultSketchSettings
@@ -36,12 +51,34 @@ function SketchSettings({ game }) {
   )
 }
 
-function PlayerScores({ players, game, results = false }) {
+function SketchWordBank({ wordBank, onChange, validation }) {
+  const count = validation.words?.length
+  return (
+    <div className="sketch-word-bank">
+      <label className="online-field">Custom words
+        <textarea className="online-input" rows={3} maxLength={sketchWordBankMaxLength} spellCheck={false}
+          placeholder="campfire, paper airplane, snow globe" aria-describedby="sketch-word-bank-help"
+          aria-invalid={Boolean(validation.error)} value={wordBank.text}
+          onChange={event => onChange({ ...wordBank, text: event.target.value })} />
+      </label>
+      <p className="online-status" id="sketch-word-bank-help">Separate words and phrases with commas.{count > 0 && ` ${count} custom ${count === 1 ? 'prompt' : 'prompts'}.`}</p>
+      <label className="online-field">Word bank
+        <select className="online-input" value={wordBank.customOnly ? 'custom' : 'mixed'}
+          onChange={event => onChange({ ...wordBank, customOnly: event.target.value === 'custom' })}>
+          <option value="mixed">Mix custom and default words</option>
+          <option value="custom">Custom words only</option>
+        </select>
+      </label>
+      {validation.error && <p className="online-error" role="alert">{validation.error}</p>}
+    </div>
+  )
+}
+
+function PlayerScores({ players, game }) {
   const { drawer, solved, scores, turnPoints } = game.gameState
   const connected = new Set(game.players.filter(player => player.isConnected).map(player => player.id))
-  const List = results ? 'ol' : 'ul'
   return (
-    <List className="sketch-scores" aria-label={results ? 'Final standings' : 'Player scores'}>
+    <ul className="sketch-scores" aria-label="Player scores">
       {players.map(({ id, name, icon }) => {
         const state = id === drawer ? 'Drawing' : solved?.includes(id) ? 'Solved' : ''
         const detail = [state, !connected.has(id) && 'Away'].filter(Boolean).join(' · ')
@@ -57,7 +94,7 @@ function PlayerScores({ players, game, results = false }) {
           </li>
         )
       })}
-    </List>
+    </ul>
   )
 }
 
@@ -115,17 +152,13 @@ function SketchTurn({ game }) {
           )}
         </header>
         <PlayerScores players={game.roundPlayers} game={game} />
-        <div className="sketch-stage">
-          {stage === 'choose' ? <PromptChoice key={turnKey} game={game} drawerName={drawerName} enabled={enabled} /> : (
-            <>
-              <SketchCanvas key={`${turnKey}-${stage}-${game.connectionStatus}`} drawing={drawing} isDrawer={isDrawer && stage === 'draw'}
-                enabled={drawingEnabled} sendOperation={sendOperation} />
-              {stage === 'draw' && !game.isInRound && (
-                <p className="sketch-spectating">You’re watching this match. You can play in the next one.</p>
-              )}
-            </>
-          )}
-        </div>
+        {stage === 'choose' ? <PromptChoice key={turnKey} game={game} drawerName={drawerName} enabled={enabled} /> : (
+          <SketchCanvas key={`${turnKey}-${stage}-${game.connectionStatus}`} drawing={drawing} isDrawer={isDrawer && stage === 'draw'}
+            enabled={drawingEnabled} sendOperation={sendOperation} />
+        )}
+        {stage === 'draw' && !game.isInRound && (
+          <p className="sketch-spectating">You’re watching this match. You can play in the next one.</p>
+        )}
         <SketchChat game={game} />
       </div>
     </section>
@@ -136,22 +169,65 @@ function SketchResults({ game }) {
   const { scores } = game.gameState
   const standings = [...game.roundPlayers].sort((a, b) => scores[b.id] - scores[a.id])
   const topScore = scores[standings[0]?.id] ?? 0
-  const leaders = standings.filter(player => scores[player.id] === topScore).map(player => player.name)
+  const leaders = topScore > 0 ? standings.filter(player => scores[player.id] === topScore) : []
+  const ranks = standings.map(player => 1 + standings.findIndex(entry => scores[entry.id] === scores[player.id]))
   return (
-    <section className="game-panel sketch-table sketch-results">
-      <h2>Final scores</h2>
-      <p>{topScore > 0 ? `${leaders.join(', ')} ${leaders.length === 1 ? 'wins' : 'tie for first'} with ${topScore} points.` : 'The match ended with no points scored.'}</p>
-      <PlayerScores players={standings} game={game} results />
+    <section className="game-panel sketch-results" aria-labelledby="sketch-results-title">
+      <header className="sketch-results-winner">
+        <h1 id="sketch-results-title">Final scores</h1>
+        {leaders.length > 0 ? (
+          <>
+            <div className="sketch-results-avatars">
+              {leaders.map(player => <ImposterPlayerIcon key={player.id} icon={player.icon} showPlaceholder />)}
+            </div>
+            <h2>{leaders.map(player => player.name).join(', ')} {leaders.length === 1 ? 'wins' : 'tie for first'}!</h2>
+            <p className="sketch-winning-score"><strong>{topScore}</strong> points</p>
+          </>
+        ) : <h2>No points scored</h2>}
+      </header>
+      <div className="sketch-results-standings">
+        <h2>Standings</h2>
+        <ol className="sketch-results-ranks" role="list" aria-label="Final standings">
+          {standings.map(({ id, name, icon }, index) => (
+            <li key={id} data-leading={topScore > 0 && ranks[index] === 1}>
+              <span className="sketch-results-rank"><span className="sr-only">Place </span>{ranks[index]}</span>
+              <ImposterPlayerIcon icon={icon} showPlaceholder />
+              <strong>{name}{id === game.playerId && <small> (you)</small>}</strong>
+              <span className="sketch-results-score"><b>{scores[id]}</b> pts</span>
+            </li>
+          ))}
+        </ol>
+        {game.isHost ? (
+          <button type="button" className="imposter-action" disabled={!game.isConnected}
+            onClick={() => game.sendMessage({ type: 'playAgain' })}>Back to lobby</button>
+        ) : <p className="sketch-results-waiting" role="status">Waiting for the host to return to the lobby.</p>}
+      </div>
     </section>
   )
 }
 
 export default function OnlineSketchPartyGame() {
   const game = useOnlineGame('sketch-party')
+  const [wordBank, setWordBank] = useState(loadWordBank)
+  const validation = useMemo(() => readSketchWordBank(wordBank), [wordBank])
+
+  function saveWordBank(next) {
+    setWordBank(next)
+    try {
+      localStorage.setItem(wordBankStorageKey, JSON.stringify(next))
+    } catch {
+      // Keep the current draft usable even if browser storage is unavailable.
+    }
+  }
+
   return (
-    <OnlineRoundRoom game={game} gameType="sketch-party" gameTitle="Sketch Party" className="online-sketch-party"
+    <OnlineRoundRoom game={{ ...game, startGame: () => game.sendMessage({ type: 'startGame', wordBank }) }}
+      gameType="sketch-party" gameTitle="Sketch Party" className="online-sketch-party"
       gameIcon="sketch-party" rules={rules}
-      lobbySettings={<SketchSettings game={game} />} canWatchRound canWatchResults>
+      startDisabled={Boolean(validation.error)} lobbySettings={<>
+        <SketchSettings game={game} />
+        {game.isHost && <SketchWordBank wordBank={wordBank} onChange={saveWordBank} validation={validation} />}
+      </>} canWatchRound canWatchResults showReplay={false}>
       {game.gamePhase === 'playing' && <SketchTurn game={game} />}
       {game.gamePhase === 'results' && <SketchResults game={game} />}
     </OnlineRoundRoom>

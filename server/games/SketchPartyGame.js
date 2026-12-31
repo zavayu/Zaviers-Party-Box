@@ -1,6 +1,6 @@
 import {
   applySketchOperation, defaultSketchSettings, emptySketch, finishSketchStroke, normalizeSketchGuess,
-  readSketchOperation, sketchRounds, sketchTimes,
+  readSketchOperation, readSketchWordBank, sketchRounds, sketchTimes,
 } from '../../shared/sketchPartyRules.mjs'
 import { BaseGame } from './BaseGame.js'
 
@@ -30,7 +30,7 @@ const chatLimit = 50
 const chatCooldownMs = 800
 const unavailable = { success: false, error: 'That action is unavailable for this turn.' }
 const unchanged = { success: true, broadcast: false }
-const chatWords = value => value.toLowerCase().match(/[a-z0-9]+/g)?.join(' ') ?? ''
+const chatWords = value => normalizeSketchGuess(value).match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? ''
 
 export class SketchPartyGame extends BaseGame {
   settings = defaultSketchSettings
@@ -50,7 +50,11 @@ export class SketchPartyGame extends BaseGame {
     return { success: true }
   }
 
-  initializeGame() {
+  prepareRound({ wordBank } = {}) {
+    return readSketchWordBank(wordBank)
+  }
+
+  initializeGame({ words = [], customOnly = false } = {}) {
     this.resetGame()
     this.chat = []
     this.lastChat.clear()
@@ -58,6 +62,9 @@ export class SketchPartyGame extends BaseGame {
     this.order = [...this.room.roundPlayers.keys()]
     this.scores = new Map(this.order.map(id => [id, 0]))
     this.deck = this.shuffleArray(prompts)
+    this.customWords = words
+    this.customDeck = this.shuffleArray(words)
+    this.customOnly = customOnly
     this.turn = -1
   }
 
@@ -83,7 +90,7 @@ export class SketchPartyGame extends BaseGame {
       this.drawer = drawer
       this.drawing = emptySketch
       this.answer = null
-      this.options = this.deck.splice(0, 3)
+      this.options = this.offerPrompts()
       this.solved = new Set()
       this.turnPoints = new Map()
       this.setStage('choose', chooseMs, () => this.beginDrawing(this.options[0]))
@@ -92,10 +99,27 @@ export class SketchPartyGame extends BaseGame {
     this.finishMatch()
   }
 
+  offerPrompts() {
+    if (this.customOnly) {
+      if (!this.customDeck.length) this.customDeck = this.shuffleArray(this.customWords)
+      return this.customDeck.slice(0, 3)
+    }
+    const custom = this.customDeck.shift()
+    if (!custom) return this.deck.splice(0, 3)
+    this.customDeck.push(custom)
+    const key = normalizeSketchGuess(custom)
+    const duplicate = this.deck.findIndex(word => normalizeSketchGuess(word) === key)
+    if (duplicate !== -1) this.deck.splice(duplicate, 1)
+    return this.shuffleArray([custom, ...this.deck.splice(0, 2)])
+  }
+
   beginDrawing(answer) {
+    const key = normalizeSketchGuess(answer)
+    const customIndex = this.customDeck.findIndex(word => normalizeSketchGuess(word) === key)
+    if (customIndex !== -1) this.customDeck.splice(customIndex, 1)
     this.answer = answer
     this.revealedLetters = 0
-    const positions = [...answer].flatMap((character, index) => character === ' ' ? [] : [index])
+    const positions = [...answer].flatMap((character, index) => /[\p{L}\p{N}]/u.test(character) ? [index] : [])
     const hintCount = Math.min(hintTimes.length, Math.floor(positions.length / 3))
     this.hintOrder = this.shuffleArray(positions).slice(0, hintCount)
     const duration = this.settings.drawingSeconds * 1000

@@ -91,17 +91,19 @@ export default function SketchCanvas({ drawing, isDrawer, enabled, sendOperation
   }
 
   return (
-    <div className="sketch-canvas-area">
-      <canvas ref={canvas} width={width} height={height} className="sketch-canvas"
-        data-drawing={enabled} aria-label={isDrawer ? 'Drawing canvas' : 'Shared drawing canvas'}
-        onPointerDown={begin} onPointerMove={move} onPointerUp={event => { move(event); finish(event) }}
-        onPointerCancel={finish} onLostPointerCapture={finish} />
+    <>
+      <div className="sketch-sheet">
+        <canvas ref={canvas} width={width} height={height} className="sketch-canvas"
+          data-drawing={enabled} aria-label={isDrawer ? 'Drawing canvas' : 'Shared drawing canvas'}
+          onPointerDown={begin} onPointerMove={move} onPointerUp={event => { move(event); finish(event) }}
+          onPointerCancel={finish} onLostPointerCapture={finish} />
+      </div>
       {isDrawer && (
         <DrawingTools className="sketch-toolbar" pencil={pencil} onPencilChange={setPencil} menu={menu} onMenuChange={setMenu}
           locked={!enabled} canSubmit={Boolean(drawing.strokes.length || drawing.draft)} canRedo={drawing.undone.length > 0}
           onUndo={() => { if (!gesture.current) sendOperation({ kind: 'undo' }) }}
           onRedo={() => { if (!gesture.current) sendOperation({ kind: 'redo' }) }} />
       )}
-    </div>
+    </>
   )
 }
