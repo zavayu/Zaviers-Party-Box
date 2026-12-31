@@ -1,9 +1,20 @@
 import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { wordChainLives, wordChainWordLimit } from '../../../shared/wordChainRules.mjs'
 import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
+import GameAudioControls from '../components/GameAudioControls'
 import OnlineRoundRoom from '../components/online/OnlineRoundRoom'
+import { useGameAudio } from '../hooks/useGameAudio'
 import { useOnlineGame } from '../hooks/useOnlineGame'
 import './word-chain-game.css'
+
+const soundDirectory = 'sounds/word-chain'
+const effects = {
+  accepted: `${soundDirectory}/accepted.wav`,
+  rejected: `${soundDirectory}/rejected.wav`,
+  tick: `${soundDirectory}/tick.wav`,
+  timeout: `${soundDirectory}/timeout.wav`,
+  win: `${soundDirectory}/win.wav`,
+}
 
 function LifeMarkers({ lives }) {
   return (
@@ -130,10 +141,19 @@ function ChainKeyboard({ disabled, canDelete, onLetter, onDelete, onSubmit }) {
   )
 }
 
-const ChainClock = memo(function ChainClock({ deadline, duration, icon }) {
+const ChainClock = memo(function ChainClock({ deadline, duration, icon, tickEnabled, play }) {
   const [now, setNow] = useState(() => Date.now())
   const remaining = Math.max(0, Math.min(duration, deadline - now))
   const seconds = Math.ceil(remaining / 1000)
+  const lastTick = useRef(4)
+  const tick = useEffectEvent(() => play('tick'))
+
+  useEffect(() => {
+    if (tickEnabled && seconds > 0 && seconds < lastTick.current) {
+      lastTick.current = seconds
+      tick()
+    }
+  }, [seconds, tickEnabled])
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 80)
@@ -148,7 +168,7 @@ const ChainClock = memo(function ChainClock({ deadline, duration, icon }) {
   )
 })
 
-function ChainTurn({ game }) {
+function ChainTurn({ game, play }) {
   const { gameState: state, onMessage, receivedAt, sendMessage } = game
   const { activePlayerId, duration, options, prefix, roundNumber, timeRemainingMs, turn } = state
   const sharedDraft = state.draft.startsWith(prefix) ? state.draft : prefix
@@ -164,6 +184,7 @@ function ChainTurn({ game }) {
   const deadline = receivedAt + timeRemainingMs
   const disabled = !myTurn || !game.isConnected || expiredDeadline === deadline
   const keyboardDisabled = disabled || choosing
+  const playCue = useEffectEvent(cue => play(cue))
 
   useEffect(() => {
     const timer = setTimeout(() => setExpiredDeadline(deadline), Math.max(0, deadline - Date.now()))
@@ -175,7 +196,10 @@ function ChainTurn({ game }) {
   useEffect(() => onMessage('actionResult', result => {
     if (result.requestId === request.current.id) {
       request.current.id = null
-      if (!result.success) setError({ id: result.requestId, message: result.error })
+      if (!result.success) {
+        setError({ id: result.requestId, message: result.error })
+        playCue('rejected')
+      }
     }
   }), [onMessage])
 
@@ -268,7 +292,8 @@ function ChainTurn({ game }) {
             {draft === prefix && <span className="chain-draft-empty" aria-hidden="true">…</span>}
           </div>
         )}
-        <ChainClock deadline={deadline} duration={duration} icon={activePlayer.icon} />
+        <ChainClock key={choosing ? 'choice' : 'word'} deadline={deadline} duration={duration} icon={activePlayer.icon}
+          tickEnabled={!disabled} play={play} />
       </div>
       <p className="chain-instruction" role="status">
         {choosing ? (myTurn ? 'Pick a starting letter before the clock picks for you.' : 'Choosing a starting letter.')
@@ -303,9 +328,32 @@ function ChainResults({ game }) {
 export default function OnlineWordChainGame() {
   const game = useOnlineGame('word-chain')
   const { lives, activePlayerId, nextPlayerId, winnerId, feedback, roundNumber } = game.gameState
+  const audio = useGameAudio({
+    music: `${soundDirectory}/loop.wav`,
+    effects,
+    musicActive: game.gamePhase === 'playing' && game.isConnected,
+  })
+  const playCue = useEffectEvent(cue => audio.play(cue))
+  const feedbackTurn = feedback?.turn
+  const feedbackKind = feedback?.kind
+  const lastFeedback = useRef(null)
+  const won = game.gamePhase === 'results' && Boolean(winnerId)
+
+  useEffect(() => {
+    if (!feedbackKind || won) return
+    const key = `${game.roomCode}-${roundNumber}-${feedbackTurn}-${feedbackKind}`
+    if (lastFeedback.current === key) return
+    lastFeedback.current = key
+    playCue(feedbackKind)
+  }, [feedbackKind, feedbackTurn, game.roomCode, roundNumber, won])
+
+  useEffect(() => {
+    if (won) playCue('win')
+  }, [won, roundNumber])
 
   return (
     <OnlineRoundRoom game={game} gameType="word-chain" gameTitle="Word Chain" gameIcon="word-chain" canWatchRound canWatchResults
+      toolbarControls={<GameAudioControls preferences={audio.preferences} toggle={audio.toggle} />}
       className={game.gamePhase === 'playing' ? 'chain-playing-screen' : ''}
       rules={
         <>
@@ -318,7 +366,7 @@ export default function OnlineWordChainGame() {
     >
       <div className="chain-table">
         {game.gamePhase === 'results' ? <ChainResults game={game} /> : (
-          <ChainTurn key={`${game.gameState.roundNumber}-${game.gameState.turn}`} game={game} />
+          <ChainTurn key={`${game.gameState.roundNumber}-${game.gameState.turn}`} game={game} play={audio.play} />
         )}
         <ChainSeats roundPlayers={game.roundPlayers} viewerId={game.playerId}
           {...{ lives, activePlayerId, nextPlayerId, winnerId, feedback, roundNumber }}

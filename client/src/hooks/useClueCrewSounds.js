@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef } from 'react'
 
 const cueFiles = {
   correct: 'valid.wav',
-  passed: 'tile.wav',
-  timeout: 'word1.wav',
+  passed: 'clue-crew/pass.wav',
+  timeout: 'clue-crew/timeout.wav',
 }
 
 export default function useClueCrewSounds() {

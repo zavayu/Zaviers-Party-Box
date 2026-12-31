@@ -7,7 +7,7 @@ import './online-game.css'
 
 export default function OnlineRoundRoom({
   game, gameType, gameTitle, gameIcon, minPlayers = 2, maxStartPlayers, rules, lobbySettings,
-  canWatchRound, canWatchResults, showReplay = true, className = '', roundAction, children,
+  canWatchRound, canWatchResults, showReplay = true, className = '', roundAction, toolbarControls, children,
 }) {
   const navigate = useNavigate()
   const { gamePhase, roomCode, isHost, isInRound, isConnected, sendMessage } = game
@@ -21,11 +21,12 @@ export default function OnlineRoundRoom({
     <main className={`game-screen imposter-table online-screen with-table-backdrop ${setup ? 'online-setup-screen' : className}`}>
       <TableBackdrop />
       <div className="online-round-room">
-        <div className="game-toolbar">
+        <div className={`game-toolbar${toolbarControls ? ' game-toolbar-with-controls' : ''}`}>
           <button type="button" className="page-back" onClick={() => { game.leaveRoom(); navigate('/online') }}>
             {roomCode ? '← Leave room' : '← Online games'}
           </button>
           {!setup && <span className="imposter-brand">{gameTitle}</span>}
+          {toolbarControls}
         </div>
         {gamePhase === 'entry' && <OnlineRoomEntry key={game.urlRoomCode} {...identity} game={game} status={status} />}
         {gamePhase === 'lobby' && (

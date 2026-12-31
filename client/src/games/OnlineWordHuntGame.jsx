@@ -6,6 +6,7 @@ import ImposterPlayerIcon from '../components/ImposterPlayerIcon'
 import { WORD_HUNT_DICTIONARY } from '../game-data/wordHuntData'
 import { ROUND_SECONDS } from '../../../shared/wordHuntRules.mjs'
 import WordHuntBoard from './word-hunt/WordHuntBoard'
+import { wordHuntSoundUrls } from './word-hunt/soundUrls'
 
 function OnlineWordHuntGame() {
   const game = useOnlineGame('word-hunt')
@@ -57,16 +58,7 @@ function OnlineWordHuntGame() {
         const context = new (window.AudioContext || window.webkitAudioContext)()
         audioContextRef.current = context
 
-        const audioFiles = {
-          word1: '/sounds/word1.wav',
-          word2: '/sounds/word2.wav',
-          word3: '/sounds/word3.wav',
-          word4: '/sounds/word4.wav',
-          tile: '/sounds/tile.wav',
-          gameStart: '/sounds/entrance.wav'
-        }
-
-        for (const [key, url] of Object.entries(audioFiles)) {
+        for (const [key, url] of Object.entries(wordHuntSoundUrls)) {
           try {
             const response = await fetch(url)
             const arrayBuffer = await response.arrayBuffer()

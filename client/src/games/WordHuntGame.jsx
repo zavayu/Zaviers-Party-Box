@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from 'react'
 import { WORD_HUNT_DICTIONARY } from '../game-data/wordHuntData'
 import { MIN_WORD_LENGTH, ROUND_SECONDS, calculateScore, generateBoard } from '../../../shared/wordHuntRules.mjs'
 import WordHuntBoard from './word-hunt/WordHuntBoard'
+import { wordHuntSoundUrls } from './word-hunt/soundUrls'
 import { findAllPossibleWords, findPathForWord } from './word-hunt/solveBoard'
 import './word-hunt-game.css'
 
@@ -32,16 +33,7 @@ export default function WordHuntGame({ onBack }) {
         audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)()
         
         // Load and decode all audio files
-        const audioFiles = {
-          word1: '/sounds/word1.wav',
-          word2: '/sounds/word2.wav',
-          word3: '/sounds/word3.wav',
-          word4: '/sounds/word4.wav',
-          tile: '/sounds/tile.wav',
-          gameStart: '/sounds/entrance.wav'
-        }
-        
-        for (const [key, url] of Object.entries(audioFiles)) {
+        for (const [key, url] of Object.entries(wordHuntSoundUrls)) {
           try {
             const response = await fetch(url)
             const arrayBuffer = await response.arrayBuffer()
