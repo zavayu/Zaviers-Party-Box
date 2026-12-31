@@ -332,6 +332,7 @@
 }
 
 .online-character-preview {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 138px;
@@ -347,33 +348,45 @@
   filter: drop-shadow(0 5px 4px #50353b38);
 }
 
-.online-animal-choices {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.online-animal-choice {
-  position: relative;
+.online-character-dice {
+  position: absolute;
+  top: 8px;
+  right: 8px;
   display: grid;
   place-items: center;
-  min-height: 44px;
+  width: 40px;
+  height: 40px;
   border: 1px solid #b79560;
   border-radius: 8px;
   background: #fffbef;
+  color: var(--card-red);
   cursor: pointer;
-  font-weight: 650;
+  touch-action: manipulation;
 }
 
-.online-animal-choice:has(:checked) {
-  border-color: var(--card-red);
-  box-shadow: inset 0 0 0 1px var(--card-red);
+.online-character-dice:hover {
   background: #ffedcb;
 }
 
-.online-animal-choice:has(:focus-visible) {
-  outline: 2px solid var(--card-red);
-  outline-offset: 2px;
+.online-character-dice:focus-visible {
+  outline: 2px solid var(--deck-blue);
+  outline-offset: -2px;
+}
+
+.online-character-dice svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.online-character-dice svg circle {
+  fill: currentColor;
+  stroke: none;
 }
 
 .online-character-options {

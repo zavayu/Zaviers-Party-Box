@@ -1,15 +1,15 @@
 export const animalCharacterOptions = {
-  animal: { fox: 'Fox', panda: 'Panda', frog: 'Frog' },
-  face: { bright: 'Bright', sleepy: 'Sleepy', cheeky: 'Cheeky' },
-  hair: { none: 'Natural', swoop: 'Swoop', tuft: 'Tuft' },
-  color: { classic: 'Classic', dusk: 'Dusk', mint: 'Mint', berry: 'Berry' },
+  animal: { fox: 'Fox', panda: 'Panda', frog: 'Frog', cat: 'Cat' },
+  face: { bright: 'Bright', sleepy: 'Sleepy', cheeky: 'Cheeky', grin: 'Grin', surprised: 'Surprised' },
+  hair: { none: 'Natural', swoop: 'Swoop', tuft: 'Tuft', mohawk: 'Mohawk', curls: 'Curls', hat: 'Hat', crown: 'Crown' },
+  color: { classic: 'Classic', dusk: 'Dusk', mint: 'Mint', berry: 'Berry', sunny: 'Sunny', sky: 'Sky' },
   accessory: { none: 'None', glasses: 'Glasses', bow: 'Bow', scarf: 'Scarf' },
 }
 
 const fields = Object.keys(animalCharacterOptions)
 const defaults = { animal: 'fox', face: 'bright', hair: 'none', color: 'classic', accessory: 'none' }
 const legacyAnimals = new Map([
-  ['🐯', 'fox'], ['🐱', 'fox'], ['🦊', 'fox'], ['🐸', 'frog'],
+  ['🐯', 'fox'], ['🐱', 'cat'], ['🦊', 'fox'], ['🐸', 'frog'],
   ['🐼', 'panda'], ['🐙', 'frog'], ['🦉', 'panda'], ['🐵', 'panda'],
 ])
 

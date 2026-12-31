@@ -1,10 +1,13 @@
-import { useId } from 'react'
 import {
-  animalCharacterOptions, decodeAnimalCharacter, encodeAnimalCharacter, toAnimalCharacter,
+  animalCharacterOptions, decodeAnimalCharacter, encodeAnimalCharacter, randomAnimalCharacter, toAnimalCharacter,
 } from '../../../../shared/animalCharacters.mjs'
 import AnimalCharacter from '../AnimalCharacter'
 
 const customizationFields = [
+  {
+    field: 'animal', label: 'Animal',
+    icon: <><circle cx="7" cy="7" r="2" /><circle cx="12" cy="5.5" r="2" /><circle cx="17" cy="7" r="2" /><path d="M12 20.5c-4.2 0-6.8-2.4-6.8-5.3 0-2.7 2.9-4.7 6.8-4.7s6.8 2 6.8 4.7c0 2.9-2.6 5.3-6.8 5.3Z" /></>,
+  },
   {
     field: 'face', label: 'Face',
     icon: <><circle cx="12" cy="12" r="8.5" /><path d="M9 14a3.5 3.5 0 0 0 6 0M9 10h.01M15 10h.01" /></>,
@@ -46,7 +49,6 @@ function CharacterOption({ field, label, icon, value, onChange }) {
 }
 
 export default function OnlinePlayerFields({ profile, onChange }) {
-  const fieldId = useId()
   const character = decodeAnimalCharacter(toAnimalCharacter(profile.icon))
 
   function choose(field, value) {
@@ -63,18 +65,16 @@ export default function OnlinePlayerFields({ profile, onChange }) {
       </label>
       <fieldset className="online-character-field">
         <legend>Your character</legend>
-        <div className="online-character-preview" aria-hidden="true">
+        <div className="online-character-preview">
+          <button type="button" className="online-character-dice" aria-label="Pick a random character"
+            onClick={() => onChange({ ...profile, icon: randomAnimalCharacter() })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="3" rx="2.5" />
+              <circle cx="8.5" cy="8.5" r="1.4" /><circle cx="15.5" cy="8.5" r="1.4" />
+              <circle cx="12" cy="12" r="1.4" /><circle cx="8.5" cy="15.5" r="1.4" /><circle cx="15.5" cy="15.5" r="1.4" />
+            </svg>
+          </button>
           <AnimalCharacter character={character} />
-        </div>
-        <div className="online-animal-choices" role="group" aria-label="Animal">
-          {Object.entries(animalCharacterOptions.animal).map(([animal, label]) => (
-            <label key={animal} className="online-animal-choice">
-              <input type="radio" className="sr-only" name={fieldId} checked={character.animal === animal}
-                onChange={() => choose('animal', animal)}
-              />
-              {label}
-            </label>
-          ))}
         </div>
         <div className="online-character-options">
           {customizationFields.map(option => (

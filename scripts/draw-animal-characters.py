@@ -10,9 +10,14 @@ INK = "#25243c"
 CREAM = "#fff0db"
 
 PALETTES = {
-    "fox": {"classic": "#ec834d", "dusk": "#7893cd", "mint": "#6dbf9e", "berry": "#d27da1"},
-    "panda": {"classic": "#f4ddbd", "dusk": "#a9bbea", "mint": "#a6dec0", "berry": "#f2adcb"},
-    "frog": {"classic": "#96cb64", "dusk": "#8c9de0", "mint": "#64c5ae", "berry": "#df8aaf"},
+    "fox": {"classic": "#ec834d", "dusk": "#7893cd", "mint": "#6dbf9e", "berry": "#d27da1",
+            "sunny": "#f2b64f", "sky": "#7db4e8"},
+    "panda": {"classic": "#f4ddbd", "dusk": "#a9bbea", "mint": "#a6dec0", "berry": "#f2adcb",
+              "sunny": "#f7d88a", "sky": "#b4d9f7"},
+    "frog": {"classic": "#96cb64", "dusk": "#8c9de0", "mint": "#64c5ae", "berry": "#df8aaf",
+             "sunny": "#c9d64f", "sky": "#82c4ea"},
+    "cat": {"classic": "#b3b0c5", "dusk": "#8fa0d6", "mint": "#7fc7ab", "berry": "#d98bb0",
+            "sunny": "#e6c05f", "sky": "#9cc4ec"},
 }
 
 
@@ -93,6 +98,25 @@ def draw_animal(animal, tone, color):
             layer.ellipse((x-15, 51, x+15, 84), mix(color, INK, .62))
         layer.ellipse((51, 77, 77, 100), light)
         layer.ellipse((58, 79, 70, 88), INK)
+    elif animal == "cat":
+        # Shorter kitten ears, cheek whiskers and a navy nose triangle keep the
+        # cat distinct from the fox's tall ears and wide muzzle.
+        for ear in [
+            ((31, 50), [((26, 39), (25, 27), (28, 18)), ((34, 23), (40, 29), (46, 39)), ((42, 45), (36, 48), (31, 50))]),
+            ((97, 50), [((102, 39), (103, 27), (100, 18)), ((94, 23), (88, 29), (82, 39)), ((90, 45), (92, 48), (97, 50))]),
+        ]:
+            layer.path(*ear, shade, INK)
+        layer.path((34, 46), [((31, 37), (30, 29), (32, 24)), ((36, 28), (40, 33), (43, 39)), ((40, 43), (37, 45), (34, 46))], light)
+        layer.path((94, 46), [((97, 37), (98, 29), (96, 24)), ((92, 28), (88, 33), (85, 39)), ((88, 43), (91, 45), (94, 46))], light)
+        layer.ellipse((19, 27, 109, 113), color, INK)
+        layer.ellipse((26, 72, 102, 110), CREAM)
+        layer.path((59, 80), [((61, 83), (63, 87), (64, 89)), ((66, 87), (68, 83), (69, 80)), ((66, 78), (62, 78), (59, 80))], INK)
+        layer.line([(22, 73), (33, 75)], width=2)
+        layer.line([(21, 78), (32, 79)], width=2)
+        layer.line([(25, 91), (36, 89)], width=2)
+        layer.line([(106, 73), (95, 75)], width=2)
+        layer.line([(107, 78), (96, 79)], width=2)
+        layer.line([(103, 91), (92, 89)], width=2)
     else:
         layer.path((64, 39), [
             ((74, 38), (75, 25), (89, 23)), ((105, 21), (113, 37), (109, 53)),
@@ -176,9 +200,16 @@ def draw_accessories():
 
 
 if __name__ == "__main__":
-    for animal, palette in PALETTES.items():
-        for tone, color in palette.items():
-            draw_animal(animal, tone, color)
-    draw_faces()
-    draw_hair()
-    draw_accessories()
+    import sys
+    if sys.argv[1:]:
+        # Targeted regeneration: `python draw-animal-characters.py cat-sunny fox-sky`
+        for target in sys.argv[1:]:
+            animal, tone = target.rsplit("-", 1)
+            draw_animal(animal, tone, PALETTES[animal][tone])
+    else:
+        for animal, palette in PALETTES.items():
+            for tone, color in palette.items():
+                draw_animal(animal, tone, color)
+        draw_faces()
+        draw_hair()
+        draw_accessories()
